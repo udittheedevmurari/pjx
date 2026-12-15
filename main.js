@@ -60,7 +60,13 @@
   window.addEventListener(
     "pointermove",
     (event) => {
-      if (prefersReducedMotion || window.scrollY > window.innerHeight) return;
+      if (
+        prefersReducedMotion ||
+        event.pointerType === "touch" ||
+        window.scrollY > window.innerHeight
+      ) {
+        return;
+      }
       const nx = event.clientX / Math.max(window.innerWidth, 1) - 0.5;
       const ny = event.clientY / Math.max(window.innerHeight, 1) - 0.5;
       targetX = -nx * 18;

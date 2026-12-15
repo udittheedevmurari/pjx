@@ -80,8 +80,12 @@ button {
   width: 100%;
   max-width: var(--container-max);
   margin: 0 auto;
-  padding-left: clamp(1.25rem, 4vw, 3rem);
-  padding-right: clamp(1.25rem, 4vw, 3rem);
+  padding-left: max(clamp(1.15rem, 4vw, 3rem), env(safe-area-inset-left));
+  padding-right: max(clamp(1.15rem, 4vw, 3rem), env(safe-area-inset-right));
+}
+
+section[id] {
+  scroll-margin-top: 76px;
 }
 
 /* ==========================================================================
@@ -134,6 +138,10 @@ button {
 }
 
 .site-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.25rem;
   font-size: 0.74rem;
   font-weight: 500;
   letter-spacing: 0.16em;
@@ -221,6 +229,8 @@ button {
 .btn-primary {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-height: 44px;
   gap: 0.55rem;
   padding: 0.85rem 1.45rem;
   border: 1px solid rgba(117, 213, 255, 0.45);
@@ -245,6 +255,7 @@ button {
 .btn-link {
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
   font-size: 0.84rem;
   font-weight: 400;
   letter-spacing: 0.04em;
@@ -826,8 +837,9 @@ button {
   background: transparent;
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
   border-radius: 2px;
   display: grid;
   place-items: center;
@@ -925,6 +937,10 @@ button {
     grid-template-columns: 1fr;
   }
 
+  .thesis-item {
+    padding: 1.65rem 0;
+  }
+
   .thesis-item:first-child {
     padding-right: 0;
     border-right: none;
@@ -940,17 +956,162 @@ button {
     gap: 0.35rem;
   }
 
+  .section-header {
+    margin-bottom: 2.25rem;
+  }
+}
+
+@media (max-width: 640px) {
   .about-meta-row {
     grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .section-light,
+  .venture-spotlight,
+  .frontiers-section,
+  .closing-horizon {
+    padding: 3.75rem 0;
+  }
+
+  .frame-caption {
+    flex-wrap: wrap;
+    gap: 0.35rem 1rem;
+  }
+
+  .frontier-body {
+    padding: 1.35rem 1.25rem 1.5rem;
+  }
+
+  .modal-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .modal-footer .btn-primary {
+    width: 100%;
   }
 }
 
 @media (max-width: 560px) {
+  .site-header {
+    height: 62px;
+  }
+
+  section[id] {
+    scroll-margin-top: 66px;
+  }
+
+  .brand-logo {
+    height: 19px;
+  }
+
   .site-nav {
-    gap: 1.35rem;
+    gap: 1.15rem;
+  }
+
+  .site-nav a {
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+  }
+
+  .hero {
+    padding-top: 62px;
+  }
+
+  .hero-image {
+    object-position: 62% 54%;
+  }
+
+  .hero-earth {
+    animation-name: orbitalEarthDriftMobile;
+    animation-duration: 28s;
+  }
+
+  .hero-scrim {
+    background:
+      linear-gradient(180deg, rgba(4, 11, 20, 0.72) 0%, rgba(7, 19, 33, 0.36) 44%, rgba(4, 11, 20, 0.92) 100%),
+      linear-gradient(90deg, rgba(4, 11, 20, 0.82) 0%, rgba(7, 19, 33, 0.45) 100%);
+  }
+
+  .hero-content {
+    padding-top: 2.75rem;
+    padding-bottom: 1.75rem;
+  }
+
+  .eyebrow {
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    margin-bottom: 0.95rem;
+  }
+
+  .desktop-break {
+    display: none;
   }
 
   .hero-title {
-    font-size: 2.35rem;
+    font-size: clamp(2.05rem, 9.2vw, 2.55rem);
+    line-height: 1.07;
+    margin-bottom: 1.15rem;
+  }
+
+  .hero-subtitle {
+    font-size: 0.97rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .hero-actions {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .hero-actions .btn-primary,
+  .spotlight-actions .btn-primary {
+    width: 100%;
+  }
+
+  .hero-footer-bar {
+    margin-top: 2.5rem;
+    padding-top: 1rem;
+    gap: 0.45rem 1rem;
+  }
+
+  .section-title {
+    font-size: clamp(1.7rem, 7.5vw, 2.25rem);
+  }
+
+  .spotlight-title {
+    font-size: clamp(1.9rem, 8.2vw, 2.4rem);
+  }
+
+  .closing-philosophy {
+    font-size: clamp(1.45rem, 6.8vw, 1.9rem);
+  }
+
+  .horizon-divider {
+    margin: 2rem 0;
+  }
+
+  .site-footer {
+    padding: 1.5rem 0 calc(1.5rem + env(safe-area-inset-bottom));
+  }
+
+  .footer-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+}
+
+@keyframes orbitalEarthDriftMobile {
+  0% {
+    transform: scale(1.1) translate3d(-1.8%, 0.6%, 0) rotate(-1deg);
+  }
+  50% {
+    transform: scale(1.13) translate3d(0.2%, -0.4%, 0) rotate(0.1deg);
+  }
+  100% {
+    transform: scale(1.1) translate3d(1.8%, 0.6%, 0) rotate(1deg);
   }
 }

@@ -631,6 +631,8 @@ html[data-theme="dark"] .chip-btn:hover {
 }
 
 .portal-card {
+  min-width: 0;
+  max-width: 100%;
   background-color: var(--p-surface);
   border: 1px solid var(--p-border);
   border-radius: 10px;
@@ -739,7 +741,10 @@ html[data-theme="dark"] .btn-step-next {
    ========================================================================== */
 
 .data-table-wrap {
+  width: 100%;
+  max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .trade-table {
@@ -1186,7 +1191,7 @@ html[data-theme="dark"] .epc-box .btn-epc {
 
   .active-summary,
   .portal-grid-2 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .summary-kpis {
@@ -1205,6 +1210,11 @@ html[data-theme="dark"] .epc-box .btn-epc {
 
   .portal-header-inner {
     min-height: 62px;
+    gap: 0.5rem;
+  }
+
+  .portal-brand-group .brand-logo {
+    height: 17px;
   }
 
   .portal-divider,
@@ -1214,9 +1224,28 @@ html[data-theme="dark"] .epc-box .btn-epc {
 
   .nav-back,
   .theme-toggle-btn {
-    padding: 0 0.65rem;
-    font-size: 0.78rem;
+    padding: 0 0.58rem;
+    font-size: 0.76rem;
     min-height: 36px;
+    white-space: nowrap;
+  }
+
+  .portal-nav {
+    gap: 0.45rem;
+  }
+
+  .trade-table {
+    font-size: 0.8rem;
+  }
+
+  .trade-table th,
+  .trade-table td {
+    padding: 0.55rem 0.35rem;
+  }
+
+  .share-bar-bg {
+    width: 34px;
+    margin-right: 0.28rem;
   }
 
   .portal-hero-actions,

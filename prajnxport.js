@@ -152,6 +152,15 @@
     portSelect.value = state.portCode;
   }
 
+  const SEARCH_ALIASES = {
+    turmeric: "tumeric",
+    chilli: "capsicum",
+    chili: "capsicum",
+    basmati: "1006",
+    pharma: "medicaments",
+    jewelry: "jewellery"
+  };
+
   // 2. Instant HS Autocomplete Search
   function renderSuggestions(query) {
     if (!suggestionsEl) return;
@@ -162,20 +171,23 @@
       return;
     }
 
+    const terms = [q];
+    for (const [alias, canonical] of Object.entries(SEARCH_ALIASES)) {
+      if (q.includes(alias)) terms.push(q.replace(alias, canonical));
+    }
+
     const matches = [];
     for (const item of state.hsItems) {
-      if (
-        item.c.startsWith(q) ||
-        item.d.toLowerCase().includes(q) ||
-        (state.chapters[item.ch] || "").toLowerCase().includes(q)
-      ) {
+      const descLower = item.d.toLowerCase();
+      const chLower = (state.chapters[item.ch] || "").toLowerCase();
+      if (terms.some((t) => item.c.startsWith(t) || descLower.includes(t) || chLower.includes(t))) {
         matches.push(item);
         if (matches.length >= 14) break;
       }
     }
 
     if (!matches.length) {
-      suggestionsEl.innerHTML = `<li class="suggestion-item"><span class="suggestion-desc">No matching HS heading found. Try another keyword or 4-digit code.</span></li>`;
+      suggestionsEl.innerHTML = `<li role="presentation"><span class="suggestion-item"><span class="suggestion-desc">No matching HS heading found. Try another keyword or 4-digit code.</span></span></li>`;
       suggestionsEl.hidden = false;
       searchInput?.setAttribute("aria-expanded", "true");
       return;

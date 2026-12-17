@@ -127,7 +127,8 @@
 }
 
 .context-input {
-  padding-right: 7.5rem;
+  padding-right: 10.5rem;
+  text-overflow: ellipsis;
 }
 
 .context-input:focus,
@@ -765,6 +766,11 @@
 .epc-box span {
   font-size: 0.82rem;
   color: var(--text-secondary);
+}
+
+.epc-box .btn-primary {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .tag-cloud {

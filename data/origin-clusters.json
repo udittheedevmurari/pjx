@@ -1,0 +1,180 @@
+{
+  "ports": [
+    { "code": "INNSA", "name": "Nhava Sheva (JNPT)", "state": "Maharashtra", "mode": "Sea · West Coast" },
+    { "code": "INMUN", "name": "Mundra Port", "state": "Gujarat", "mode": "Sea · West Coast" },
+    { "code": "INMAA", "name": "Chennai Port", "state": "Tamil Nadu", "mode": "Sea · East Coast" },
+    { "code": "INCOK", "name": "Cochin Port", "state": "Kerala", "mode": "Sea · South-West" },
+    { "code": "INCCU", "name": "Kolkata / Haldia", "state": "West Bengal", "mode": "Sea · East Coast" },
+    { "code": "INDEL", "name": "Delhi IGI Cargo", "state": "Delhi NCR", "mode": "Air · North Hub" }
+  ],
+  "registries": [
+    {
+      "country": "Canada",
+      "name": "Canadian Importers Database (ISED Canada)",
+      "scope": "Named Canadian importers searchable by HS code & city",
+      "url": "https://ised-isde.canada.ca/site/canadian-importers-database/en"
+    },
+    {
+      "country": "United Kingdom",
+      "name": "HMRC UK Trade Info · Importers by Commodity",
+      "scope": "UK traders importing goods by 4/8-digit commodity code",
+      "url": "https://www.uktradeinfo.com/trade-data/latest-bulk-datasets/importers-data/"
+    },
+    {
+      "country": "United Kingdom",
+      "name": "UK Companies House Register",
+      "scope": "Verify active UK importer entity status, SIC codes & filings",
+      "url": "https://find-and-update.company-information.service.gov.uk/"
+    },
+    {
+      "country": "France",
+      "name": "INSEE Annuaire des Entreprises / Sirene",
+      "scope": "French wholesale & import establishments filtered by NAF sector",
+      "url": "https://annuaire-entreprises.data.gouv.fr/"
+    },
+    {
+      "country": "Singapore",
+      "name": "ACRA Corporate Entities (data.gov.sg)",
+      "scope": "Registered Singapore trading & distribution companies",
+      "url": "https://data.gov.sg/"
+    },
+    {
+      "country": "India (Official Data)",
+      "name": "DGFT Tradestat & Commerce TIA Portal",
+      "scope": "Official 8-digit ITC-HS bilateral India export statistics",
+      "url": "https://tradestat.commerce.gov.in/"
+    }
+  ],
+  "eudamed": {
+    "chapters": ["30", "38", "40", "84", "90", "94"],
+    "name": "EUDAMED (European Commission)",
+    "scope": "Public registry of EU medical device importers & authorized reps",
+    "url": "https://ec.europa.eu/tools/eudamed/"
+  },
+  "sectors": [
+    {
+      "chapters": ["07", "08", "10", "11", "12", "19", "20", "21"],
+      "sector": "Agricultural & Processed Foods",
+      "epc": { "name": "APEDA", "full": "Agricultural & Processed Food Products Export Development Authority", "url": "https://apeda.gov.in/" },
+      "clusters": [
+        { "district": "Karnal / Amritsar", "state": "Haryana / Punjab", "product": "Basmati Rice (HS 1006)", "gi": true, "port": "INMUN" },
+        { "district": "Nashik", "state": "Maharashtra", "product": "Onions, Grapes & Raisins (HS 0703 / 0806)", "gi": true, "port": "INNSA" },
+        { "district": "Ratnagiri / Sindhudurg", "state": "Maharashtra", "product": "Alphonso Mango & Cashew (HS 0801 / 0804)", "gi": true, "port": "INNSA" },
+        { "district": "Guntur / Unjha", "state": "Andhra Pradesh / Gujarat", "product": "Chilli, Cumin & Fennel Seeds (HS 0904 / 0909)", "gi": true, "port": "INMUN" }
+      ],
+      "expos": ["Gulfood (Dubai)", "SIAL Paris", "Anuga (Cologne)", "IndusFood (Greater Noida)"],
+      "compliance": ["IEC (DGFT)", "APEDA RCMC", "FSSAI Export License", "Phytosanitary Certificate", "Certificate of Origin"]
+    },
+    {
+      "chapters": ["09", "13"],
+      "sector": "Spices, Tea, Coffee & Botanical Extracts",
+      "epc": { "name": "Spices Board / Tea Board", "full": "Spices Board India · Ministry of Commerce", "url": "https://www.indianspices.com/" },
+      "clusters": [
+        { "district": "Idukki / Wayanad", "state": "Kerala", "product": "Malabar Black Pepper & Cardamom (HS 0904 / 0908)", "gi": true, "port": "INCOK" },
+        { "district": "Erode / Sangli", "state": "Tamil Nadu / Maharashtra", "product": "Erode & Sangli Turmeric (HS 0910)", "gi": true, "port": "INMAA" },
+        { "district": "Darjeeling / Dibrugarh", "state": "West Bengal / Assam", "product": "Darjeeling & Assam Orthodox Tea (HS 0902)", "gi": true, "port": "INCCU" },
+        { "district": "Unjha (Mehsana)", "state": "Gujarat", "product": "Cumin, Coriander & Psyllium Husk (HS 0909 / 1211)", "gi": false, "port": "INMUN" }
+      ],
+      "expos": ["World Spice Congress", "Gulfood (Dubai)", "Biofach (Nuremberg)", "SupplySide West (Las Vegas)"],
+      "compliance": ["IEC (DGFT)", "Spices Board CRES / Tea Board License", "Phytosanitary & Aflatoxin Lab Test", "Certificate of Origin"]
+    },
+    {
+      "chapters": ["03", "16"],
+      "sector": "Marine & Seafood Products",
+      "epc": { "name": "MPEDA", "full": "Marine Products Export Development Authority", "url": "https://mpeda.gov.in/" },
+      "clusters": [
+        { "district": "Kochi / Ernakulam", "state": "Kerala", "product": "Frozen Shrimp & Cephalopods (HS 0306 / 0307)", "gi": false, "port": "INCOK" },
+        { "district": "Visakhapatnam / East Godavari", "state": "Andhra Pradesh", "product": "Vannamei Shrimp Processing (HS 0306)", "gi": false, "port": "INMAA" },
+        { "district": "Veraval", "state": "Gujarat", "product": "Marine Finfish & Cuttlefish (HS 0303 / 0307)", "gi": false, "port": "INMUN" }
+      ],
+      "expos": ["Seafood Expo Global (Barcelona)", "India International Seafood Show", "Seafood Expo North America"],
+      "compliance": ["IEC (DGFT)", "MPEDA Registration", "EU/USFDA Cold-Chain Approval", "Catch Certificate & Health Cert"]
+    },
+    {
+      "chapters": ["28", "29", "30", "32", "33", "38", "39", "40"],
+      "sector": "Chemicals, Pharmaceuticals & Polymers",
+      "epc": { "name": "Pharmexcil / Chemexcil", "full": "Pharmaceuticals & Basic Chemicals Export Promotion Councils", "url": "https://pharmexcil.com/" },
+      "clusters": [
+        { "district": "Hyderabad", "state": "Telangana", "product": "APIs & Bulk Formulations (HS 2941 / 3004)", "gi": false, "port": "INNSA" },
+        { "district": "Ahmedabad / Bharuch (Ankleshwar)", "state": "Gujarat", "product": "Specialty Chemicals, Dyes & Formulations (HS 3204 / 3004)", "gi": false, "port": "INMUN" },
+        { "district": "Kannauj", "state": "Uttar Pradesh", "product": "Natural Attar & Essential Oils (HS 3301)", "gi": true, "port": "INDEL" }
+      ],
+      "expos": ["CPHI Worldwide", "iPHEX (India)", "ChemExpo India", "In-Cosmetics Global"],
+      "compliance": ["IEC (DGFT)", "Pharmexcil / Chemexcil RCMC", "WHO-GMP / CoPP (for Pharma)", "MSDS & REACH Pre-Reg (EU)"]
+    },
+    {
+      "chapters": ["41", "42", "64"],
+      "sector": "Leather, Saddlery & Footwear",
+      "epc": { "name": "CLE", "full": "Council for Leather Exports", "url": "https://leatherindia.org/" },
+      "clusters": [
+        { "district": "Kanpur / Unnao", "state": "Uttar Pradesh", "product": "Saddlery, Safety Footwear & Leather Goods (HS 4201 / 6403)", "gi": false, "port": "INNSA" },
+        { "district": "Ambur / Vellore / Chennai", "state": "Tamil Nadu", "product": "Finished Leather & Dress Footwear (HS 4107 / 6403)", "gi": false, "port": "INMAA" },
+        { "district": "Kolhapur", "state": "Maharashtra", "product": "Kolhapuri Leather Footwear (HS 6403)", "gi": true, "port": "INNSA" }
+      ],
+      "expos": ["MICAM Milano", "India International Leather Fair (Chennai)", "Lineapelle (Milan)"],
+      "compliance": ["IEC (DGFT)", "CLE RCMC", "LWG / REACH Restricted Substance Compliance", "Certificate of Origin"]
+    },
+    {
+      "chapters": ["50", "52", "53", "54", "55", "57", "58", "61", "62", "63"],
+      "sector": "Textiles, Apparel, Carpets & Home Furnishings",
+      "epc": { "name": "AEPC / TEXPROCIL", "full": "Apparel & Cotton Textiles Export Promotion Councils", "url": "https://www.aepcindia.com/" },
+      "clusters": [
+        { "district": "Tiruppur", "state": "Tamil Nadu", "product": "Knitted Apparel & T-Shirts (HS 6109 / 6110)", "gi": false, "port": "INMAA" },
+        { "district": "Surat", "state": "Gujarat", "product": "Man-Made Fibre Fabrics & Sarees (HS 5407)", "gi": false, "port": "INMUN" },
+        { "district": "Bhadohi / Mirzapur", "state": "Uttar Pradesh", "product": "Handmade Carpets & Rugs (HS 5701 / 5702)", "gi": true, "port": "INNSA" },
+        { "district": "Panipat / Karur", "state": "Haryana / Tamil Nadu", "product": "Home Textiles, Towels & Linens (HS 6302 / 6304)", "gi": false, "port": "INNSA" }
+      ],
+      "expos": ["Bharat Tex (New Delhi)", "Heimtextil (Frankfurt)", "Texworld Paris", "MAGIC Las Vegas"],
+      "compliance": ["IEC (DGFT)", "AEPC / TEXPROCIL / CEPC RCMC", "OEKO-TEX / GOTS (Buyer-Dependent)", "RoDTEP & Certificate of Origin"]
+    },
+    {
+      "chapters": ["68", "69", "70"],
+      "sector": "Stone, Ceramics, Tiles & Glassware",
+      "epc": { "name": "CAPEXIL", "full": "Chemicals & Allied Products Export Promotion Council", "url": "https://capexil.org/" },
+      "clusters": [
+        { "district": "Morbi", "state": "Gujarat", "product": "Ceramic & Vitrified Tiles, Sanitaryware (HS 6907 / 6910)", "gi": false, "port": "INMUN" },
+        { "district": "Khurja", "state": "Uttar Pradesh", "product": "Khurja Tableware & Pottery (HS 6911 / 6912)", "gi": true, "port": "INNSA" },
+        { "district": "Firozabad", "state": "Uttar Pradesh", "product": "Glassware & Lighting Glass (HS 7013)", "gi": true, "port": "INNSA" },
+        { "district": "Kishangarh / Makrana", "state": "Rajasthan", "product": "Processed Marble & Granite Slabs (HS 6802)", "gi": true, "port": "INMUN" }
+      ],
+      "expos": ["Cersaie (Bologna)", "Coverings (USA)", "Vibrant Ceramics (Gandhinagar)", "Ambiente (Frankfurt)"],
+      "compliance": ["IEC (DGFT)", "CAPEXIL RCMC", "ISPM-15 Wood Pallet Fumigation", "Anti-Dumping / Packing Declaration"]
+    },
+    {
+      "chapters": ["72", "73", "74", "76", "82", "83", "84", "85", "87", "90"],
+      "sector": "Engineering, Metals, Auto Components & Precision Goods",
+      "epc": { "name": "EEPC India", "full": "Engineering Export Promotion Council of India", "url": "https://www.eepcindia.org/" },
+      "clusters": [
+        { "district": "Rajkot / Jamnagar", "state": "Gujarat", "product": "Brass Components, Castings & Bearings (HS 7419 / 8482)", "gi": false, "port": "INMUN" },
+        { "district": "Pune / Chakan", "state": "Maharashtra", "product": "Automotive Components & Forgings (HS 8708)", "gi": false, "port": "INNSA" },
+        { "district": "Ludhiana / Jalandhar", "state": "Punjab", "product": "Hand Tools, Fasteners & Cycle Parts (HS 8204 / 7318)", "gi": false, "port": "INMUN" },
+        { "district": "Moradabad", "state": "Uttar Pradesh", "product": "Moradabad Metal Craft & Brassware (HS 7418 / 8306)", "gi": true, "port": "INNSA" }
+      ],
+      "expos": ["Hannover Messe", "Automechanika Frankfurt", "IESS (India Engineering Sourcing Show)", "IMTEX (Bengaluru)"],
+      "compliance": ["IEC (DGFT)", "EEPC India RCMC", "ISO 9001 / IATF 16949 (Auto)", "Material Test Cert & CBAM Reporting (EU Metals)"]
+    },
+    {
+      "chapters": ["44", "46", "71", "94", "95", "96", "97"],
+      "sector": "Handicrafts, Furniture, Gems & Consumer Goods",
+      "epc": { "name": "EPCH / GJEPC", "full": "Export Promotion Council for Handicrafts & Gems/Jewellery", "url": "https://www.epch.in/" },
+      "clusters": [
+        { "district": "Jodhpur / Saharanpur", "state": "Rajasthan / Uttar Pradesh", "product": "Solid Wood Furniture & Carved Woodcraft (HS 9403 / 4420)", "gi": true, "port": "INMUN" },
+        { "district": "Jaipur / Surat", "state": "Rajasthan / Gujarat", "product": "Cut Diamonds & Coloured Gemstone Jewellery (HS 7102 / 7113)", "gi": true, "port": "INDEL" },
+        { "district": "Meerut / Jalandhar", "state": "Uttar Pradesh / Punjab", "product": "Sports Goods & Equipment (HS 9506)", "gi": false, "port": "INNSA" }
+      ],
+      "expos": ["IHGF Delhi Fair (EPCH)", "Ambiente (Frankfurt)", "IIJS Premiere (Mumbai)", "High Point Market (USA)"],
+      "compliance": ["IEC (DGFT)", "EPCH / GJEPC RCMC", "ISPM-15 & FSC/Vriksh Timber Cert (Wood)", "Kimberley Process (Diamonds)"]
+    }
+  ],
+  "defaultSector": {
+    "sector": "General Merchandise & Multi-Sector Trade",
+    "epc": { "name": "FIEO", "full": "Federation of Indian Export Organisations", "url": "https://www.fieo.org/" },
+    "clusters": [
+      { "district": "Mumbai / Thane", "state": "Maharashtra", "product": "West Coast Multi-Sector Export Hub", "gi": false, "port": "INNSA" },
+      { "district": "Ahmedabad / Vadodara", "state": "Gujarat", "product": "Industrial & Process Export Corridor", "gi": false, "port": "INMUN" },
+      { "district": "Chennai / Bengaluru", "state": "Tamil Nadu / Karnataka", "product": "Southern Manufacturing & Tech Corridor", "gi": false, "port": "INMAA" }
+    ],
+    "expos": ["India International Trade Fair (IITF New Delhi)", "Source India (FIEO)", "Global Trade Expo"],
+    "compliance": ["IEC (DGFT)", "FIEO RCMC", "AD Code Port Registration", "LUT / IGST Export Bond & Certificate of Origin"]
+  }
+}

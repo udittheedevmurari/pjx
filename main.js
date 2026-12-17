@@ -1,18 +1,13 @@
 /**
  * PRAJNX — Institutional Homepage Interactions
- * Subtle header elevation, orbital Earth scroll parallax,
- * intersection-driven editorial reveals, and accessible PrajnXport modal.
+ * Subtle header elevation, orbital Earth scroll & pointer parallax,
+ * and intersection-driven editorial reveals.
  */
 
 (() => {
   const header = document.getElementById("site-header");
   const heroMedia = document.querySelector(".hero-media");
   const revealNodes = document.querySelectorAll("[data-reveal]");
-
-  const openModalBtn = document.getElementById("open-prajnxport-brief");
-  const closeModalBtn = document.getElementById("close-venture-modal");
-  const doneModalBtn = document.getElementById("modal-done-btn");
-  const modal = document.getElementById("venture-modal");
 
   const prefersReducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)"
@@ -94,36 +89,4 @@
 
     revealNodes.forEach((node) => observer.observe(node));
   }
-
-  // 3. PrajnXport venture brief dialog
-  let lastFocusedElement = null;
-
-  const openModal = () => {
-    if (!modal) return;
-    lastFocusedElement = document.activeElement;
-    modal.hidden = false;
-    document.body.style.overflow = "hidden";
-    closeModalBtn?.focus();
-  };
-
-  const closeModal = () => {
-    if (!modal || modal.hidden) return;
-    modal.hidden = true;
-    document.body.style.overflow = "";
-    if (lastFocusedElement instanceof HTMLElement) {
-      lastFocusedElement.focus();
-    }
-  };
-
-  openModalBtn?.addEventListener("click", openModal);
-  closeModalBtn?.addEventListener("click", closeModal);
-  doneModalBtn?.addEventListener("click", closeModal);
-
-  modal?.addEventListener("click", (event) => {
-    if (event.target === modal) closeModal();
-  });
-
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") closeModal();
-  });
 })();

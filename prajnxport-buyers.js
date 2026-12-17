@@ -44,7 +44,8 @@
   function parseContact(raw) {
     const txt = String(raw || "").trim();
     if (!txt) return { emails: [], phones: [], raw: "" };
-    const emails = txt.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || [];
+    const normalizedForEmail = txt.replace(/(@[A-Z0-9.-]+)\.\s+([A-Z]{2,})/gi, "$1.$2");
+    const emails = normalizedForEmail.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || [];
     const digitsMatches = txt.match(/(?:\+91[\s-]?)?[6-9]\d{9}|\d{8,12}/g) || [];
     const phones = [...new Set(digitsMatches.map((p) => p.replace(/\s+/g, "")))];
     return { emails: [...new Set(emails)], phones, raw: txt };

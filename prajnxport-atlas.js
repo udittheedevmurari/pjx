@@ -143,11 +143,13 @@
       });
 
       const pages = Math.max(1, Number(data.pages || 1));
+      document.getElementById("atlas-prod-page-info").textContent = `Page ${data.page} of ${pages} (${total.toLocaleString("en-IN")} hubs)`;
       if (pages > 1) {
         pager.hidden = false;
-        document.getElementById("atlas-prod-page-info").textContent = `Page ${data.page} of ${pages} (${total.toLocaleString("en-IN")} hubs)`;
         document.getElementById("atlas-prod-prev").disabled = data.page <= 1;
         document.getElementById("atlas-prod-next").disabled = data.page >= pages;
+      } else {
+        pager.hidden = true;
       }
     } catch (err) {
       summary.textContent = "Unable to load Indian sourcing hubs.";
@@ -232,11 +234,13 @@
         .join("");
 
       const pages = Math.max(1, Number(data.pages || 1));
+      document.getElementById("atlas-supp-page-info").textContent = `Page ${data.page} of ${pages} (${total.toLocaleString("en-IN")} suppliers)`;
       if (pages > 1) {
         pager.hidden = false;
-        document.getElementById("atlas-supp-page-info").textContent = `Page ${data.page} of ${pages} (${total.toLocaleString("en-IN")} suppliers)`;
         document.getElementById("atlas-supp-prev").disabled = data.page <= 1;
         document.getElementById("atlas-supp-next").disabled = data.page >= pages;
+      } else {
+        pager.hidden = true;
       }
     } catch (err) {
       summary.textContent = "Unable to load Indian suppliers right now.";
@@ -400,7 +404,8 @@
       atlasState.prod.state = document.getElementById("atlas-prod-state").value;
       atlasState.prod.sector = document.getElementById("atlas-prod-sector").value;
       atlasState.prod.page = 1;
-      fetchSourcingHubs();
+      switchAtlasView("products");
+    fetchSourcingHubs();
     };
     document.getElementById("atlas-prod-btn").addEventListener("click", prodSearch);
     document.getElementById("atlas-prod-q").addEventListener("keydown", (e) => {
@@ -457,6 +462,7 @@
       helpers().activatePortalTab("mod-buyers");
     });
 
+    switchAtlasView("products");
     fetchSourcingHubs();
   }
 

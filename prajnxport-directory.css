@@ -2,6 +2,10 @@
    PRAJNXPORT — Product Sourcing Atlas & Massive Business Directory UI
    ========================================================================== */
 
+[hidden] {
+  display: none !important;
+}
+
 /* Upgrade 4-tab bar to clean 5-tab bar on desktop, 2-col on tablet/mobile */
 .module-tabs {
   grid-template-columns: repeat(5, minmax(0, 1fr));

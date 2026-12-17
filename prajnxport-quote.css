@@ -1,0 +1,266 @@
+/* ==========================================================================
+   PRAJNXPORT — Proforma Quote Share & Print Sheet Styles
+   ========================================================================== */
+
+.quote-share-box {
+  margin-top: 1.25rem;
+  padding-top: 1.15rem;
+  border-top: 1px dashed var(--p-border-strong);
+}
+
+.quote-meta-fields {
+  margin-top: 0.65rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.quote-meta-fields .field:last-child {
+  grid-column: 1 / -1;
+}
+
+.quote-meta-fields .context-select {
+  min-height: 44px;
+  font-size: 0.88rem;
+}
+
+.quote-actions {
+  margin-top: 0.9rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.btn-quote-wa,
+.btn-quote-secondary,
+.btn-quote-primary {
+  min-height: 44px;
+  padding: 0.55rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.btn-quote-wa {
+  background-color: #0b6b38;
+  border: 1.5px solid #0b6b38;
+  color: #ffffff;
+}
+
+.btn-quote-wa:hover,
+.btn-quote-wa:focus-visible {
+  background-color: #08542c;
+  border-color: #08542c;
+  outline: none;
+}
+
+.btn-quote-secondary {
+  background-color: var(--p-surface);
+  border: 1.5px solid var(--p-border-strong);
+  color: var(--p-text);
+}
+
+.btn-quote-secondary:hover,
+.btn-quote-secondary:focus-visible {
+  border-color: var(--p-accent);
+  background-color: var(--p-row-hover);
+  outline: none;
+}
+
+.btn-quote-primary {
+  background-color: var(--p-accent);
+  border: 1.5px solid var(--p-accent);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .btn-quote-primary {
+  color: #071321;
+}
+
+.btn-quote-primary:hover,
+.btn-quote-primary:focus-visible {
+  background-color: var(--p-accent-hover);
+  border-color: var(--p-accent-hover);
+  outline: none;
+}
+
+/* On-screen preview below Step 3 cards */
+.proforma-sheet {
+  margin-top: 1.25rem;
+  padding: 1.75rem;
+  background-color: #ffffff;
+  color: #0c1829;
+  border: 1px solid var(--p-border);
+  border-radius: 10px;
+  box-shadow: var(--p-shadow);
+}
+
+.pf-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid #0c1829;
+}
+
+.pf-brand {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #0b5ed7;
+  text-transform: uppercase;
+}
+
+.pf-title {
+  margin: 0.25rem 0 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #0c1829;
+}
+
+.pf-meta {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: #3f5068;
+  line-height: 1.5;
+}
+
+.pf-parties {
+  margin: 1.1rem 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.pf-party-box {
+  padding: 0.85rem 1rem;
+  background-color: #f8fafd;
+  border: 1px solid #d7e0ec;
+  border-radius: 6px;
+}
+
+.pf-label {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #52657f;
+  margin-bottom: 0.25rem;
+}
+
+.pf-party-val {
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: #0c1829;
+}
+
+.pf-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.pf-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.pf-table th {
+  text-align: left;
+  padding: 0.6rem 0.55rem;
+  background-color: #eef5ff;
+  color: #0c2f63;
+  font-size: 0.76rem;
+  font-weight: 700;
+  border-bottom: 1.5px solid #9dc2f7;
+}
+
+.pf-table th.num,
+.pf-table td.num {
+  text-align: right;
+  font-family: var(--font-mono);
+}
+
+.pf-table td {
+  padding: 0.7rem 0.55rem;
+  border-bottom: 1px solid #d7e0ec;
+  color: #0c1829;
+}
+
+.pf-footer-note {
+  margin: 1rem 0 0;
+  padding-top: 0.85rem;
+  border-top: 1px solid #d7e0ec;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  font-size: 0.82rem;
+  color: #3f5068;
+}
+
+@media (max-width: 600px) {
+  .quote-meta-fields,
+  .quote-actions,
+  .pf-parties {
+    grid-template-columns: 1fr;
+  }
+
+  .pf-meta {
+    text-align: left;
+  }
+
+  .proforma-sheet {
+    padding: 1.05rem;
+  }
+}
+
+/* Clean A4 PDF / Print Output */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  body,
+  .portal-body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .portal-header,
+  .portal-hero,
+  .context-bar-section,
+  .module-tabs,
+  .step-guide-banner,
+  .portal-grid-2,
+  .step-footer-nav,
+  .portal-footer {
+    display: none !important;
+  }
+
+  .portal-main,
+  .portal-workspace,
+  .container {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .proforma-sheet {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+}

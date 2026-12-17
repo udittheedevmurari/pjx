@@ -17,6 +17,7 @@
   />
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="prajnxport.css" />
+  <link rel="stylesheet" href="prajnxport-quote.css" />
   <script>
     try {
       const t = localStorage.getItem("prajnxport_theme");
@@ -436,8 +437,39 @@
                   <dd id="out-cargo-load">—</dd>
                 </div>
               </dl>
+
+              <div class="quote-share-box">
+                <span class="card-kicker">SEND TO BUYER</span>
+                <div class="quote-meta-fields">
+                  <div class="field">
+                    <label for="quote-seller">Your Company (Optional)</label>
+                    <input id="quote-seller" type="text" placeholder="e.g. Bharat Agro Exports" autocomplete="organization" />
+                  </div>
+                  <div class="field">
+                    <label for="quote-buyer">Buyer / Destination (Optional)</label>
+                    <input id="quote-buyer" type="text" placeholder="e.g. Al Noor Trading, Dubai" />
+                  </div>
+                  <div class="field">
+                    <label for="quote-terms">Payment Terms</label>
+                    <select id="quote-terms" class="context-select">
+                      <option value="30% Advance, 70% Against Bill of Lading">30% Advance · 70% Against BL</option>
+                      <option value="100% Irrevocable L/C at Sight">100% Irrevocable L/C at Sight</option>
+                      <option value="50% Advance, 50% Prior to Dispatch">50% Advance · 50% Before Dispatch</option>
+                      <option value="100% Advance Telegraphic Transfer (TT)">100% Advance TT</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="quote-actions">
+                  <button type="button" class="btn-quote-wa" id="btn-share-whatsapp">Share on WhatsApp ↗</button>
+                  <button type="button" class="btn-quote-secondary" id="btn-copy-quote">Copy Buyer Message</button>
+                  <button type="button" class="btn-quote-primary" id="btn-print-quote">Print / Save PDF ↓</button>
+                </div>
+              </div>
             </article>
           </div>
+
+          <!-- Printable A4 Proforma Quotation Preview -->
+          <section class="proforma-sheet" id="proforma-sheet" aria-label="Printable Proforma Export Quotation"></section>
 
           <div class="step-footer-nav">
             <button type="button" class="btn-step-prev" data-goto="mod-buyers">
@@ -526,5 +558,6 @@
   </footer>
 
   <script src="prajnxport.js"></script>
+  <script src="prajnxport-quote.js"></script>
 </body>
 </html>

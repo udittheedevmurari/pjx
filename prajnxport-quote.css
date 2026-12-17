@@ -35,10 +35,11 @@
 .btn-quote-secondary,
 .btn-quote-primary {
   min-height: 44px;
-  padding: 0.55rem 0.75rem;
+  padding: 0.55rem 0.6rem;
   border-radius: 6px;
-  font-size: 0.84rem;
+  font-size: 0.81rem;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   display: inline-flex;
   align-items: center;

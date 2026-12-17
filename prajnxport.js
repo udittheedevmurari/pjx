@@ -196,7 +196,7 @@
     suggestionsEl.innerHTML = matches
       .map(
         (m) => `
-        <li>
+        <li role="presentation">
           <button type="button" class="suggestion-item" role="option" data-code="${escapeHtml(m.c)}">
             <span class="suggestion-main">
               <span class="suggestion-code">${escapeHtml(m.c)}</span>
@@ -218,6 +218,13 @@
 
   searchInput?.addEventListener("focus", (e) => {
     if (e.target.value.trim()) renderSuggestions(e.target.value);
+  });
+
+  searchInput?.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && suggestionsEl && !suggestionsEl.hidden) {
+      suggestionsEl.hidden = true;
+      searchInput.setAttribute("aria-expanded", "false");
+    }
   });
 
   suggestionsEl?.addEventListener("click", (e) => {

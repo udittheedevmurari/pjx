@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="prajnxport.css" />
   <link rel="stylesheet" href="prajnxport-quote.css" />
+  <link rel="stylesheet" href="prajnxport-directory.css" />
   <script>
     try {
       const t = localStorage.getItem("prajnxport_theme");
@@ -199,6 +200,11 @@
             <span class="step-name">Hubs &amp; Paperwork</span>
             <span class="step-desc">Clusters, expos &amp; docs</span>
           </button>
+          <button class="module-tab" role="tab" aria-selected="false" aria-controls="mod-atlas" id="tab-atlas" data-tab="mod-atlas">
+            <span class="step-num">Step 5</span>
+            <span class="step-name">Product &amp; Supplier Atlas</span>
+            <span class="step-desc">1,243 India hubs &amp; 27k+ firms</span>
+          </button>
         </div>
 
         <!-- STEP 1: WHERE TO SELL -->
@@ -252,8 +258,10 @@
         <!-- STEP 2: FIND REAL BUYERS -->
         <div class="module-panel" id="mod-buyers" role="tabpanel" aria-labelledby="tab-buyers" hidden>
           <div class="step-guide-banner">
-            <strong>Safe buyer sourcing:</strong> Avoid unverified middlemen lists. Use these free official government portals to confirm real importing companies, then tick off the 4 safety checks before taking any order.
+            <strong>Safe buyer sourcing:</strong> Avoid unverified middlemen lists. Search 20,409 verified 2024 importing companies below, use free official government portals, and tick off the 4 safety checks before taking any order.
           </div>
+
+          <div id="dir-buyers-mount"></div>
 
           <div class="portal-grid-2">
             <article class="portal-card">
@@ -532,11 +540,19 @@
             <button type="button" class="btn-step-prev" data-goto="mod-pricing">
               ← Back: Price &amp; Profit
             </button>
-            <button type="button" class="btn-step-next" id="export-brief-btn-footer">
-              Download Complete Export Plan (.md) ↓
-            </button>
+            <div style="display:flex;flex-wrap:wrap;gap:0.65rem;">
+              <button type="button" class="btn-step-next" data-goto="mod-atlas">
+                Next Step: Product &amp; Supplier Atlas →
+              </button>
+              <button type="button" class="btn-step-prev" id="export-brief-btn-footer">
+                Download Export Plan (.md) ↓
+              </button>
+            </div>
           </div>
         </div>
+
+        <!-- STEP 5: PRODUCT & SUPPLIER ATLAS -->
+        <div class="module-panel" id="mod-atlas" role="tabpanel" aria-labelledby="tab-atlas" hidden></div>
       </div>
     </section>
   </main>
@@ -559,5 +575,7 @@
 
   <script src="prajnxport.js"></script>
   <script src="prajnxport-quote.js"></script>
+  <script src="prajnxport-buyers.js"></script>
+  <script src="prajnxport-atlas.js"></script>
 </body>
 </html>

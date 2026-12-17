@@ -7,6 +7,13 @@
     "directory": ".",
     "binding": "ASSETS"
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "prajnxport-directory",
+      "database_id": "66acbabd-088b-4ec3-ae4b-b6a607b68a31"
+    }
+  ],
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1,

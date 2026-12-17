@@ -1,0 +1,425 @@
+/**
+ * PRAJNXPORT — Shared Directory Helpers & Step 2 Foreign Buyers Finder
+ *
+ * Powers Step 2 (#dir-buyers-mount): Real Foreign Importers (20,409 ISED Canada 2024 records
+ * across 1,126 HS4 codes, 13,812 buying from India) + Live Global Registry Proxy (GLEIF + INSEE).
+ */
+
+(function () {
+  "use strict";
+
+  const COUNTRY_LABELS = {
+    CA: "Canada",
+    US: "United States",
+    GB: "United Kingdom",
+    DE: "Germany",
+    FR: "France",
+    AE: "UAE",
+    SG: "Singapore",
+    NL: "Netherlands",
+    JP: "Japan",
+    AU: "Australia",
+    IN: "India"
+  };
+
+  function esc(val) {
+    return String(val ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function getActiveHs() {
+    const badge = document.getElementById("active-hs-badge");
+    const m = (badge?.textContent || "").match(/\bHS\s+(\d{4,6})\b/i);
+    return m ? m[1] : "1006";
+  }
+
+  function getActiveProductTitle() {
+    return (document.getElementById("active-hs-title")?.textContent || "Rice").trim();
+  }
+
+  function parseContact(raw) {
+    const txt = String(raw || "").trim();
+    if (!txt) return { emails: [], phones: [], raw: "" };
+    const emails = txt.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi) || [];
+    const digitsMatches = txt.match(/(?:\+91[\s-]?)?[6-9]\d{9}|\d{8,12}/g) || [];
+    const phones = [...new Set(digitsMatches.map((p) => p.replace(/\s+/g, "")))];
+    return { emails: [...new Set(emails)], phones, raw: txt };
+  }
+
+  function activatePortalTab(targetId) {
+    const tabBtn = document.querySelector(`.module-tab[data-tab="${targetId}"]`);
+    const targetPanel = document.getElementById(targetId);
+    if (!targetPanel) return;
+
+    document.querySelectorAll(".module-tab").forEach((btn) => {
+      const active = btn.getAttribute("data-tab") === targetId;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+
+    document.querySelectorAll(".module-panel").forEach((panel) => {
+      const active = panel.id === targetId;
+      panel.classList.toggle("is-active", active);
+      panel.hidden = !active;
+    });
+
+    if (tabBtn) {
+      document.getElementById("portal-steps")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
+  window.PrajnXDir = { esc, getActiveHs, getActiveProductTitle, parseContact, activatePortalTab };
+
+  function wireTabSync() {
+    document.addEventListener("click", (e) => {
+      const trigger = e.target.closest("[data-tab], [data-goto]");
+      if (!trigger) return;
+      const targetId = trigger.getAttribute("data-tab") || trigger.getAttribute("data-goto");
+      if (!targetId) return;
+      const atlasTab = document.getElementById("tab-atlas");
+      const atlasPanel = document.getElementById("mod-atlas");
+      if (targetId === "mod-atlas") {
+        activatePortalTab("mod-atlas");
+      } else if (atlasPanel && atlasTab) {
+        atlasPanel.classList.remove("is-active");
+        atlasPanel.hidden = true;
+        atlasTab.classList.remove("is-active");
+        atlasTab.setAttribute("aria-selected", "false");
+      }
+    });
+  }
+
+  const buyersState = {
+    mode: "foreign",
+    hs: "1006",
+    origin: "india",
+    q: "",
+    country: "ALL",
+    page: 1
+  };
+
+  function updateBuyerHeader() {
+    const lbl = document.getElementById("dir-buyer-hs-label");
+    if (lbl) lbl.textContent = buyersState.hs ? `HS ${buyersState.hs}` : "All 1,126 HS Categories";
+  }
+
+  function renderBuyersShell(mount) {
+    mount.innerHTML = `
+      <article class="portal-card dir-panel" id="dir-foreign-buyers-card">
+        <div class="card-head">
+          <div>
+            <span class="card-kicker">VERIFIED BUSINESS DATABASE · 20,409 IMPORTERS + LIVE REGISTRIES</span>
+            <h3 class="card-title">Search Real Importing Companies for <span id="dir-buyer-hs-label">HS 1006</span></h3>
+          </div>
+          <div class="dir-toggle-group" role="tablist" aria-label="Buyer database source">
+            <button type="button" class="dir-toggle-btn is-active" data-buyer-mode="foreign">2024 Importer Records</button>
+            <button type="button" class="dir-toggle-btn" data-buyer-mode="live">Live Global Registry</button>
+          </div>
+        </div>
+
+        <p class="card-note" id="dir-buyer-note">
+          Real companies recorded importing this HS category in 2024 (Govt of Canada ISED Importers Directory), with an instant filter for buyers who already source from India.
+        </p>
+
+        <div id="dir-foreign-controls" class="dir-controls dir-controls-3">
+          <div class="dir-field">
+            <label for="dir-foreign-q">Search buyer name, city, or 4/6-digit HS code</label>
+            <input id="dir-foreign-q" class="dir-input" type="search" placeholder="e.g. Toronto, Montreal, or leave blank for all buyers…" />
+          </div>
+          <div class="dir-field">
+            <label for="dir-foreign-origin">Supply Origin Filter</label>
+            <select id="dir-foreign-origin" class="dir-select">
+              <option value="india">Already Importing from India (Warm Leads)</option>
+              <option value="all">All Global Importers in HS Category</option>
+            </select>
+          </div>
+          <div class="dir-field">
+            <button type="button" class="dir-btn" id="dir-foreign-search-btn">Find Buyers</button>
+          </div>
+        </div>
+
+        <div id="dir-live-controls" class="dir-controls dir-controls-3" hidden>
+          <div class="dir-field">
+            <label for="dir-live-q">Company Name, Legal Entity, or Trade Keyword</label>
+            <input id="dir-live-q" class="dir-input" type="search" placeholder="e.g. Carrefour, Sysco, Walmart, Agro Foods…" />
+          </div>
+          <div class="dir-field">
+            <label for="dir-live-country">Target Country</label>
+            <select id="dir-live-country" class="dir-select">
+              <option value="ALL">All Countries (GLEIF Global + France INSEE)</option>
+              <option value="US">United States (US)</option>
+              <option value="GB">United Kingdom (GB)</option>
+              <option value="DE">Germany (DE)</option>
+              <option value="FR">France (FR · Official INSEE + LEI)</option>
+              <option value="AE">United Arab Emirates (AE)</option>
+              <option value="SG">Singapore (SG)</option>
+              <option value="CA">Canada (CA)</option>
+              <option value="NL">Netherlands (NL)</option>
+              <option value="IN">India (IN)</option>
+            </select>
+          </div>
+          <div class="dir-field">
+            <button type="button" class="dir-btn" id="dir-live-search-btn">Verify Live Entities</button>
+          </div>
+        </div>
+
+        <div class="dir-meta-row">
+          <span id="dir-buyer-summary">Loading verified importers…</span>
+          <div class="dir-atlas-stats">
+            <button type="button" class="dir-btn-ghost" id="dir-clear-hs-btn">Search All HS Codes</button>
+          </div>
+        </div>
+
+        <div class="dir-grid" id="dir-buyers-results"></div>
+
+        <div class="dir-pager" id="dir-buyers-pager" hidden>
+          <span id="dir-buyers-page-info">Page 1</span>
+          <div class="dir-pager-btns">
+            <button type="button" class="dir-btn-ghost" id="dir-buyers-prev">← Previous</button>
+            <button type="button" class="dir-btn-ghost" id="dir-buyers-next">Next →</button>
+          </div>
+        </div>
+      </article>
+    `;
+
+    mount.querySelectorAll("[data-buyer-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        buyersState.mode = btn.getAttribute("data-buyer-mode") || "foreign";
+        mount.querySelectorAll("[data-buyer-mode]").forEach((b) =>
+          b.classList.toggle("is-active", b === btn)
+        );
+        const isLive = buyersState.mode === "live";
+        document.getElementById("dir-foreign-controls").hidden = isLive;
+        document.getElementById("dir-live-controls").hidden = !isLive;
+        document.getElementById("dir-clear-hs-btn").hidden = isLive;
+        document.getElementById("dir-buyer-note").textContent = isLive
+          ? "Real-time lookup against the Global Legal Entity Identifier (GLEIF) and France INSEE active company registers. Confirm legal standing before exporting."
+          : "Real companies recorded importing this HS category in 2024 (Govt of Canada ISED Importers Directory), with an instant filter for buyers who already source from India.";
+        if (isLive) {
+          const liveInput = document.getElementById("dir-live-q");
+          if (!liveInput.value.trim()) {
+            const title = getActiveProductTitle().split(/[&,/(]/)[0].trim();
+            liveInput.value = title.length >= 3 ? title : "Foods";
+          }
+          fetchLiveRegistries();
+        } else {
+          fetchForeignBuyers();
+        }
+      });
+    });
+
+    const fBtn = document.getElementById("dir-foreign-search-btn");
+    const fInput = document.getElementById("dir-foreign-q");
+    const fOrigin = document.getElementById("dir-foreign-origin");
+    const clearHsBtn = document.getElementById("dir-clear-hs-btn");
+
+    fBtn.addEventListener("click", () => {
+      buyersState.q = fInput.value.trim();
+      buyersState.origin = fOrigin.value;
+      buyersState.page = 1;
+      fetchForeignBuyers();
+    });
+    fInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        fBtn.click();
+      }
+    });
+    fOrigin.addEventListener("change", () => {
+      buyersState.origin = fOrigin.value;
+      buyersState.page = 1;
+      fetchForeignBuyers();
+    });
+    clearHsBtn.addEventListener("click", () => {
+      if (buyersState.hs) {
+        buyersState.hs = "";
+        clearHsBtn.textContent = "Lock to HS " + getActiveHs();
+      } else {
+        buyersState.hs = getActiveHs();
+        clearHsBtn.textContent = "Search All HS Codes";
+      }
+      buyersState.page = 1;
+      updateBuyerHeader();
+      fetchForeignBuyers();
+    });
+
+    document.getElementById("dir-live-search-btn").addEventListener("click", fetchLiveRegistries);
+    document.getElementById("dir-live-q").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        fetchLiveRegistries();
+      }
+    });
+    document.getElementById("dir-live-country").addEventListener("change", fetchLiveRegistries);
+
+    document.getElementById("dir-buyers-prev").addEventListener("click", () => {
+      if (buyersState.page > 1) {
+        buyersState.page -= 1;
+        fetchForeignBuyers();
+      }
+    });
+    document.getElementById("dir-buyers-next").addEventListener("click", () => {
+      buyersState.page += 1;
+      fetchForeignBuyers();
+    });
+  }
+
+  async function fetchForeignBuyers() {
+    const grid = document.getElementById("dir-buyers-results");
+    const summary = document.getElementById("dir-buyer-summary");
+    const pager = document.getElementById("dir-buyers-pager");
+    if (!grid || !summary) return;
+
+    updateBuyerHeader();
+    grid.innerHTML = `<div class="dir-empty">Searching verified 2024 importers…</div>`;
+    pager.hidden = true;
+
+    try {
+      const qs = new URLSearchParams({
+        scope: "foreign",
+        hs: buyersState.hs,
+        q: buyersState.q,
+        origin: buyersState.origin,
+        page: String(buyersState.page)
+      });
+      const res = await fetch(`/api/businesses?${qs.toString()}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to load importers");
+
+      const total = Number(data.total || 0);
+      const indiaCnt = Number(data.indiaOriginCount || 0);
+      summary.textContent = `${total.toLocaleString("en-IN")} importers shown · ${indiaCnt.toLocaleString("en-IN")} already import from India (Source: Canada ISED 2024)`;
+
+      if (!data.items || !data.items.length) {
+        grid.innerHTML = `<div class="dir-empty">No Canada 2024 importers matched this filter. Try switching Origin Filter to <strong>All Global Importers</strong> or click <strong>Search All HS Codes</strong>.</div>`;
+        return;
+      }
+
+      grid.innerHTML = data.items
+        .map((item) => {
+          const fromIndia = String(item.origin || "").toLowerCase().includes("india");
+          const loc = [item.city, item.region, item.postal].filter(Boolean).join(", ");
+          const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(item.company + " " + (item.city || "") + " importer")}`;
+          return `
+            <div class="dir-card">
+              <div>
+                <div class="dir-card-top">
+                  <span class="dir-badge">HS ${esc(item.hs6 || item.hs4)}</span>
+                  ${fromIndia ? '<span class="dir-badge dir-badge-india">Imports from India</span>' : '<span class="dir-badge">Global Buyer</span>'}
+                </div>
+                <h4 class="dir-card-title">${esc(item.company)}</h4>
+                <p class="dir-card-sub"><strong>Location:</strong> ${esc(loc || "Canada")}</p>
+                <p class="dir-card-sub"><strong>Origins:</strong> ${esc(item.origin || "Reported Importer")}</p>
+              </div>
+              <div class="dir-card-actions">
+                <a class="dir-contact-link" href="${searchUrl}" target="_blank" rel="noopener noreferrer">Find Website / Contact ↗</a>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      const pages = Math.max(1, Number(data.pages || 1));
+      if (pages > 1) {
+        pager.hidden = false;
+        document.getElementById("dir-buyers-page-info").textContent = `Page ${data.page} of ${pages} (${total.toLocaleString("en-IN")} records)`;
+        document.getElementById("dir-buyers-prev").disabled = data.page <= 1;
+        document.getElementById("dir-buyers-next").disabled = data.page >= pages;
+      }
+    } catch (err) {
+      summary.textContent = "Unable to load buyer records right now.";
+      grid.innerHTML = `<div class="dir-empty">${esc(err.message)}</div>`;
+    }
+  }
+
+  async function fetchLiveRegistries() {
+    const grid = document.getElementById("dir-buyers-results");
+    const summary = document.getElementById("dir-buyer-summary");
+    const pager = document.getElementById("dir-buyers-pager");
+    const q = document.getElementById("dir-live-q")?.value.trim() || "";
+    const country = document.getElementById("dir-live-country")?.value || "ALL";
+    if (!grid || !summary) return;
+
+    pager.hidden = true;
+    if (q.length < 2) {
+      summary.textContent = "Enter at least 2 characters to search official global registries.";
+      grid.innerHTML = `<div class="dir-empty">Type any company name or trade keyword above and press <strong>Verify Live Entities</strong>.</div>`;
+      return;
+    }
+
+    summary.textContent = "Querying GLEIF & France INSEE official registries…";
+    grid.innerHTML = `<div class="dir-empty">Checking live global company records…</div>`;
+
+    try {
+      const qs = new URLSearchParams({ scope: "live", q, country });
+      const res = await fetch(`/api/businesses?${qs.toString()}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Registry query failed");
+
+      summary.textContent = `${Number(data.total || 0)} verified entities found via ${data.source}`;
+      if (!data.items || !data.items.length) {
+        grid.innerHTML = `<div class="dir-empty">No active registered entities matched "${esc(q)}" in ${country === "ALL" ? "selected registries" : COUNTRY_LABELS[country] || country}.</div>`;
+        return;
+      }
+
+      grid.innerHTML = data.items
+        .map((ent) => {
+          const loc = [ent.city, ent.region, COUNTRY_LABELS[ent.country] || ent.country].filter(Boolean).join(", ");
+          return `
+            <div class="dir-card">
+              <div>
+                <div class="dir-card-top">
+                  <span class="dir-badge">${esc(ent.registry)}</span>
+                  <span class="dir-badge dir-badge-india">${esc(ent.status || "ACTIVE")}</span>
+                </div>
+                <h4 class="dir-card-title">${esc(ent.name)}</h4>
+                <p class="dir-card-sub"><strong>ID:</strong> ${esc(ent.regId || "Registered")}</p>
+                <p class="dir-card-sub"><strong>HQ:</strong> ${esc(loc || "Global")}</p>
+              </div>
+              <div class="dir-card-actions">
+                <a class="dir-contact-link" href="${esc(ent.verifyUrl)}" target="_blank" rel="noopener noreferrer">Official Record ↗</a>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    } catch (err) {
+      summary.textContent = "Registry check failed.";
+      grid.innerHTML = `<div class="dir-empty">${esc(err.message)}</div>`;
+    }
+  }
+
+  function init() {
+    wireTabSync();
+    const buyersMount = document.getElementById("dir-buyers-mount");
+    if (!buyersMount) return;
+
+    renderBuyersShell(buyersMount);
+    buyersState.hs = getActiveHs();
+    fetchForeignBuyers();
+
+    const hsBadge = document.getElementById("active-hs-badge");
+    if (hsBadge && typeof MutationObserver !== "undefined") {
+      const obs = new MutationObserver(() => {
+        const nextHs = getActiveHs();
+        if (buyersState.hs !== "" && nextHs !== buyersState.hs) {
+          buyersState.hs = nextHs;
+          buyersState.page = 1;
+          if (buyersState.mode === "foreign") fetchForeignBuyers();
+          else updateBuyerHeader();
+        }
+      });
+      obs.observe(hsBadge, { childList: true, characterData: true, subtree: true });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();

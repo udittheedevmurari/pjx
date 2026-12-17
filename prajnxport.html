@@ -1,27 +1,33 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>PRAJNXPORT — Trade Intelligence &amp; Export Portal · PRAJNX</title>
+  <title>PRAJNXPORT — Simple Export Guide &amp; Trade Portal · PRAJNX</title>
   <link rel="icon" type="image/png" href="assets/prajnx-favicon.png" />
   <meta
     name="description"
-    content="PrajnXport Trade Intelligence Portal: HSN classification, live UN Comtrade & DGFT market gaps, public importer registries, FOB/CIF export pricing, and Indian origin clusters."
+    content="PrajnXport makes global exporting simple: search your product, see top buying countries, find official buyer directories, calculate FOB/CIF profit in INR or USD, and check Indian export hubs."
   />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="prajnxport.css" />
+  <script>
+    try {
+      const t = localStorage.getItem("prajnxport_theme");
+      if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+    } catch {}
+  </script>
 </head>
 <body class="portal-body">
-  <!-- Top Institutional Navigation -->
-  <header class="site-header is-scrolled" id="site-header">
-    <div class="container header-inner">
+  <!-- Clean Top Navigation -->
+  <header class="portal-header" id="site-header">
+    <div class="container portal-header-inner">
       <div class="portal-brand-group">
         <a class="brand-mark" href="/" aria-label="PrajnX Home">
           <img
@@ -37,110 +43,130 @@
         <span class="portal-name">PRAJNXPORT</span>
       </div>
 
-      <nav class="site-nav" aria-label="Portal navigation">
-        <a href="/">GROUP</a>
-        <a href="/#ventures">VENTURES</a>
+      <nav class="portal-nav" aria-label="Portal navigation">
+        <a class="nav-back" href="/">← Back to PrajnX</a>
+        <button class="theme-toggle-btn" type="button" id="theme-toggle" aria-label="Switch light or dark theme">
+          <span id="theme-toggle-label">Dark View</span>
+        </button>
       </nav>
     </div>
   </header>
 
   <main class="portal-main">
-    <!-- Compact Portal Header -->
+    <!-- Simple Exporter Hero -->
     <section class="portal-hero">
       <div class="container">
         <div class="portal-hero-row">
           <div>
-            <div class="status-badge status-badge--active">
+            <div class="hero-kicker">
               <span class="status-dot" aria-hidden="true"></span>
-              <span>01 — ACTIVE VENTURE PORTAL</span>
+              <span>PRAJNXPORT EXPORT PORTAL · FREE PUBLIC TRADE DATA</span>
             </div>
-            <h1 class="portal-title">Global trade workbench.</h1>
+            <h1 class="portal-title">Plan your export in 4 simple steps.</h1>
             <p class="portal-sub">
-              Search 1,229 HS headings enriched with 2026 Indian tariff rates, query live UN Comtrade bilateral flows, model FOB/CIF unit economics, and map Indian origin clusters.
+              Search any product in plain English to see where global demand is highest, verify real foreign buyers from government lists, calculate your selling price in ₹ or $, and check required Indian paperwork.
             </p>
           </div>
 
           <div class="portal-hero-actions">
-            <button class="btn-primary" type="button" id="export-brief-btn">
-              Export Trade Brief (.md) <span aria-hidden="true">↓</span>
+            <button class="btn-download" type="button" id="export-brief-btn">
+              Download Export Plan (.md) <span aria-hidden="true">↓</span>
             </button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Single Shared Trade Context Bar -->
-    <section class="context-bar-section" aria-label="Shared trade context">
+    <!-- Product Search & Simple Controls -->
+    <section class="context-bar-section" aria-label="Choose your product">
       <div class="container">
-        <div class="context-bar">
-          <div class="context-search-wrap">
-            <label class="context-label" for="hs-search">PRODUCT OR HS CODE (4-DIGIT)</label>
-            <div class="search-input-box">
-              <input
-                id="hs-search"
-                class="context-input"
-                type="text"
-                role="combobox"
-                placeholder="Search e.g. rice, turmeric, 8708, apparel, brass…"
-                autocomplete="off"
-                aria-autocomplete="list"
-                aria-controls="hs-suggestions"
-                aria-expanded="false"
-              />
-              <span class="search-count" id="hs-index-status">Loading HSN…</span>
+        <div class="finder-card">
+          <div class="context-bar">
+            <div class="context-search-wrap">
+              <label class="context-label" for="hs-search">
+                1. What product do you want to export?
+                <span class="label-hint">Type a common name (e.g. rice, shoes, turmeric, tiles) or 4-digit HS code</span>
+              </label>
+              <div class="search-input-box">
+                <input
+                  id="hs-search"
+                  class="context-input"
+                  type="text"
+                  role="combobox"
+                  placeholder="Type rice, turmeric, t-shirts, shoes, medicine, brass…"
+                  autocomplete="off"
+                  aria-autocomplete="list"
+                  aria-controls="hs-suggestions"
+                  aria-expanded="false"
+                />
+                <span class="search-count" id="hs-index-status">Loading…</span>
+              </div>
+              <ul class="suggestions-list" id="hs-suggestions" role="listbox" hidden></ul>
             </div>
-            <ul class="suggestions-list" id="hs-suggestions" role="listbox" hidden></ul>
+
+            <div class="context-select-wrap">
+              <label class="context-label" for="origin-port">
+                2. Indian Port
+                <span class="label-hint">Where goods leave India</span>
+              </label>
+              <select id="origin-port" class="context-select"></select>
+            </div>
+
+            <div class="context-select-wrap">
+              <span class="context-label" id="currency-label">
+                3. Show Values In
+                <span class="label-hint">USD or Indian Rupees</span>
+              </span>
+              <div class="currency-pills" role="group" aria-labelledby="currency-label">
+                <button type="button" class="currency-btn is-active" data-currency="USD">$ USD</button>
+                <button type="button" class="currency-btn" data-currency="INR">₹ INR</button>
+              </div>
+              <select id="currency-toggle" class="sr-only" aria-hidden="true" tabindex="-1">
+                <option value="USD">USD ($)</option>
+                <option value="INR">INR (₹)</option>
+              </select>
+            </div>
           </div>
 
-          <div class="context-select-wrap">
-            <label class="context-label" for="origin-port">ORIGIN PORT</label>
-            <select id="origin-port" class="context-select"></select>
-          </div>
-
-          <div class="context-select-wrap">
-            <label class="context-label" for="currency-toggle">CURRENCY</label>
-            <select id="currency-toggle" class="context-select">
-              <option value="USD">USD ($)</option>
-              <option value="INR">INR (₹)</option>
-            </select>
+          <!-- Plain-English Quick Product Picks -->
+          <div class="quick-chips" aria-label="Popular Indian export products">
+            <span class="chips-label">Popular Picks:</span>
+            <button class="chip-btn" type="button" data-hs="1006">Rice &amp; Basmati</button>
+            <button class="chip-btn" type="button" data-hs="0910">Turmeric &amp; Spices</button>
+            <button class="chip-btn" type="button" data-hs="6109">T-Shirts &amp; Apparel</button>
+            <button class="chip-btn" type="button" data-hs="3004">Medicines</button>
+            <button class="chip-btn" type="button" data-hs="8708">Auto Parts</button>
+            <button class="chip-btn" type="button" data-hs="6907">Ceramic Tiles</button>
+            <button class="chip-btn" type="button" data-hs="7418">Brassware</button>
+            <button class="chip-btn" type="button" data-hs="4202">Leather Bags</button>
+            <button class="chip-btn" type="button" data-hs="0804">Mangoes &amp; Dates</button>
+            <button class="chip-btn" type="button" data-hs="0409">Natural Honey</button>
           </div>
         </div>
 
-        <!-- Quick Benchmark Chips -->
-        <div class="quick-chips" aria-label="Representative export HS headings">
-          <span class="chips-label">BENCHMARKS:</span>
-          <button class="chip-btn" type="button" data-hs="1006">1006 · Rice</button>
-          <button class="chip-btn" type="button" data-hs="0910">0910 · Turmeric &amp; Spices</button>
-          <button class="chip-btn" type="button" data-hs="6109">6109 · Knit Apparel</button>
-          <button class="chip-btn" type="button" data-hs="3004">3004 · Pharmaceuticals</button>
-          <button class="chip-btn" type="button" data-hs="8708">8708 · Auto Components</button>
-          <button class="chip-btn" type="button" data-hs="6907">6907 · Ceramic Tiles</button>
-          <button class="chip-btn" type="button" data-hs="7418">7418 · Brassware</button>
-          <button class="chip-btn" type="button" data-hs="4202">4202 · Leather Goods</button>
-        </div>
-
-        <!-- Active Product Intelligence Strip -->
+        <!-- Easy At-a-Glance Product Card -->
         <div class="active-summary" id="active-summary">
           <div class="summary-primary">
-            <span class="mono-index" id="active-hs-badge">HS 1006 · CHAPTER 10</span>
+            <span class="hs-pill" id="active-hs-badge">HS 1006 · CHAPTER 10</span>
             <h2 class="summary-heading" id="active-hs-title">Rice</h2>
             <p class="summary-chapter" id="active-hs-chapter">Cereals</p>
           </div>
+
           <div class="summary-kpis">
             <div class="kpi-cell">
-              <span class="kpi-label">INDIA BCD / IGST (2026)</span>
+              <span class="kpi-label">India Import Duty / GST</span>
               <span class="kpi-value" id="kpi-tax">—</span>
             </div>
             <div class="kpi-cell">
-              <span class="kpi-label">INDIA EXPORTS (<span id="kpi-period">2024</span>)</span>
+              <span class="kpi-label">India Exports (<span id="kpi-period">2024</span>)</span>
               <span class="kpi-value" id="kpi-exports">Loading…</span>
             </div>
             <div class="kpi-cell">
-              <span class="kpi-label">AVG UNIT FOB</span>
+              <span class="kpi-label">Typical Export Price</span>
               <span class="kpi-value" id="kpi-unit">—</span>
             </div>
             <div class="kpi-cell">
-              <span class="kpi-label">SECTOR COUNCIL</span>
+              <span class="kpi-label">Govt Support Board</span>
               <span class="kpi-value" id="kpi-epc">—</span>
             </div>
           </div>
@@ -148,74 +174,97 @@
       </div>
     </section>
 
-    <!-- 4-Module Portal Workspace -->
-    <section class="portal-workspace">
+    <!-- Guided 4-Step Exporter Workspace -->
+    <section class="portal-workspace" id="portal-steps">
       <div class="container">
-        <div class="module-tabs" role="tablist" aria-label="PrajnXport modules">
+        <div class="module-tabs" role="tablist" aria-label="Export planning steps">
           <button class="module-tab is-active" role="tab" aria-selected="true" aria-controls="mod-market" id="tab-market" data-tab="mod-market">
-            <span>01 /</span> Market &amp; Gap Intelligence
+            <span class="step-num">Step 1</span>
+            <span class="step-name">Where to Sell</span>
+            <span class="step-desc">Top buyer countries</span>
           </button>
           <button class="module-tab" role="tab" aria-selected="false" aria-controls="mod-buyers" id="tab-buyers" data-tab="mod-buyers">
-            <span>02 /</span> Buyer &amp; Registry Discovery
+            <span class="step-num">Step 2</span>
+            <span class="step-name">Find Real Buyers</span>
+            <span class="step-desc">Official lists &amp; safety check</span>
           </button>
           <button class="module-tab" role="tab" aria-selected="false" aria-controls="mod-pricing" id="tab-pricing" data-tab="mod-pricing">
-            <span>03 /</span> FOB &amp; CIF Engine
+            <span class="step-num">Step 3</span>
+            <span class="step-name">Price &amp; Profit</span>
+            <span class="step-desc">Calculate quote in ₹ / $</span>
           </button>
           <button class="module-tab" role="tab" aria-selected="false" aria-controls="mod-origin" id="tab-origin" data-tab="mod-origin">
-            <span>04 /</span> Origin Clusters &amp; Expos
+            <span class="step-num">Step 4</span>
+            <span class="step-name">Hubs &amp; Paperwork</span>
+            <span class="step-desc">Clusters, expos &amp; docs</span>
           </button>
         </div>
 
-        <!-- MODULE 1: MARKET & GAP INTELLIGENCE -->
+        <!-- STEP 1: WHERE TO SELL -->
         <div class="module-panel is-active" id="mod-market" role="tabpanel" aria-labelledby="tab-market">
+          <div class="step-guide-banner">
+            <strong>What this shows:</strong> On the left are countries already buying the most from India. On the right are big global markets where India's share is still low—good places to look for new orders.
+          </div>
+
           <div class="portal-grid-2">
             <article class="portal-card">
               <div class="card-head">
                 <div>
-                  <span class="mono-index">INDIA EXPORT CORRIDORS</span>
-                  <h3 class="card-title">Top Importing Destinations</h3>
+                  <span class="card-kicker">CURRENT TOP BUYERS</span>
+                  <h3 class="card-title">Where India Exports Most</h3>
                 </div>
                 <span class="source-tag" id="trade-source-tag">UN Comtrade</span>
               </div>
               <p class="card-note">
-                Ranked bilateral exports from India for the selected HS heading.
+                Countries buying this product from India right now, ranked by total order value.
               </p>
               <div class="data-table-wrap" id="exports-table-wrap">
-                <p class="empty-state">Fetching bilateral export flows…</p>
+                <p class="empty-state">Loading country trade numbers…</p>
               </div>
             </article>
 
             <article class="portal-card">
               <div class="card-head">
                 <div>
-                  <span class="mono-index">OPPORTUNITY HEADROOM</span>
-                  <h3 class="card-title">Global Market Gap</h3>
+                  <span class="card-kicker">NEW MARKET OPPORTUNITY</span>
+                  <h3 class="card-title">Big Buyers With Room to Grow</h3>
                 </div>
-                <span class="source-tag" id="gap-source-tag">Mirror Imports</span>
+                <span class="source-tag" id="gap-source-tag">Global Imports</span>
               </div>
               <p class="card-note">
-                Major markets importing this HS code globally versus India's current share—highlighting uncaptured demand.
+                Total amount each country buys worldwide compared to how much they currently buy from India.
               </p>
               <div class="data-table-wrap" id="gap-table-wrap">
-                <p class="empty-state">Evaluating global import gaps…</p>
+                <p class="empty-state">Checking global demand…</p>
               </div>
             </article>
           </div>
+
+          <div class="step-footer-nav">
+            <span></span>
+            <button type="button" class="btn-step-next" data-goto="mod-buyers">
+              Next Step: Find Real Buyers →
+            </button>
+          </div>
         </div>
 
-        <!-- MODULE 2: BUYER & REGISTRY DISCOVERY -->
+        <!-- STEP 2: FIND REAL BUYERS -->
         <div class="module-panel" id="mod-buyers" role="tabpanel" aria-labelledby="tab-buyers" hidden>
+          <div class="step-guide-banner">
+            <strong>Safe buyer sourcing:</strong> Avoid unverified middlemen lists. Use these free official government portals to confirm real importing companies, then tick off the 4 safety checks before taking any order.
+          </div>
+
           <div class="portal-grid-2">
             <article class="portal-card">
               <div class="card-head">
                 <div>
-                  <span class="mono-index">OFFICIAL COUNTERPART SOURCES</span>
-                  <h3 class="card-title">Public Importer &amp; Trade Registries</h3>
+                  <span class="card-kicker">FREE GOVERNMENT DIRECTORIES</span>
+                  <h3 class="card-title">Official Foreign Importer Lists</h3>
                 </div>
-                <span class="source-tag">Verified Public Data</span>
+                <span class="source-tag">Public Govt Data</span>
               </div>
               <p class="card-note">
-                Verify real importers, wholesale entities, and 8-digit customs records directly in government registries for <strong id="buyer-hs-ref">HS 1006</strong>.
+                Look up active wholesalers and verified importers for <strong id="buyer-hs-ref">HS 1006</strong> on official country websites.
               </p>
               <div class="registry-list" id="registry-list"></div>
             </article>
@@ -223,96 +272,118 @@
             <article class="portal-card">
               <div class="card-head">
                 <div>
-                  <span class="mono-index">EXECUTION DISCIPLINE</span>
-                  <h3 class="card-title">Buyer Vetting &amp; RFQ Readiness</h3>
+                  <span class="card-kicker">ORDER SAFETY</span>
+                  <h3 class="card-title">4-Point Buyer Safety Check</h3>
                 </div>
-                <span class="source-tag">Export Workflow</span>
+                <span class="source-tag" id="checklist-progress">0 of 4 done</span>
               </div>
               <p class="card-note">
-                Essential verification steps before quoting or shipping to a new international counterpart.
+                Tick each box before starting production or signing an export proforma invoice. Your progress saves automatically on this device.
               </p>
               <ul class="checklist" id="buyer-checklist">
                 <li>
                   <label class="check-item">
                     <input type="checkbox" data-check="entity" />
-                    <span>Confirm active legal incorporation &amp; filing history via national registry (Companies House / ACRA / INSEE).</span>
+                    <span><strong>1. Verify company registration:</strong> Confirm the buyer is an active registered business on their national registry (Companies House, ACRA, or INSEE).</span>
                   </label>
                 </li>
                 <li>
                   <label class="check-item">
                     <input type="checkbox" data-check="tariff" />
-                    <span>Verify exact 8-digit destination import duty, preferential FTA rules (CEPA / ECTA), and labeling mandates.</span>
+                    <span><strong>2. Check buyer's import duty &amp; packaging rules:</strong> Confirm destination import tax, FTA discounts (UAE CEPA / Australia ECTA), and label requirements.</span>
                   </label>
                 </li>
                 <li>
                   <label class="check-item">
                     <input type="checkbox" data-check="payment" />
-                    <span>Lock payment instrument (Irrevocable L/C at sight, ECGC cover, or 30/70 TT) prior to production.</span>
+                    <span><strong>3. Protect your payment:</strong> Agree on Irrevocable Bank L/C, ECGC export insurance, or advance + TT balance before shipping.</span>
                   </label>
                 </li>
                 <li>
                   <label class="check-item">
                     <input type="checkbox" data-check="inspection" />
-                    <span>Define pre-shipment inspection (SGS / Intertek / buyer QC) and Incoterms 2020 (FOB vs. CIF) in Proforma Invoice.</span>
+                    <span><strong>4. Put terms in writing:</strong> Specify quality inspection (SGS / Intertek) and delivery terms (FOB Indian Port vs. CIF Buyer Port) on your Proforma Invoice.</span>
                   </label>
                 </li>
               </ul>
             </article>
           </div>
+
+          <div class="step-footer-nav">
+            <button type="button" class="btn-step-prev" data-goto="mod-market">
+              ← Back: Where to Sell
+            </button>
+            <button type="button" class="btn-step-next" data-goto="mod-pricing">
+              Next Step: Calculate Price &amp; Profit →
+            </button>
+          </div>
         </div>
 
-        <!-- MODULE 3: FOB & CIF PRICING ENGINE -->
+        <!-- STEP 3: PRICE & PROFIT CALCULATOR -->
         <div class="module-panel" id="mod-pricing" role="tabpanel" aria-labelledby="tab-pricing" hidden>
+          <div class="step-guide-banner">
+            <strong>Simple export costing:</strong> Pick a container size below, enter what it costs you to make 1 unit in ₹, and adjust your profit %. Your FOB and CIF buyer quotes update automatically.
+          </div>
+
           <div class="portal-grid-2">
             <article class="portal-card">
               <div class="card-head">
                 <div>
-                  <span class="mono-index">COST INPUTS</span>
-                  <h3 class="card-title">Shipment &amp; Margin Parameters</h3>
+                  <span class="card-kicker">YOUR COSTS</span>
+                  <h3 class="card-title">Enter Cost &amp; Shipment Size</h3>
                 </div>
-                <div class="preset-row">
-                  <button class="pill-mini is-selected" type="button" data-preset="fcl">20ft Sea FCL</button>
-                  <button class="pill-mini" type="button" data-preset="lcl">5t Sea LCL</button>
-                  <button class="pill-mini" type="button" data-preset="air">Air Cargo</button>
+                <div class="preset-row" aria-label="Common shipment sizes">
+                  <button class="pill-mini is-selected" type="button" data-preset="fcl">Full 20ft Container</button>
+                  <button class="pill-mini" type="button" data-preset="lcl">Shared 5-Ton Load</button>
+                  <button class="pill-mini" type="button" data-preset="air">Air Cargo (500 kg)</button>
                 </div>
               </div>
 
               <div class="calc-grid">
                 <div class="field">
-                  <label for="calc-exworks">Ex-Works Cost / Unit (₹)</label>
+                  <label for="calc-exworks">Making Cost per Piece (₹)</label>
                   <input id="calc-exworks" type="number" min="0" step="any" value="72" />
+                  <small class="field-help">Factory cost including packaging</small>
                 </div>
                 <div class="field">
-                  <label for="calc-qty">Shipment Quantity (Units)</label>
+                  <label for="calc-qty">Order Quantity (Pieces / Units)</label>
                   <input id="calc-qty" type="number" min="1" step="1" value="20000" />
+                  <small class="field-help">Total units in this shipment</small>
                 </div>
                 <div class="field">
-                  <label for="calc-weight">Unit Net Weight (kg)</label>
+                  <label for="calc-weight">Weight per Piece (kg)</label>
                   <input id="calc-weight" type="number" min="0.01" step="any" value="1" />
+                  <small class="field-help">Net product weight per unit</small>
                 </div>
                 <div class="field">
-                  <label for="calc-margin">Export Margin (%)</label>
+                  <label for="calc-margin">Your Profit Margin (%)</label>
                   <input id="calc-margin" type="number" min="0" max="200" step="0.5" value="14" />
+                  <small class="field-help">Markup on factory + port costs</small>
                 </div>
                 <div class="field">
-                  <label for="calc-inland">Inland Haulage to Port (₹ Total)</label>
+                  <label for="calc-inland">Truck Transport to Port (₹ Total)</label>
                   <input id="calc-inland" type="number" min="0" step="any" value="38000" />
+                  <small class="field-help">Factory to Indian gateway port</small>
                 </div>
                 <div class="field">
-                  <label for="calc-cha">Port Handling &amp; CHA (₹ Total)</label>
+                  <label for="calc-cha">Customs Agent &amp; Port Fee (₹ Total)</label>
                   <input id="calc-cha" type="number" min="0" step="any" value="26000" />
+                  <small class="field-help">CHA filing &amp; port handling</small>
                 </div>
                 <div class="field">
-                  <label for="calc-freight">International Freight ($ Total)</label>
+                  <label for="calc-freight">Ship or Air Freight ($ Total)</label>
                   <input id="calc-freight" type="number" min="0" step="any" value="1650" />
+                  <small class="field-help">Ocean/air freight to buyer port</small>
                 </div>
                 <div class="field">
-                  <label for="calc-fx">Exchange Rate (₹ / $1 USD)</label>
+                  <label for="calc-fx">Dollar Rate (₹ per $1 USD)</label>
                   <input id="calc-fx" type="number" min="1" step="0.1" value="85.0" />
+                  <small class="field-help">Bank conversion rate</small>
                 </div>
                 <div class="field">
-                  <label for="calc-insurance">Marine Insurance (% of CIF)</label>
+                  <label for="calc-insurance">Cargo Insurance (%)</label>
                   <input id="calc-insurance" type="number" min="0" max="10" step="0.05" value="0.35" />
+                  <small class="field-help">Marine/air transit cover</small>
                 </div>
               </div>
             </article>
@@ -320,32 +391,32 @@
             <article class="portal-card portal-card--highlight">
               <div class="card-head">
                 <div>
-                  <span class="mono-index">UNIT ECONOMICS OUTPUT</span>
-                  <h3 class="card-title">FOB &amp; CIF Quote Breakdown</h3>
+                  <span class="card-kicker">BUYER QUOTE RESULT</span>
+                  <h3 class="card-title">Your Export Quote</h3>
                 </div>
                 <span class="source-tag" id="calc-port-tag">INNSA</span>
               </div>
 
               <div class="quote-metrics">
                 <div class="quote-box">
-                  <span class="quote-label">FOB PRICE PER UNIT</span>
+                  <span class="quote-label">PRICE AT INDIAN PORT (FOB)</span>
                   <strong class="quote-val" id="out-fob-unit">$1.01</strong>
-                  <span class="quote-sub" id="out-fob-unit-inr">₹85.68 / unit</span>
+                  <span class="quote-sub" id="out-fob-unit-inr">₹85.68 per piece</span>
                 </div>
                 <div class="quote-box">
-                  <span class="quote-label">CIF PRICE PER UNIT</span>
+                  <span class="quote-label">DELIVERED TO BUYER PORT (CIF)</span>
                   <strong class="quote-val" id="out-cif-unit">$1.10</strong>
-                  <span class="quote-sub" id="out-cif-unit-inr">₹93.02 / unit</span>
+                  <span class="quote-sub" id="out-cif-unit-inr">₹93.02 per piece</span>
                 </div>
               </div>
 
               <dl class="quote-ledger">
                 <div class="ledger-row">
-                  <dt>Total Ex-Works + Inland + Port CHA</dt>
+                  <dt>Your Base Cost (Making + Truck + Port)</dt>
                   <dd id="out-cost-base">—</dd>
                 </div>
                 <div class="ledger-row">
-                  <dt>Gross Export Margin</dt>
+                  <dt>Your Estimated Gross Profit</dt>
                   <dd id="out-margin-val">—</dd>
                 </div>
                 <div class="ledger-row">
@@ -353,35 +424,48 @@
                   <dd id="out-fob-total">—</dd>
                 </div>
                 <div class="ledger-row">
-                  <dt>Ocean / Air Freight + Marine Insurance</dt>
+                  <dt>International Freight + Insurance</dt>
                   <dd id="out-freight-ins">—</dd>
                 </div>
                 <div class="ledger-row ledger-row--total">
-                  <dt>Total CIF Contract Value</dt>
+                  <dt>Total Buyer CIF Invoice Value</dt>
                   <dd id="out-cif-total">—</dd>
                 </div>
                 <div class="ledger-row">
-                  <dt>Total Net Cargo Weight / 20ft FCL Utilization</dt>
+                  <dt>Total Shipment Weight</dt>
                   <dd id="out-cargo-load">—</dd>
                 </div>
               </dl>
             </article>
           </div>
+
+          <div class="step-footer-nav">
+            <button type="button" class="btn-step-prev" data-goto="mod-buyers">
+              ← Back: Find Real Buyers
+            </button>
+            <button type="button" class="btn-step-next" data-goto="mod-origin">
+              Next Step: Sourcing Hubs &amp; Paperwork →
+            </button>
+          </div>
         </div>
 
-        <!-- MODULE 4: ORIGIN CLUSTERS & EXPOS -->
+        <!-- STEP 4: HUBS & PAPERWORK -->
         <div class="module-panel" id="mod-origin" role="tabpanel" aria-labelledby="tab-origin" hidden>
+          <div class="step-guide-banner">
+            <strong>Sourcing &amp; documents:</strong> See which Indian districts specialize in this product, connect with your official Export Promotion Council for subsidy/fair support, and review required export certificates.
+          </div>
+
           <div class="portal-grid-2">
             <article class="portal-card">
               <div class="card-head">
                 <div>
-                  <span class="mono-index">INDIAN SUPPLY HUBS</span>
-                  <h3 class="card-title">ODOP &amp; GI Origin Clusters</h3>
+                  <span class="card-kicker">INDIAN MANUFACTURING HUBS</span>
+                  <h3 class="card-title">Top Supply Districts &amp; Ports</h3>
                 </div>
                 <span class="source-tag" id="origin-epc-tag">EPC</span>
               </div>
               <p class="card-note" id="origin-sector-desc">
-                Matched district manufacturing hubs, GI-tagged specialties, and nearest gateway ports.
+                Key sourcing regions in India, GI-certified specialties, and nearest sea/air gateways.
               </p>
               <div class="cluster-list" id="cluster-list"></div>
             </article>
@@ -389,51 +473,52 @@
             <article class="portal-card">
               <div class="card-head">
                 <div>
-                  <span class="mono-index">COMPLIANCE &amp; TRADE SHOWS</span>
-                  <h3 class="card-title">Sector Expos &amp; Export Documents</h3>
+                  <span class="card-kicker">SUPPORT, FAIRS &amp; DOCUMENTS</span>
+                  <h3 class="card-title">Paperwork &amp; Trade Shows</h3>
                 </div>
-                <span class="source-tag">India · Export</span>
+                <span class="source-tag">India Export Rules</span>
               </div>
 
               <div class="origin-subblock">
-                <span class="mono-index">RESPONSIBLE EXPORT PROMOTION COUNCIL</span>
+                <span class="card-kicker">YOUR GOVERNMENT EXPORT BOARD</span>
                 <div class="epc-box" id="epc-box"></div>
               </div>
 
               <div class="origin-subblock">
-                <span class="mono-index">KEY TRADE FAIRS &amp; EXPOS</span>
+                <span class="card-kicker">POPULAR TRADE FAIRS TO MEET BUYERS</span>
                 <ul class="tag-cloud" id="expo-list"></ul>
               </div>
 
               <div class="origin-subblock">
-                <span class="mono-index">CORE COMPLIANCE &amp; CERTIFICATIONS</span>
+                <span class="card-kicker">REQUIRED EXPORT CERTIFICATES</span>
                 <ul class="compliance-list" id="compliance-list"></ul>
               </div>
             </article>
+          </div>
+
+          <div class="step-footer-nav">
+            <button type="button" class="btn-step-prev" data-goto="mod-pricing">
+              ← Back: Price &amp; Profit
+            </button>
+            <button type="button" class="btn-step-next" id="export-brief-btn-footer">
+              Download Complete Export Plan (.md) ↓
+            </button>
           </div>
         </div>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-inner">
+  <footer class="portal-footer">
+    <div class="container portal-footer-inner">
       <div class="footer-left">
-        <img
-          src="assets/prajnx-logo.png"
-          alt="PRAJNX"
-          class="footer-logo"
-          width="666"
-          height="93"
-          loading="lazy"
-          decoding="async"
-        />
+        <a href="/" class="footer-home-link">PRAJNX</a>
         <span class="footer-sep" aria-hidden="true">·</span>
-        <span>PrajnXport Trade Intelligence Portal</span>
+        <span>PrajnXport — Trade Guidance for Indian Exporters</span>
       </div>
 
       <div class="footer-right">
-        <span>DATA: UN COMTRADE · GITHUB HSN 2026 · ODOP/GI</span>
+        <span>Data: UN Comtrade · India 2026 HSN · Govt Registries</span>
         <span class="footer-sep" aria-hidden="true">·</span>
         <span>© 2026 PRAJNX</span>
       </div>

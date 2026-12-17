@@ -1,8 +1,8 @@
 /**
- * PRAJNXPORT — Trade Intelligence & Export Portal
- * Loads sharded GitHub HSN/India-2026 datasets, queries live UN Comtrade
- * Worker endpoints (/api/trade, /api/gap), runs FOB/CIF unit economics,
- * and maps Indian ODOP/GI origin clusters & official buyer registries.
+ * PRAJNXPORT — Exporter-Friendly Trade Portal Logic
+ * Loads sharded HSN/India-2026 datasets, queries live UN Comtrade
+ * Worker endpoints (/api/trade, /api/gap), runs FOB/CIF profit math,
+ * and drives guided 4-step navigation + daylight/dark theme switching.
  */
 
 (() => {
@@ -27,9 +27,13 @@
   const suggestionsEl = document.getElementById("hs-suggestions");
   const portSelect = document.getElementById("origin-port");
   const currencySelect = document.getElementById("currency-toggle");
+  const currencyBtns = document.querySelectorAll(".currency-btn");
   const chipBtns = document.querySelectorAll(".chip-btn");
   const tabBtns = document.querySelectorAll(".module-tab");
   const tabPanels = document.querySelectorAll(".module-panel");
+  const gotoBtns = document.querySelectorAll("[data-goto]");
+  const themeToggleBtn = document.getElementById("theme-toggle");
+  const themeToggleLabel = document.getElementById("theme-toggle-label");
 
   const activeBadge = document.getElementById("active-hs-badge");
   const activeTitle = document.getElementById("active-hs-title");
@@ -48,6 +52,7 @@
   const buyerHsRef = document.getElementById("buyer-hs-ref");
   const registryList = document.getElementById("registry-list");
   const checklistEl = document.getElementById("buyer-checklist");
+  const checklistProgressEl = document.getElementById("checklist-progress");
 
   const calcInputs = {
     exworks: document.getElementById("calc-exworks"),
@@ -63,6 +68,26 @@
 
   const presetBtns = document.querySelectorAll("[data-preset]");
   const exportBriefBtn = document.getElementById("export-brief-btn");
+  const exportBriefFooterBtn = document.getElementById("export-brief-btn-footer");
+
+  // Theme Switcher (Daylight default / Dark optional)
+  function syncThemeLabel() {
+    const current = document.documentElement.getAttribute("data-theme") || "light";
+    if (themeToggleLabel) {
+      themeToggleLabel.textContent = current === "dark" ? "Daylight View" : "Dark View";
+    }
+  }
+  syncThemeLabel();
+
+  themeToggleBtn?.addEventListener("click", () => {
+    const current = document.documentElement.getAttribute("data-theme") || "light";
+    const next = current === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try {
+      localStorage.setItem("prajnxport_theme", next);
+    } catch {}
+    syncThemeLabel();
+  });
 
   // Formatters
   const fmtUsd = (val) => {
@@ -126,7 +151,7 @@
       state.hsItems = shards.flat();
 
       if (indexStatus) {
-        indexStatus.textContent = `${state.hsItems.length.toLocaleString()} HS4 ready`;
+        indexStatus.textContent = `${state.hsItems.length.toLocaleString()} items ready`;
       }
 
       populatePorts();
@@ -146,19 +171,42 @@
     portSelect.innerHTML = state.originData.ports
       .map(
         (p) =>
-          `<option value="${escapeHtml(p.code)}">${escapeHtml(p.code)} · ${escapeHtml(p.name)}</option>`
+          `<option value="${escapeHtml(p.code)}">${escapeHtml(p.name)} (${escapeHtml(p.code)})</option>`
       )
       .join("");
     portSelect.value = state.portCode;
   }
 
+  // Plain-English Aliases for Everyday Exporters
   const SEARCH_ALIASES = {
     turmeric: "tumeric",
     chilli: "capsicum",
     chili: "capsicum",
     basmati: "1006",
     pharma: "medicaments",
-    jewelry: "jewellery"
+    medicine: "medicaments",
+    medicines: "medicaments",
+    tablet: "medicaments",
+    tablets: "medicaments",
+    jewelry: "jewellery",
+    shoes: "footwear",
+    tshirt: "t-shirts",
+    "t-shirt": "t-shirts",
+    clothes: "apparel",
+    garment: "apparel",
+    garments: "apparel",
+    mango: "mangoes",
+    tile: "ceramic",
+    tiles: "ceramic",
+    "car parts": "8708",
+    "auto parts": "8708",
+    brass: "copper",
+    bag: "trunks",
+    bags: "trunks",
+    masala: "0910",
+    spices: "0910",
+    onion: "onions",
+    steel: "iron or steel"
   };
 
   // 2. Instant HS Autocomplete Search
@@ -187,7 +235,7 @@
     }
 
     if (!matches.length) {
-      suggestionsEl.innerHTML = `<li role="presentation"><span class="suggestion-item"><span class="suggestion-desc">No matching HS heading found. Try another keyword or 4-digit code.</span></span></li>`;
+      suggestionsEl.innerHTML = `<li role="presentation"><span class="suggestion-item"><span class="suggestion-desc">No matching product found. Try a simpler word like rice, spices, shoes, or a 4-digit HS code.</span></span></li>`;
       suggestionsEl.hidden = false;
       searchInput?.setAttribute("aria-expanded", "true");
       return;
@@ -199,10 +247,10 @@
         <li role="presentation">
           <button type="button" class="suggestion-item" role="option" data-code="${escapeHtml(m.c)}">
             <span class="suggestion-main">
-              <span class="suggestion-code">${escapeHtml(m.c)}</span>
+              <span class="suggestion-code">HS ${escapeHtml(m.c)}</span>
               <span class="suggestion-desc">${escapeHtml(m.d)}</span>
             </span>
-            <span class="suggestion-tax">BCD ${escapeHtml(m.b ?? "—")}% · IGST ${escapeHtml(m.g ?? "—")}%</span>
+            <span class="suggestion-tax">${escapeHtml(m.b ?? "—")}% Duty · ${escapeHtml(m.g ?? "—")}% GST</span>
           </button>
         </li>`
       )
@@ -217,7 +265,12 @@
   });
 
   searchInput?.addEventListener("focus", (e) => {
-    if (e.target.value.trim()) renderSuggestions(e.target.value);
+    const val = e.target.value.trim();
+    if (val.includes(" — ")) {
+      e.target.select();
+    } else if (val) {
+      renderSuggestions(val);
+    }
   });
 
   searchInput?.addEventListener("keydown", (e) => {
@@ -275,7 +328,7 @@
     if (activeBadge) activeBadge.textContent = `HS ${item.c} · CHAPTER ${item.ch}`;
     if (activeTitle) activeTitle.textContent = item.d;
     if (activeChapter) activeChapter.textContent = state.chapters[item.ch] || sector?.sector || "";
-    if (kpiTax) kpiTax.textContent = `${item.b ?? "—"}% / ${item.g ?? "—"}%`;
+    if (kpiTax) kpiTax.textContent = `${item.b ?? "—"}% Duty · ${item.g ?? "—"}% GST`;
     if (kpiEpc) kpiEpc.textContent = sector?.epc?.name || "FIEO";
     if (buyerHsRef) buyerHsRef.textContent = `HS ${item.c}`;
 
@@ -283,10 +336,10 @@
     renderRegistries(item, sector);
 
     const reqId = ++activeRequestId;
-    if (kpiExports) kpiExports.textContent = "Querying…";
+    if (kpiExports) kpiExports.textContent = "Checking…";
     if (kpiUnit) kpiUnit.textContent = "—";
-    if (exportsWrap) exportsWrap.innerHTML = `<p class="empty-state">Querying UN Comtrade bilateral flows for HS ${escapeHtml(item.c)}…</p>`;
-    if (gapWrap) gapWrap.innerHTML = `<p class="empty-state">Calculating global market headroom for HS ${escapeHtml(item.c)}…</p>`;
+    if (exportsWrap) exportsWrap.innerHTML = `<p class="empty-state">Checking top buyer countries for HS ${escapeHtml(item.c)}…</p>`;
+    if (gapWrap) gapWrap.innerHTML = `<p class="empty-state">Comparing global demand vs. India's share…</p>`;
 
     try {
       const tradeRes = await fetch(`/api/trade?hs=${encodeURIComponent(item.c)}`);
@@ -296,7 +349,7 @@
       state.tradeData = tradeJson;
       renderTradeTable();
 
-      // Polite stagger to stay safely under UN Comtrade's 1 req/s rate limit on cache miss
+      // Polite stagger under UN Comtrade's 1 req/s rate limit on cache miss
       await new Promise((r) => setTimeout(r, 1150));
       if (reqId !== activeRequestId) return;
 
@@ -311,9 +364,8 @@
       if (kpiExports) kpiExports.textContent = "Unavailable";
       const fallbackHtml = `
         <p class="empty-state">
-          Live UN Comtrade stream is unavailable in this environment (${escapeHtml(err.message)}).
-          In production on Cloudflare Workers (<code>prajnx.com</code>), <code>/api/trade</code> and <code>/api/gap</code> edge-cache bilateral flows automatically—or verify directly via
-          <a href="https://tradestat.commerce.gov.in/" target="_blank" rel="noopener" style="color:var(--ice-400);text-decoration:underline;">DGFT Tradestat ↗</a>.
+          Live trade numbers are temporarily unavailable (${escapeHtml(err.message)}). You can still check official figures directly on
+          <a href="https://tradestat.commerce.gov.in/" target="_blank" rel="noopener" style="color:var(--p-accent-text);text-decoration:underline;">DGFT Tradestat ↗</a>.
         </p>`;
       if (exportsWrap) exportsWrap.innerHTML = fallbackHtml;
       if (gapWrap) gapWrap.innerHTML = fallbackHtml;
@@ -340,7 +392,7 @@
     if (tradeSourceTag) tradeSourceTag.textContent = `UN Comtrade · ${d.period}`;
 
     if (!d.partners?.length) {
-      exportsWrap.innerHTML = `<p class="empty-state">No bilateral India export rows reported for HS ${escapeHtml(d.hs)} in ${escapeHtml(d.period)}.</p>`;
+      exportsWrap.innerHTML = `<p class="empty-state">No export country breakdown found for HS ${escapeHtml(d.hs)} in ${escapeHtml(d.period)}.</p>`;
       return;
     }
 
@@ -349,8 +401,8 @@
       <table class="trade-table">
         <thead>
           <tr>
-            <th>Destination</th>
-            <th class="num">Value (${escapeHtml(state.currency)})</th>
+            <th>Country</th>
+            <th class="num">Orders (${escapeHtml(state.currency)})</th>
             <th class="num">India Share</th>
           </tr>
         </thead>
@@ -377,10 +429,10 @@
     const g = state.gapData;
     if (!g) return;
     const fx = Number(calcInputs.fx?.value) || 85;
-    if (gapSourceTag) gapSourceTag.textContent = `Mirror Imports · ${g.period}`;
+    if (gapSourceTag) gapSourceTag.textContent = `Global Demand · ${g.period}`;
 
     if (!g.markets?.length) {
-      gapWrap.innerHTML = `<p class="empty-state">No partner mirror import data available for HS ${escapeHtml(g.hs)}.</p>`;
+      gapWrap.innerHTML = `<p class="empty-state">No global import comparison available for HS ${escapeHtml(g.hs)}.</p>`;
       return;
     }
 
@@ -388,10 +440,10 @@
       <table class="trade-table">
         <thead>
           <tr>
-            <th>Target Market</th>
-            <th class="num">Total Imports</th>
-            <th class="num">India Share</th>
-            <th class="num">Headroom Gap</th>
+            <th>Target Country</th>
+            <th class="num">Buys Worldwide</th>
+            <th class="num">From India</th>
+            <th class="num">Untapped Room</th>
           </tr>
         </thead>
         <tbody>
@@ -402,7 +454,7 @@
               <td>${escapeHtml(getPartnerName(m.code))}</td>
               <td class="num">${escapeHtml(fmtDisplayCurrency(m.totalImportUsd, fx))}</td>
               <td class="num">${m.indiaSharePct.toFixed(1)}%</td>
-              <td class="num" style="color:var(--ice-300)">${escapeHtml(fmtDisplayCurrency(m.gapUsd, fx))}</td>
+              <td class="num" style="color:var(--p-accent-text)">${escapeHtml(fmtDisplayCurrency(m.gapUsd, fx))}</td>
             </tr>`
             )
             .join("")}
@@ -410,7 +462,7 @@
       </table>`;
   }
 
-  // 4. Module 2: Public Registries & Persistent Checklist
+  // 4. Step 2: Public Registries & Safety Checklist Progress
   function renderRegistries(item, sector) {
     if (!registryList || !state.originData) return;
     const list = [...state.originData.registries];
@@ -440,6 +492,13 @@
   }
 
   const CHECKLIST_KEY = "prajnxport_vetting_v1";
+  function updateChecklistProgress() {
+    if (!checklistEl || !checklistProgressEl) return;
+    const boxes = checklistEl.querySelectorAll("input[data-check]");
+    const checked = Array.from(boxes).filter((b) => b.checked).length;
+    checklistProgressEl.textContent = `${checked} of ${boxes.length} done`;
+  }
+
   function initChecklist() {
     if (!checklistEl) return;
     let saved = {};
@@ -455,11 +514,13 @@
         try {
           localStorage.setItem(CHECKLIST_KEY, JSON.stringify(saved));
         } catch {}
+        updateChecklistProgress();
       });
     });
+    updateChecklistProgress();
   }
 
-  // 5. Module 3: Reactive FOB & CIF Engine
+  // 5. Step 3: Reactive Price & Profit Calculator
   function recalcPricing() {
     const exw = Math.max(0, Number(calcInputs.exworks?.value) || 0);
     const qty = Math.max(1, Number(calcInputs.qty?.value) || 1);
@@ -496,15 +557,15 @@
     };
 
     set("out-fob-unit", `$${fobUnitUsd.toFixed(2)}`);
-    set("out-fob-unit-inr", `₹${fobUnitInr.toFixed(2)} / unit`);
+    set("out-fob-unit-inr", `₹${fobUnitInr.toFixed(2)} per piece`);
     set("out-cif-unit", `$${cifUnitUsd.toFixed(2)}`);
-    set("out-cif-unit-inr", `₹${cifUnitInr.toFixed(2)} / unit`);
+    set("out-cif-unit-inr", `₹${cifUnitInr.toFixed(2)} per piece`);
     set("out-cost-base", `${fmtInr(costBaseInr)} ($${Math.round(costBaseInr / fx).toLocaleString()})`);
     set("out-margin-val", `${fmtInr(marginInr)} ($${Math.round(marginInr / fx).toLocaleString()})`);
     set("out-fob-total", `$${Math.round(fobTotalUsd).toLocaleString()} (${fmtInr(fobTotalInr)})`);
-    set("out-freight-ins", `$${(freightUsd + insUsd).toFixed(0)} ($${freightUsd.toFixed(0)} + $${insUsd.toFixed(0)} ins)`);
+    set("out-freight-ins", `$${(freightUsd + insUsd).toFixed(0)} ($${freightUsd.toFixed(0)} freight + $${insUsd.toFixed(0)} ins)`);
     set("out-cif-total", `$${Math.round(cifTotalUsd).toLocaleString()} (${fmtInr(cifTotalInr)})`);
-    set("out-cargo-load", `${Math.round(totalKg).toLocaleString()} kg (${fclPct.toFixed(0)}% of 26t FCL)`);
+    set("out-cargo-load", `${Math.round(totalKg).toLocaleString()} kg (${fclPct.toFixed(0)}% of 20ft FCL)`);
   }
 
   Object.values(calcInputs).forEach((el) => {
@@ -542,7 +603,7 @@
     });
   });
 
-  // 6. Module 4: Origin Clusters & Expos
+  // 6. Step 4: Sourcing Hubs & Paperwork
   function renderOriginModule(sector) {
     if (!sector) return;
     const epcTag = document.getElementById("origin-epc-tag");
@@ -553,7 +614,7 @@
     const complianceList = document.getElementById("compliance-list");
 
     if (epcTag) epcTag.textContent = sector.epc.name;
-    if (sectorDesc) sectorDesc.textContent = `${sector.sector} — verified Indian ODOP / GI hubs and export gateways.`;
+    if (sectorDesc) sectorDesc.textContent = `${sector.sector} — major Indian sourcing hubs and nearest ports.`;
 
     if (clusterList) {
       clusterList.innerHTML = sector.clusters
@@ -563,7 +624,7 @@
           <div class="cluster-top">
             <span class="cluster-place">${escapeHtml(cl.district)}, ${escapeHtml(cl.state)}</span>
             <div class="cluster-badges">
-              ${cl.gi ? `<span class="badge-gi">GI TAG</span>` : ""}
+              ${cl.gi ? `<span class="badge-gi">GI CERTIFIED</span>` : ""}
               <span class="badge-port">${escapeHtml(cl.port)}</span>
             </div>
           </div>
@@ -579,7 +640,7 @@
           <strong>${escapeHtml(sector.epc.name)}</strong>
           <span>${escapeHtml(sector.epc.full)}</span>
         </div>
-        <a class="btn-primary" href="${escapeHtml(sector.epc.url)}" target="_blank" rel="noopener">Portal ↗</a>`;
+        <a class="btn-epc" href="${escapeHtml(sector.epc.url)}" target="_blank" rel="noopener">Visit Board ↗</a>`;
     }
 
     if (expoList) {
@@ -591,21 +652,29 @@
     }
   }
 
-  // 7. Tabs, Currency, Port & Brief Export
-  tabBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const targetId = btn.dataset.tab;
-      tabBtns.forEach((b) => {
-        const active = b === btn;
-        b.classList.toggle("is-active", active);
-        b.setAttribute("aria-selected", String(active));
-      });
-      tabPanels.forEach((panel) => {
-        const active = panel.id === targetId;
-        panel.classList.toggle("is-active", active);
-        panel.hidden = !active;
-      });
+  // 7. Guided Step Navigation, Currency & Export Plan Download
+  function switchToTab(targetId, scrollIntoView = false) {
+    tabBtns.forEach((b) => {
+      const active = b.dataset.tab === targetId;
+      b.classList.toggle("is-active", active);
+      b.setAttribute("aria-selected", String(active));
     });
+    tabPanels.forEach((panel) => {
+      const active = panel.id === targetId;
+      panel.classList.toggle("is-active", active);
+      panel.hidden = !active;
+    });
+    if (scrollIntoView) {
+      document.getElementById("portal-steps")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
+  tabBtns.forEach((btn) => {
+    btn.addEventListener("click", () => switchToTab(btn.dataset.tab, false));
+  });
+
+  gotoBtns.forEach((btn) => {
+    btn.addEventListener("click", () => switchToTab(btn.dataset.goto, true));
   });
 
   portSelect?.addEventListener("change", (e) => {
@@ -614,55 +683,68 @@
     if (tag) tag.textContent = state.portCode;
   });
 
-  currencySelect?.addEventListener("change", (e) => {
-    state.currency = e.target.value;
+  function setCurrency(nextCurrency) {
+    state.currency = nextCurrency;
+    if (currencySelect) currencySelect.value = nextCurrency;
+    currencyBtns.forEach((b) => b.classList.toggle("is-active", b.dataset.currency === nextCurrency));
     renderTradeTable();
     renderGapTable();
+  }
+
+  currencyBtns.forEach((btn) => {
+    btn.addEventListener("click", () => setCurrency(btn.dataset.currency));
   });
 
-  exportBriefBtn?.addEventListener("click", () => {
+  currencySelect?.addEventListener("change", (e) => {
+    setCurrency(e.target.value);
+  });
+
+  function downloadExportPlan() {
     const item = state.selected;
     const sector = getSectorForChapter(item.ch);
     const lines = [
-      `# PRAJNXPORT — Export Trade Brief`,
+      `# PRAJNXPORT — Exporter Action Plan`,
       `Generated: ${new Date().toISOString().slice(0, 10)}`,
       ``,
-      `## Product Classification`,
-      `- **HS 4-Digit Heading:** ${item.c} — ${item.d}`,
-      `- **Chapter:** ${item.ch} (${state.chapters[item.ch] || ""})`,
-      `- **India 2026 BCD / IGST:** ${item.b ?? "—"}% / ${item.g ?? "—"}%`,
-      `- **Origin Port:** ${state.portCode}`,
-      `- **Sector Council:** ${sector?.epc?.name || "FIEO"} (${sector?.epc?.url || ""})`,
+      `## 1. Product Summary`,
+      `- **Product / HS Code:** ${item.c} — ${item.d}`,
+      `- **Category:** ${state.chapters[item.ch] || ""}`,
+      `- **India Import Duty / GST:** ${item.b ?? "—"}% / ${item.g ?? "—"}%`,
+      `- **Indian Port Selected:** ${state.portCode}`,
+      `- **Support Board:** ${sector?.epc?.name || "FIEO"} (${sector?.epc?.url || ""})`,
       ``,
-      `## FOB & CIF Quote Summary`,
-      `- **FOB Unit Price:** ${document.getElementById("out-fob-unit")?.textContent || "—"} (${document.getElementById("out-fob-unit-inr")?.textContent || ""})`,
-      `- **CIF Unit Price:** ${document.getElementById("out-cif-unit")?.textContent || "—"} (${document.getElementById("out-cif-unit-inr")?.textContent || ""})`,
-      `- **Total FOB Value:** ${document.getElementById("out-fob-total")?.textContent || "—"}`,
-      `- **Total CIF Value:** ${document.getElementById("out-cif-total")?.textContent || "—"}`,
-      `- **Cargo Load:** ${document.getElementById("out-cargo-load")?.textContent || "—"}`,
+      `## 2. Export Quote Calculation`,
+      `- **FOB Price at Indian Port:** ${document.getElementById("out-fob-unit")?.textContent || "—"} (${document.getElementById("out-fob-unit-inr")?.textContent || ""})`,
+      `- **CIF Price at Buyer Port:** ${document.getElementById("out-cif-unit")?.textContent || "—"} (${document.getElementById("out-cif-unit-inr")?.textContent || ""})`,
+      `- **Total FOB Order Value:** ${document.getElementById("out-fob-total")?.textContent || "—"}`,
+      `- **Total CIF Buyer Value:** ${document.getElementById("out-cif-total")?.textContent || "—"}`,
+      `- **Estimated Profit:** ${document.getElementById("out-margin-val")?.textContent || "—"}`,
       ``,
-      `## Top Buying Markets (UN Comtrade ${state.tradeData?.period || "2024"})`,
+      `## 3. Top Buying Countries (UN Comtrade ${state.tradeData?.period || "2024"})`,
       ...(state.tradeData?.partners?.slice(0, 6).map(
         (p) => `- ${getPartnerName(p.code)}: ${fmtUsd(p.usd)} (${p.sharePct}%)`
-      ) || ["- Run live lookup on prajnx.com/prajnxport"]),
+      ) || ["- View live data on https://prajnx.com/prajnxport"]),
       ``,
-      `## Compliance Checklist`,
+      `## 4. Required Export Documents`,
       ...(sector?.compliance?.map((c) => `- [ ] ${c}`) || []),
       ``,
       `---`,
-      `Prepared via PrajnXport (https://prajnx.com/prajnxport)`
+      `Prepared on PrajnXport (https://prajnx.com/prajnxport)`
     ];
 
     const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `prajnxport-hs-${item.c}-brief.md`;
+    a.download = `prajnxport-hs-${item.c}-plan.md`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-  });
+  }
+
+  exportBriefBtn?.addEventListener("click", downloadExportPlan);
+  exportBriefFooterBtn?.addEventListener("click", downloadExportPlan);
 
   // Boot
   initChecklist();

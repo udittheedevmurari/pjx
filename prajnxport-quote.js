@@ -34,7 +34,7 @@
     const now = new Date();
     const valid = new Date(now.getTime() + 7 * 86400000);
     const stamp = now.toISOString().slice(2, 10).replace(/-/g, "");
-    const prefixMap = { proforma: "PQ", packing: "PL", sample: "SM", commercial: "CI" };
+    const prefixMap = { proforma: "PQ", packing: "PL", sample: "SM", commercial: "CI", coo: "CO", lut: "LUT", sb: "SB" };
     return {
       issued: now.toISOString().slice(0, 10),
       validUntil: valid.toISOString().slice(0, 10),
@@ -111,7 +111,10 @@
     proforma: "Proforma Export Quote",
     packing: "Export Packing List (Draft)",
     sample: "Sample / CSB-V Courier Invoice",
-    commercial: "Commercial Export Invoice (Draft)"
+    commercial: "Commercial Export Invoice (Draft)",
+    coo: "Certificate of Origin (Draft)",
+    lut: "GST LUT Compliance Checklist",
+    sb: "Shipping Bill & AD Code Sheet"
   };
 
   function renderProformaSheet() {
@@ -119,10 +122,13 @@
     const docSwitcher = `
       <div class="doc-tabs-bar" role="tablist" aria-label="Trade Document Types">
         ${[
-          ["proforma", "1. Proforma Invoice"],
+          ["proforma", "1. Proforma"],
           ["packing", "2. Packing List"],
           ["sample", "3. Sample / CSB-V"],
-          ["commercial", "4. Commercial Invoice"]
+          ["commercial", "4. Commercial Inv."],
+          ["coo", "5. Origin (CoO)"],
+          ["lut", "6. GST LUT"],
+          ["sb", "7. Shipping Bill"]
         ]
           .map(
             ([id, label]) =>
@@ -190,6 +196,75 @@
         <span><strong>Mode:</strong> CSB-V Courier / DNK Sample Dispatch</span>
         <span><strong>Declaration:</strong> Free trade sample — No Commercial Value (NCV).</span>
         <span><strong>Corridor:</strong> India → ${esc(q.corridorName)}</span>`;
+    } else if (activeDocType === "coo") {
+      const corridor = window.PrajnXEco?.getActiveCorridor?.() || {};
+      const rooText = corridor.roo || "Verify preferential Rules of Origin criterion via DGFT Common Digital Platform.";
+      tableHtml = `
+        <table class="pf-table">
+          <thead>
+            <tr>
+              <th>CoO Field</th>
+              <th>Value (Copy to DGFT CoO Portal)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Country of Origin</strong></td><td>Republic of India (IN)</td></tr>
+            <tr><td><strong>Destination Country</strong></td><td>${esc(q.corridorName)} (${esc(q.corridorPort)})</td></tr>
+            <tr><td><strong>Trade Agreement / Scheme</strong></td><td><strong>${esc(q.corridorFta)}</strong></td></tr>
+            <tr><td><strong>Origin Criterion / Rule</strong></td><td>${esc(rooText)}</td></tr>
+            <tr><td><strong>HS Code &amp; Description</strong></td><td>${esc(q.hsCode)} — ${esc(q.product)}</td></tr>
+            <tr><td><strong>Quantity &amp; Gross Weight</strong></td><td>${esc(q.qty)} units · ${esc(q.cartons)} cartons · ${esc(q.grossKg)}</td></tr>
+            <tr><td><strong>FOB Value (Reference)</strong></td><td><strong>${esc(q.fobTotal)}</strong></td></tr>
+            <tr><td><strong>Issuing Portal</strong></td><td>DGFT Common Digital Platform — <code>coo.dgft.gov.in</code></td></tr>
+          </tbody>
+        </table>`;
+      footerHtml = `
+        <span><strong>Exporter Declaration:</strong> Goods described above are wholly obtained or substantially transformed in India.</span>
+        <span><strong>Tip:</strong> Apply online BEFORE vessel departure to save buyer customs duty at ${esc(q.corridorPort)}.</span>`;
+    } else if (activeDocType === "lut") {
+      tableHtml = `
+        <table class="pf-table">
+          <thead>
+            <tr>
+              <th>GST LUT Step</th>
+              <th>Requirement &amp; Ready-to-Use Clause</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>1. Form &amp; Filing Portal</strong></td><td>File <strong>Form GST RFD-11</strong> on <code>gst.gov.in</code> before dispatching zero-rated export shipments.</td></tr>
+            <tr><td><strong>2. Financial Year Validity</strong></td><td>Valid for one financial year (April 1 – March 31). Renew annually every March to prevent IGST blockage.</td></tr>
+            <tr><td><strong>3. Mandatory Invoice Stamp</strong></td><td>Print exactly: <em>"SUPPLY MEANT FOR EXPORT UNDER BOND OR LETTER OF UNDERTAKING WITHOUT PAYMENT OF IGST"</em></td></tr>
+            <tr><td><strong>4. Export Realization Window</strong></td><td>Services: within 1 year (e-FIRA/FIRC). Goods: collect foreign exchange within 9 months (RBI FEMA guideline).</td></tr>
+            <tr><td><strong>5. Refund of Input Tax Credit</strong></td><td>File GST RFD-01 for unutilized ITC once EGM (Export General Manifest) &amp; BRC/e-BRC link in ICEGATE.</td></tr>
+            <tr><td><strong>6. Active Deal Reference</strong></td><td>${esc(q.hsCode)} · ${esc(q.product)} → ${esc(q.corridorName)} (FOB: ${esc(q.fobTotal)})</td></tr>
+          </tbody>
+        </table>`;
+      footerHtml = `
+        <span><strong>Status:</strong> Zero-rated export (0% IGST charged on invoice when LUT ARN is active).</span>
+        <span><strong>Required Records:</strong> LUT ARN number, Shipping Bill, Bill of Lading / AWB, Bank e-BRC / e-FIRA.</span>`;
+    } else if (activeDocType === "sb") {
+      tableHtml = `
+        <table class="pf-table">
+          <thead>
+            <tr>
+              <th>ICEGATE / CHA Field</th>
+              <th>Data Sheet Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Port of Loading (Indian)</strong></td><td><strong>${esc(q.port)}</strong> (Ensure Bank AD Code is registered at this exact port)</td></tr>
+            <tr><td><strong>Port of Discharge</strong></td><td>${esc(q.corridorPort)} (${esc(q.corridorName)})</td></tr>
+            <tr><td><strong>Exporter IEC / GSTIN / AD Code</strong></td><td><em>Fill your 10-digit IEC, 15-digit GSTIN &amp; 14-digit Bank AD Code before filing</em></td></tr>
+            <tr><td><strong>ITC-HS Code &amp; Description</strong></td><td>${esc(q.hsCode)} — ${esc(q.product)}</td></tr>
+            <tr><td><strong>Incoterm &amp; Payment</strong></td><td>FOB / CIF · ${esc(q.terms)}</td></tr>
+            <tr><td><strong>Quantity / Cartons / Weight</strong></td><td>${esc(q.qty)} units · ${esc(q.cartons)} cartons · ${esc(q.grossKg)} · ${esc(q.totalCbm)}</td></tr>
+            <tr><td><strong>FOB / Freight+Ins / CIF</strong></td><td>FOB: <strong>${esc(q.fobTotal)}</strong> · Freight+Ins: ${esc(q.freightIns)} · CIF: <strong>${esc(q.cifTotal)}</strong></td></tr>
+            <tr><td><strong>Incentive Claims (Check Box)</strong></td><td>Tick <strong>RoDTEP / RoSCTL / Duty Drawback</strong> in Shipping Bill BEFORE Let Export Order (LEO).</td></tr>
+          </tbody>
+        </table>`;
+      footerHtml = `
+        <span><strong>Critical Check:</strong> Verify HS 8-digit code &amp; RoDTEP box before LEO—post-LEO amendments are slow &amp; costly.</span>
+        <span><strong>Portal:</strong> <code>icegate.gov.in</code></span>`;
     } else {
       const isComm = activeDocType === "commercial";
       tableHtml = `

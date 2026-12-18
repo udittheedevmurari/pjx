@@ -565,12 +565,135 @@
     }
   }
 
+  function renderRegionalHubs() {
+    const mount = document.getElementById("eco-regional-hubs");
+    if (!mount) return;
+    const regions = [
+      {
+        iso: "AE",
+        title: "United Arab Emirates",
+        badge: "CEPA 0–5% Duty",
+        desc: "Verify Dubai/UAE mainland & free-zone trading companies and launch instant GLEIF entity lookups.",
+        links: [
+          ["Dubai Chambers Dir. ↗", "https://www.dubaichambers.com/en/"],
+          ["MoIAT / ESMA ↗", "https://moiat.gov.ae/"]
+        ]
+      },
+      {
+        iso: "DE",
+        title: "European Union (DE / NL / FR)",
+        badge: "VIES + INSEE + LEI",
+        desc: "Validate EU VAT numbers, search France's official INSEE business registry, or run live GLEIF checks.",
+        links: [
+          ["EU VIES VAT Check ↗", "https://ec.europa.eu/taxation_customs/vies/"],
+          ["EU Access2Markets ↗", "https://trade.ec.europa.eu/access-to-markets/en/home"]
+        ]
+      },
+      {
+        iso: "GB",
+        title: "United Kingdom",
+        badge: "UK DCTS Regime",
+        desc: "Inspect live UK importer filings, incorporation dates, and officers directly on Companies House.",
+        links: [
+          ["Companies House ↗", "https://find-and-update.company-information.service.gov.uk/"],
+          ["UK Trade Tariff ↗", "https://www.trade-tariff.service.gov.uk/"]
+        ]
+      },
+      {
+        iso: "US",
+        title: "United States",
+        badge: "FDA + SEC + USITC",
+        desc: "Verify US public importers via SEC EDGAR, check FDA compliance rules, and look up HTSUS duties.",
+        links: [
+          ["SEC EDGAR ↗", "https://www.sec.gov/edgar/search/"],
+          ["USITC DataWeb / HTS ↗", "https://hts.usitc.gov/"]
+        ]
+      },
+      {
+        iso: "AU",
+        title: "Australia",
+        badge: "IndAus ECTA 0% Duty",
+        desc: "Confirm active ABN / GST registrations before quoting under zero-duty Australia ECTA preferences.",
+        links: [
+          ["ABN Lookup ↗", "https://abr.business.gov.au/"],
+          ["DAFF BICON Rules ↗", "https://bicon.agriculture.gov.au/"]
+        ]
+      },
+      {
+        iso: "CA",
+        title: "Canada",
+        badge: "20,409 Live Records",
+        desc: "Already indexed in the search card above—filter by HS code and Warm Leads importing from India.",
+        links: [
+          ["Canada ISED Source ↗", "https://ised-isde.canada.ca/site/canadian-importers-database/en"],
+          ["CBSA CARM Portal ↗", "https://ccp-pcc.cbsa-asfc.cloud-nuage.canada.ca/"]
+        ]
+      }
+    ];
+
+    mount.innerHTML = `
+      <div class="card-head">
+        <div>
+          <span class="card-kicker">MULTI-REGION BUYER EXPANSION · OFFICIAL PUBLIC REGISTRIES</span>
+          <h3 class="card-title">Verify Importers Across 6 Global Trade Regions</h3>
+        </div>
+        <span class="source-tag">Live API + Govt Portals</span>
+      </div>
+      <p class="card-note">
+        Jump straight from any target market into official company verification portals or trigger a live global GLEIF / France INSEE search in one click.
+      </p>
+      <div class="eco-region-grid">
+        ${regions
+          .map(
+            (r) => `
+          <div class="dir-card">
+            <div>
+              <div class="dir-card-top">
+                <span class="dir-badge">${esc(r.iso)}</span>
+                <span class="dir-badge dir-badge-india">${esc(r.badge)}</span>
+              </div>
+              <h4 class="dir-card-title">${esc(r.title)}</h4>
+              <p class="dir-card-sub">${esc(r.desc)}</p>
+            </div>
+            <div class="dir-card-actions">
+              <button type="button" class="dir-contact-link dir-pin-btn" data-live-region="${esc(r.iso)}">Query Live LEI ↗</button>
+              ${r.links
+                .map(
+                  ([lbl, url]) =>
+                    `<a class="dir-contact-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(lbl)}</a>`
+                )
+                .join("")}
+            </div>
+          </div>`
+          )
+          .join("")}
+      </div>`;
+
+    mount.querySelectorAll("[data-live-region]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const iso = btn.getAttribute("data-live-region") || "ALL";
+        switchBuyerMode("live");
+        syncQuickNavState("live");
+        const sel = document.getElementById("dir-live-country");
+        if (sel) {
+          sel.value = [...sel.options].some((o) => o.value === iso) ? iso : "ALL";
+        }
+        const qInput = document.getElementById("dir-live-q");
+        if (qInput) {
+          qInput.scrollIntoView({ behavior: "smooth", block: "center" });
+          qInput.focus();
+        }
+      });
+    });
+  }
+
   function init() {
     wireTabSync();
     const buyersMount = document.getElementById("dir-buyers-mount");
     if (!buyersMount) return;
 
     renderBuyersShell(buyersMount);
+    renderRegionalHubs();
     buyersState.hs = getActiveHs();
     fetchForeignBuyers();
 

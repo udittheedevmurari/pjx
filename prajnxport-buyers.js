@@ -152,6 +152,10 @@
       activatePortalTab("mod-pricing", "portal-steps");
       return;
     }
+    if (target === "niches") {
+      activatePortalTab("mod-pricing", "niche-workbench-mount");
+      return;
+    }
     if (target === "origin") {
       activatePortalTab("mod-origin", "portal-steps");
       return;

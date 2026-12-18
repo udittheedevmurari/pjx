@@ -945,6 +945,18 @@
         calcInputs.inland.value = 6500;
         calcInputs.cha.value = 9500;
         calcInputs.freight.value = 1450;
+      } else if (p === "csbv") {
+        calcInputs.qty.value = 25;
+        calcInputs.weight.value = 0.5;
+        calcInputs.inland.value = 600;
+        calcInputs.cha.value = 450;
+        calcInputs.freight.value = 145;
+      } else if (p === "reefer") {
+        calcInputs.qty.value = 12000;
+        calcInputs.weight.value = 1;
+        calcInputs.inland.value = 68000;
+        calcInputs.cha.value = 34000;
+        calcInputs.freight.value = 3400;
       }
       recalcPricing();
     });

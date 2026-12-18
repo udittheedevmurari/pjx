@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="prajnxport.css" />
   <link rel="stylesheet" href="prajnxport-quote.css" />
   <link rel="stylesheet" href="prajnxport-directory.css" />
+  <link rel="stylesheet" href="prajnxport-niches.css" />
   <script>
     try {
       const t = localStorage.getItem("prajnxport_theme");
@@ -102,6 +103,10 @@
           <button type="button" class="quick-link-pill" data-quick-nav="origin">
             <span class="ql-name">Paperwork &amp; Docs</span>
             <span class="ql-count">Checklist</span>
+          </button>
+          <button type="button" class="quick-link-pill" data-quick-nav="niches">
+            <span class="ql-name">Niche Toolkits</span>
+            <span class="ql-count">6 Sectors</span>
           </button>
         </nav>
       </div>
@@ -386,6 +391,8 @@
                   <button class="pill-mini is-selected" type="button" data-preset="fcl">Full 20ft Container</button>
                   <button class="pill-mini" type="button" data-preset="lcl">Shared 5-Ton Load</button>
                   <button class="pill-mini" type="button" data-preset="air">Air Cargo (500 kg)</button>
+                  <button class="pill-mini" type="button" data-preset="csbv">Small Parcel (CSB-V)</button>
+                  <button class="pill-mini" type="button" data-preset="reefer">Reefer Cold-Chain</button>
                 </div>
               </div>
 
@@ -487,6 +494,8 @@
                 </div>
               </dl>
 
+              <div id="niche-calc-addons"></div>
+
               <div class="quote-share-box">
                 <span class="card-kicker">SEND TO BUYER</span>
                 <div class="quote-meta-fields">
@@ -519,6 +528,9 @@
 
           <!-- Printable A4 Proforma Quotation Preview -->
           <section class="proforma-sheet" id="proforma-sheet" aria-label="Printable Proforma Export Quotation"></section>
+
+          <!-- Sector-Specific Niche Export Toolkits (6 Niches) -->
+          <section class="niche-workbench" id="niche-workbench-mount" aria-label="Export Niche Toolkits"></section>
 
           <div class="step-footer-nav">
             <button type="button" class="btn-step-prev" data-goto="mod-buyers">
@@ -618,5 +630,6 @@
   <script src="prajnxport-quote.js"></script>
   <script src="prajnxport-buyers.js"></script>
   <script src="prajnxport-atlas.js"></script>
+  <script src="prajnxport-niches.js"></script>
 </body>
 </html>

@@ -1,0 +1,444 @@
+/* ==========================================================================
+   PRAJNXPORT — Niche Export Toolkits & Step 3 Duty Remission Styles
+   ========================================================================== */
+
+.niche-addon-box {
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+  background-color: var(--p-surface);
+  border: 1px solid var(--p-border);
+  border-radius: 8px;
+}
+
+.niche-addon-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.niche-addon-sub {
+  margin: 0.2rem 0 0;
+  font-size: 0.78rem;
+  color: var(--p-text-secondary);
+  line-height: 1.4;
+}
+
+.niche-rem-input-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.niche-rem-input-wrap label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--p-text-muted);
+  white-space: nowrap;
+}
+
+.niche-rem-input-wrap input {
+  width: 78px;
+  min-height: 36px;
+  padding: 0.3rem 0.5rem;
+  border-radius: 6px;
+  border: 1px solid var(--p-border-strong);
+  background-color: var(--p-surface-subtle);
+  color: var(--p-text);
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  text-align: right;
+}
+
+.niche-addon-metrics {
+  margin-top: 0.75rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--p-border);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.niche-addon-metrics > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.niche-addon-metrics span {
+  font-size: 0.74rem;
+  color: var(--p-text-muted);
+}
+
+.niche-addon-metrics strong {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  color: var(--p-accent-text);
+}
+
+/* Workbench Section */
+.niche-workbench {
+  margin-top: 1.4rem;
+  padding: 1.35rem;
+  background-color: var(--p-surface);
+  border: 1px solid var(--p-border);
+  border-radius: 12px;
+  box-shadow: var(--p-shadow);
+}
+
+.niche-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+.niche-title {
+  margin: 0.25rem 0 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--p-text);
+}
+
+.niche-subtitle {
+  margin: 0.3rem 0 0;
+  font-size: 0.86rem;
+  color: var(--p-text-secondary);
+}
+
+.niche-active-hs-pill {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0.38rem 0.65rem;
+  border-radius: 999px;
+  background-color: var(--p-pill-bg);
+  color: var(--p-pill-text);
+  border: 1px solid var(--p-border-highlight);
+  white-space: nowrap;
+}
+
+/* 6-Niche Selector Bar */
+.niche-tabs {
+  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.niche-tab {
+  min-height: 44px;
+  padding: 0.5rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid var(--p-border);
+  background-color: var(--p-surface-subtle);
+  color: var(--p-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.15rem;
+  text-align: left;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.niche-tab:hover,
+.niche-tab:focus-visible {
+  border-color: var(--p-accent);
+  color: var(--p-text);
+  outline: none;
+}
+
+.niche-tab.is-active {
+  background-color: var(--p-surface-highlight);
+  border-color: var(--p-accent);
+  color: var(--p-accent-text);
+}
+
+.niche-tab-badge {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--p-text-muted);
+}
+
+.niche-tab.is-active .niche-tab-badge {
+  color: var(--p-accent-text);
+}
+
+/* Inside Panels */
+.niche-body {
+  margin-top: 1.1rem;
+}
+
+.niche-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.niche-card {
+  padding: 1rem 1.1rem;
+  background-color: var(--p-surface-subtle);
+  border: 1px solid var(--p-border);
+  border-radius: 10px;
+}
+
+.niche-card h4 {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--p-text);
+}
+
+.niche-help {
+  margin: 0.35rem 0 0.85rem;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--p-text-secondary);
+}
+
+.niche-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin-bottom: 0.85rem;
+}
+
+.niche-form--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.niche-form .field:first-child:nth-last-child(3) {
+  grid-column: 1 / -1;
+}
+
+.niche-form .field label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--p-text-secondary);
+  margin-bottom: 0.25rem;
+}
+
+.niche-form input,
+.niche-form select {
+  width: 100%;
+  min-height: 40px;
+  padding: 0.45rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--p-border-strong);
+  background-color: var(--p-surface);
+  color: var(--p-text);
+  font-size: 0.86rem;
+}
+
+.niche-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.nk-box {
+  padding: 0.75rem 0.85rem;
+  border-radius: 8px;
+  background-color: var(--p-surface);
+  border: 1px solid var(--p-border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.nk-box span {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--p-text-muted);
+}
+
+.nk-box strong {
+  font-family: var(--font-mono);
+  font-size: 0.96rem;
+  color: var(--p-text);
+}
+
+.nk-box small {
+  font-size: 0.74rem;
+  color: var(--p-text-secondary);
+  line-height: 1.35;
+}
+
+.niche-status-banner {
+  margin-top: 0.6rem;
+  margin-bottom: 0.85rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid var(--p-border-highlight);
+  background-color: var(--p-surface-highlight);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.niche-status-banner.is-ok {
+  border-color: rgba(11, 107, 56, 0.35);
+  background-color: rgba(11, 107, 56, 0.08);
+}
+
+.niche-status-banner.is-warn {
+  border-color: rgba(180, 83, 9, 0.45);
+  background-color: rgba(217, 119, 6, 0.1);
+}
+
+.niche-status-banner strong {
+  font-size: 0.84rem;
+  color: var(--p-text);
+}
+
+.niche-status-banner span {
+  font-size: 0.78rem;
+  color: var(--p-text-secondary);
+  line-height: 1.4;
+}
+
+.niche-checklist {
+  margin: 0.75rem 0 0;
+  padding-left: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.niche-checklist li {
+  font-size: 0.81rem;
+  line-height: 1.45;
+  color: var(--p-text-secondary);
+}
+
+.niche-checklist strong {
+  color: var(--p-text);
+}
+
+/* Container Fill Bars */
+.cont-bars {
+  margin-top: 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.cont-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--p-text-secondary);
+  margin-bottom: 0.25rem;
+}
+
+.cont-track {
+  height: 8px;
+  border-radius: 999px;
+  background-color: var(--p-bar-bg);
+  overflow: hidden;
+}
+
+.cont-fill {
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--p-accent);
+}
+
+.cont-fill.is-full {
+  background-color: #d97706;
+}
+
+.cont-fill.is-over {
+  background-color: #dc2626;
+}
+
+/* FTA Cards */
+.fta-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.fta-item {
+  padding: 0.65rem 0.8rem;
+  border-radius: 8px;
+  border: 1px solid var(--p-border);
+  background-color: var(--p-surface);
+}
+
+.fta-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.35rem;
+}
+
+.fta-top strong {
+  font-size: 0.84rem;
+  color: var(--p-text);
+}
+
+.fta-top span {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--p-accent-text);
+}
+
+.fta-item p {
+  margin: 0.25rem 0 0.15rem;
+  font-size: 0.79rem;
+  color: var(--p-text-secondary);
+}
+
+.fta-item small {
+  font-size: 0.72rem;
+  color: var(--p-text-muted);
+}
+
+@media (max-width: 980px) {
+  .niche-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .niche-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .niche-workbench {
+    padding: 1rem 0.9rem;
+  }
+  .niche-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .niche-form,
+  .niche-form--4,
+  .niche-kpis,
+  .niche-addon-metrics {
+    grid-template-columns: 1fr;
+  }
+  .niche-addon-head {
+    flex-direction: column;
+  }
+  .niche-rem-input-wrap {
+    align-items: flex-start;
+  }
+}
+
+@media print {
+  .niche-workbench,
+  #niche-calc-addons {
+    display: none !important;
+  }
+}

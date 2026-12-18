@@ -502,8 +502,20 @@
 }
 
 .deal-bar-summary {
-  flex: 1 1 540px;
+  flex: 1 1 420px;
   min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .deal-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .deal-bar-summary {
+    flex: 0 0 auto;
+    width: 100%;
+  }
 }
 
 .deal-pill-tag {

@@ -481,4 +481,34 @@ html[data-theme="dark"] .dir-toggle-btn.is-active {
     flex: 1 1 auto;
     text-align: center;
   }
+  .dir-input,
+  .dir-select {
+    font-size: 16px;
+  }
+  .dir-contact-link {
+    min-height: 38px;
+    padding: 0.35rem 0.72rem;
+  }
+  .dir-pager {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+  .dir-pager-btns {
+    width: 100%;
+  }
+  .dir-pager-btns .dir-btn-ghost {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 440px) {
+  .quick-link-pill {
+    flex: 1 1 100%;
+  }
+  .dir-subtabs {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
 }

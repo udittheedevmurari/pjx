@@ -1436,6 +1436,16 @@ html[data-theme="dark"] .epc-box .btn-epc {
     width: 100%;
   }
 
+  .context-input,
+  .context-select,
+  .field input {
+    font-size: 16px;
+  }
+
+  .portal-footer {
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  }
+
   .finder-card,
   .active-summary,
   .portal-card {

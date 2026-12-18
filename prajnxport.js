@@ -756,17 +756,21 @@
         <tbody>
           ${d.partners
             .slice(0, 12)
-            .map(
-              (p) => `
-            <tr>
-              <td>${escapeHtml(getPartnerName(p.code))}</td>
+            .map((p) => {
+              const iso = window.PrajnXEco?.PARTNER_TO_ISO?.[String(p.code)] || "";
+              const rowAttrs = iso
+                ? ` class="trade-row-clickable" data-partner-iso="${iso}" title="Click to lock ${escapeHtml(getPartnerName(p.code))} corridor"`
+                : "";
+              return `
+            <tr${rowAttrs}>
+              <td>${escapeHtml(getPartnerName(p.code))}${iso ? ' <span class="corridor-row-hint">Corridor ↗</span>' : ""}</td>
               <td class="num">${escapeHtml(fmtDisplayCurrency(p.usd, fx))}</td>
               <td class="num">
                 <span class="share-bar-bg"><span class="share-bar-fill" style="width:${Math.min(100, (p.sharePct / maxShare) * 100).toFixed(1)}%"></span></span>
                 ${p.sharePct.toFixed(1)}%
               </td>
-            </tr>`
-            )
+            </tr>`;
+            })
             .join("")}
         </tbody>
       </table>`;
@@ -795,15 +799,19 @@
         </thead>
         <tbody>
           ${g.markets
-            .map(
-              (m) => `
-            <tr>
-              <td>${escapeHtml(getPartnerName(m.code))}</td>
+            .map((m) => {
+              const iso = window.PrajnXEco?.PARTNER_TO_ISO?.[String(m.code)] || "";
+              const rowAttrs = iso
+                ? ` class="trade-row-clickable" data-partner-iso="${iso}" title="Click to lock ${escapeHtml(getPartnerName(m.code))} corridor"`
+                : "";
+              return `
+            <tr${rowAttrs}>
+              <td>${escapeHtml(getPartnerName(m.code))}${iso ? ' <span class="corridor-row-hint">Corridor ↗</span>' : ""}</td>
               <td class="num">${escapeHtml(fmtDisplayCurrency(m.totalImportUsd, fx))}</td>
               <td class="num">${m.indiaSharePct.toFixed(1)}%</td>
               <td class="num" style="color:var(--p-accent-text)">${escapeHtml(fmtDisplayCurrency(m.gapUsd, fx))}</td>
-            </tr>`
-            )
+            </tr>`;
+            })
             .join("")}
         </tbody>
       </table>`;

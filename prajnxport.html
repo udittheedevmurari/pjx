@@ -161,8 +161,28 @@
             </div>
 
             <div class="context-select-wrap">
+              <label class="context-label" for="dest-country">
+                3. Target Corridor
+                <span class="label-hint">Destination &amp; FTA rules</span>
+              </label>
+              <select id="dest-country" class="context-select">
+                <option value="AE">UAE · Jebel Ali (CEPA)</option>
+                <option value="US">USA · Newark / LA (FDA)</option>
+                <option value="EU">EU · Rotterdam (CBAM/RASFF)</option>
+                <option value="UK">UK · Felixstowe (DCTS)</option>
+                <option value="AU">Australia · Sydney (ECTA)</option>
+                <option value="SA">Saudi Arabia · Jeddah (SABER)</option>
+                <option value="CA">Canada · Montreal (CARM)</option>
+                <option value="SG">Singapore · PSA (ASEAN)</option>
+                <option value="CH">Switzerland · EFTA (TEPA)</option>
+                <option value="JP">Japan · Tokyo (CEPA)</option>
+                <option value="NG">Nigeria · Lagos (SONCAP/NAFDAC)</option>
+              </select>
+            </div>
+
+            <div class="context-select-wrap">
               <span class="context-label" id="currency-label">
-                3. Show Values In
+                4. Show Values In
                 <span class="label-hint">USD or Indian Rupees</span>
               </span>
               <div class="currency-pills" role="group" aria-labelledby="currency-label">
@@ -225,6 +245,8 @@
     <!-- Guided 5-Step Exporter Workspace -->
     <section class="portal-workspace" id="portal-steps">
       <div class="container">
+        <div id="eco-deal-room-mount"></div>
+
         <div class="module-tabs" role="tablist" aria-label="Export planning steps">
           <button class="module-tab is-active" role="tab" aria-selected="true" aria-controls="mod-market" id="tab-market" data-tab="mod-market">
             <span class="step-num">Step 1</span>
@@ -256,8 +278,10 @@
         <!-- STEP 1: WHERE TO SELL -->
         <div class="module-panel is-active" id="mod-market" role="tabpanel" aria-labelledby="tab-market">
           <div class="step-guide-banner">
-            <strong>What this shows:</strong> On the left are countries already buying the most from India. On the right are big global markets where India's share is still low—good places to look for new orders.
+            <strong>What this shows:</strong> On the left are countries already buying the most from India. On the right are big global markets where India's share is still low. <strong>Click any country row</strong> to lock its shipping corridor &amp; FTA duty rules across Steps 1–5.
           </div>
+
+          <div id="eco-corridor-banner"></div>
 
           <div class="portal-grid-2">
             <article class="portal-card">
@@ -363,6 +387,8 @@
               </ul>
             </article>
           </div>
+
+          <div id="eco-sanctions-bar"></div>
 
           <div class="step-footer-nav">
             <button type="button" class="btn-step-prev" data-goto="mod-market">
@@ -545,8 +571,10 @@
         <!-- STEP 4: HUBS & PAPERWORK -->
         <div class="module-panel" id="mod-origin" role="tabpanel" aria-labelledby="tab-origin" hidden>
           <div class="step-guide-banner">
-            <strong>Sourcing &amp; documents:</strong> See which Indian districts specialize in this product, connect with your official Export Promotion Council for subsidy/fair support, and review required export certificates.
+            <strong>Sourcing &amp; documents:</strong> See which Indian districts specialize in this product, check corridor-specific customs barriers (CBAM / US FDA / SABER), connect with your official Export Promotion Council, and review certificates.
           </div>
+
+          <div id="eco-step4-barriers"></div>
 
           <div class="portal-grid-2">
             <article class="portal-card">
@@ -627,6 +655,7 @@
   </footer>
 
   <script src="prajnxport.js"></script>
+  <script src="prajnxport-ecosystem.js"></script>
   <script src="prajnxport-quote.js"></script>
   <script src="prajnxport-buyers.js"></script>
   <script src="prajnxport-atlas.js"></script>

@@ -425,7 +425,8 @@
   .niche-form,
   .niche-form--4,
   .niche-kpis,
-  .niche-addon-metrics {
+  .niche-addon-metrics,
+  .niche-addon-metrics--3 {
     grid-template-columns: 1fr;
   }
   .niche-addon-head {
@@ -434,11 +435,389 @@
   .niche-rem-input-wrap {
     align-items: flex-start;
   }
+  .deal-bar,
+  .eco-corridor-main,
+  .eco-screening-strip,
+  .eco-barriers-head,
+  .deal-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .deal-bar-controls,
+  .deal-row-actions {
+    flex-wrap: wrap;
+  }
+}
+
+/* ==========================================================================
+   ECOSYSTEM EXTENSIONS (Corridor Engine, Deal Room, 4-Doc Suite & Pins)
+   ========================================================================== */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.niche-corridor-tag {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0.45rem;
+  padding: 0.22rem 0.55rem;
+  border-radius: 999px;
+  background-color: var(--p-pill-bg);
+  color: var(--p-pill-text);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.niche-addon-metrics--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Active Export Deal Room Bar & Drawer */
+.deal-bar {
+  margin-top: 0.9rem;
+  padding: 0.95rem 1.15rem;
+  border-radius: 10px;
+  background-color: var(--p-surface);
+  border: 1px solid var(--p-border-highlight);
+  box-shadow: var(--p-shadow);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem 1.25rem;
+}
+
+.deal-bar-summary {
+  flex: 1 1 540px;
+  min-width: 0;
+}
+
+.deal-pill-tag {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--p-accent-text);
+  text-transform: uppercase;
+  margin-bottom: 0.3rem;
+}
+
+.deal-meta-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 1.15rem;
+  font-size: 0.82rem;
+  color: var(--p-text-secondary);
+}
+
+.deal-meta-grid strong {
+  color: var(--p-text);
+}
+
+.deal-bar-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.deal-select {
+  min-height: 38px;
+  padding: 0.35rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid var(--p-border-strong);
+  background-color: var(--p-surface-subtle);
+  color: var(--p-text);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.deal-btn {
+  min-height: 38px;
+  padding: 0.4rem 0.85rem;
+  border-radius: 6px;
+  border: 1px solid var(--p-border-strong);
+  background-color: var(--p-surface-subtle);
+  color: var(--p-text);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.deal-btn:hover {
+  border-color: var(--p-accent);
+  color: var(--p-accent-text);
+}
+
+.deal-btn--primary {
+  background-color: var(--p-accent);
+  border-color: var(--p-accent);
+  color: #ffffff;
+}
+
+.deal-btn--primary:hover {
+  background-color: var(--p-accent-hover);
+  color: #ffffff;
+}
+
+.deal-drawer {
+  margin-top: 0.65rem;
+  padding: 1rem 1.15rem;
+  border-radius: 10px;
+  background-color: var(--p-surface);
+  border: 1px solid var(--p-border);
+  box-shadow: var(--p-shadow);
+}
+
+.deal-drawer-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.7rem;
+}
+
+.deal-drawer-head strong {
+  font-size: 0.9rem;
+  color: var(--p-text);
+}
+
+.deal-drawer-hint,
+.deal-empty {
+  font-size: 0.8rem;
+  color: var(--p-text-muted);
+  margin: 0;
+}
+
+.deal-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.7rem 0.85rem;
+  margin-top: 0.45rem;
+  border-radius: 8px;
+  background-color: var(--p-surface-subtle);
+  border: 1px solid var(--p-border);
+}
+
+.deal-row strong {
+  font-size: 0.86rem;
+  color: var(--p-text);
+}
+
+.deal-row p {
+  margin: 0.2rem 0 0;
+  font-size: 0.77rem;
+  color: var(--p-text-secondary);
+}
+
+.deal-row-badge {
+  display: inline-block;
+  margin-left: 0.45rem;
+  padding: 0.14rem 0.48rem;
+  border-radius: 999px;
+  background-color: var(--p-pill-bg);
+  color: var(--p-pill-text);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.deal-row-actions {
+  display: flex;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+/* Corridor Banners across Steps 1, 2, 4 */
+.eco-corridor-main,
+.eco-screening-strip,
+.eco-barriers-card {
+  margin-bottom: 1.1rem;
+  padding: 1rem 1.15rem;
+  border-radius: 10px;
+  background-color: var(--p-surface);
+  border: 1px solid var(--p-border-highlight);
+  box-shadow: var(--p-shadow);
+}
+
+.eco-corridor-main,
+.eco-screening-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem 1.25rem;
+}
+
+.eco-kicker {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--p-accent-text);
+  text-transform: uppercase;
+}
+
+.eco-corridor-title {
+  margin: 0.22rem 0 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--p-text);
+}
+
+.eco-corridor-sub,
+.eco-dgft-note {
+  margin: 0.28rem 0 0;
+  font-size: 0.82rem;
+  color: var(--p-text-secondary);
+  line-height: 1.45;
+}
+
+.eco-corridor-pills,
+.eco-screen-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.eco-pill,
+.eco-policy-pill {
+  padding: 0.28rem 0.62rem;
+  border-radius: 999px;
+  background-color: var(--p-pill-bg);
+  color: var(--p-pill-text);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.eco-pill.is-warn {
+  background-color: rgba(217, 119, 6, 0.14);
+  color: #b45309;
+}
+
+.eco-screen-links a {
+  padding: 0.36rem 0.7rem;
+  border-radius: 6px;
+  border: 1px solid var(--p-border-strong);
+  background-color: var(--p-surface-subtle);
+  color: var(--p-text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.eco-screen-links a:hover {
+  border-color: var(--p-accent);
+  color: var(--p-accent-text);
+}
+
+.eco-barriers-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+/* Clickable Corridor Rows in Step 1 */
+.trade-row-clickable {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.trade-row-clickable:hover td {
+  background-color: var(--p-surface-highlight);
+}
+
+.corridor-row-hint {
+  display: inline-block;
+  margin-left: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--p-accent-text);
+  opacity: 0.8;
+}
+
+/* Directory Pin Buttons (Step 2 & Step 5) */
+.dir-pin-btn {
+  background-color: var(--p-surface-highlight);
+  border: 1px solid var(--p-border-highlight);
+  color: var(--p-accent-text);
+  cursor: pointer;
+  font-family: var(--font-sans);
+}
+
+.dir-pin-btn:hover {
+  background-color: var(--p-accent);
+  border-color: var(--p-accent);
+  color: #ffffff;
+}
+
+.dir-pin-btn.is-pinned {
+  background-color: rgba(11, 107, 56, 0.14);
+  border-color: rgba(11, 107, 56, 0.45);
+  color: #0b6b38;
+}
+
+/* 4-Document Switcher inside Proforma Sheet */
+.doc-tabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #d7e0ec;
+}
+
+.doc-tab-btn {
+  padding: 0.42rem 0.78rem;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background-color: #f8fafc;
+  color: #334155;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.doc-tab-btn:hover {
+  border-color: #0b5ed7;
+  color: #0b5ed7;
+}
+
+.doc-tab-btn.is-active {
+  background-color: #0b5ed7;
+  border-color: #0b5ed7;
+  color: #ffffff;
 }
 
 @media print {
   .niche-workbench,
-  #niche-calc-addons {
+  #niche-calc-addons,
+  #eco-deal-room-mount,
+  #eco-corridor-banner,
+  #eco-sanctions-bar,
+  #eco-step4-barriers {
     display: none !important;
   }
 }

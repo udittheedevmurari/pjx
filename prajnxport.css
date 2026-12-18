@@ -266,8 +266,8 @@ html[data-theme="dark"] {
 
 .context-bar {
   display: grid;
-  grid-template-columns: minmax(0, 1.85fr) minmax(0, 0.9fr) minmax(0, 0.75fr);
-  gap: 1.1rem;
+  grid-template-columns: minmax(220px, 1.45fr) repeat(2, minmax(175px, 0.9fr)) auto;
+  gap: 0.95rem;
   align-items: end;
 }
 
@@ -1366,10 +1366,6 @@ html[data-theme="dark"] .epc-box .btn-epc {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .context-bar {
-    grid-template-columns: 1fr;
-  }
-
   .active-summary,
   .portal-grid-2 {
     grid-template-columns: minmax(0, 1fr);
@@ -1381,6 +1377,12 @@ html[data-theme="dark"] .epc-box .btn-epc {
     padding-left: 0;
     padding-top: 1rem;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .context-bar {
+    grid-template-columns: 1fr;
   }
 }
 

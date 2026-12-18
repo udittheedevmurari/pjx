@@ -485,6 +485,7 @@
               </div>
               <div class="dir-card-actions">
                 <a class="dir-contact-link" href="${searchUrl}" target="_blank" rel="noopener noreferrer">Find Website / Contact ↗</a>
+                <button type="button" class="dir-contact-link dir-pin-btn" data-pin-buyer="${esc(item.company)}" data-pin-loc="${esc(loc || "Canada")}">Pin Buyer +</button>
               </div>
             </div>
           `;
@@ -552,6 +553,7 @@
               </div>
               <div class="dir-card-actions">
                 <a class="dir-contact-link" href="${esc(ent.verifyUrl)}" target="_blank" rel="noopener noreferrer">Official Record ↗</a>
+                <button type="button" class="dir-contact-link dir-pin-btn" data-pin-buyer="${esc(ent.name)}" data-pin-loc="${esc(loc || "Global")}">Pin Buyer +</button>
               </div>
             </div>
           `;
@@ -571,6 +573,21 @@
     renderBuyersShell(buyersMount);
     buyersState.hs = getActiveHs();
     fetchForeignBuyers();
+
+    buyersMount.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-pin-buyer]");
+      if (!btn) return;
+      const name = btn.getAttribute("data-pin-buyer") || "";
+      const loc = btn.getAttribute("data-pin-loc") || "";
+      if (!name) return;
+      window.PrajnXEco?.pinBuyer?.(name, loc);
+      buyersMount.querySelectorAll("[data-pin-buyer]").forEach((b) => {
+        b.classList.remove("is-pinned");
+        b.textContent = "Pin Buyer +";
+      });
+      btn.classList.add("is-pinned");
+      btn.textContent = "Pinned ✓";
+    });
 
     const hsBadge = document.getElementById("active-hs-badge");
     if (hsBadge && typeof MutationObserver !== "undefined") {

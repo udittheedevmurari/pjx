@@ -31,6 +31,22 @@
     atlasState.view = view;
     const panel = document.getElementById("mod-atlas");
     if (!panel) return;
+
+    panel.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-pin-supp]");
+      if (!btn) return;
+      const name = btn.getAttribute("data-pin-supp") || "";
+      const loc = btn.getAttribute("data-pin-loc") || "";
+      const contactInfo = btn.getAttribute("data-pin-contact") || "";
+      if (!name) return;
+      window.PrajnXEco?.pinSupplier?.(name, loc, contactInfo);
+      panel.querySelectorAll("[data-pin-supp]").forEach((b) => {
+        b.classList.remove("is-pinned");
+        b.textContent = "Pin Supplier +";
+      });
+      btn.classList.add("is-pinned");
+      btn.textContent = "Pinned ✓";
+    });
     panel.querySelectorAll("[data-atlas-view]").forEach((b) =>
       b.classList.toggle("is-active", b.getAttribute("data-atlas-view") === view)
     );
@@ -266,6 +282,7 @@
               </div>
               <div class="dir-card-actions">
                 ${phoneBtn}${waBtn}${mailBtn}
+                <button type="button" class="dir-contact-link dir-pin-btn" data-pin-supp="${esc(s.company)}" data-pin-loc="${esc([s.district, s.state].filter(Boolean).join(", "))}" data-pin-contact="${esc(contact.phones[0] || contact.emails[0] || "")}">Pin Supplier +</button>
                 ${!phoneBtn && !mailBtn ? '<span class="dir-card-sub" style="margin:0;">District Listed Vendor</span>' : ""}
               </div>
             </div>
@@ -291,6 +308,22 @@
   function initAtlas() {
     const panel = document.getElementById("mod-atlas");
     if (!panel) return;
+
+    panel.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-pin-supp]");
+      if (!btn) return;
+      const name = btn.getAttribute("data-pin-supp") || "";
+      const loc = btn.getAttribute("data-pin-loc") || "";
+      const contactInfo = btn.getAttribute("data-pin-contact") || "";
+      if (!name) return;
+      window.PrajnXEco?.pinSupplier?.(name, loc, contactInfo);
+      panel.querySelectorAll("[data-pin-supp]").forEach((b) => {
+        b.classList.remove("is-pinned");
+        b.textContent = "Pin Supplier +";
+      });
+      btn.classList.add("is-pinned");
+      btn.textContent = "Pinned ✓";
+    });
 
     panel.innerHTML = `
       <div class="dir-atlas-intro">

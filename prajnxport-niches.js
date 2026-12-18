@@ -126,21 +126,26 @@
       <div class="niche-addon-box">
         <div class="niche-addon-head">
           <div>
-            <span class="card-kicker">GOVT DUTY REMISSION &amp; NET PROFIT</span>
-            <p class="niche-addon-sub" id="niche-rem-note">RoDTEP / RoSCTL credit adds directly to your bottom line.</p>
+            <span class="card-kicker">GOVT DUTY REMISSION, FINANCING &amp; NET PROFIT</span>
+            <p class="niche-addon-sub" id="niche-rem-note">RoDTEP / RoSCTL credit &amp; EPC/PCFC working capital interest along your trade corridor.</p>
+            <span class="niche-corridor-tag" id="niche-corridor-tag">INNSA → AE</span>
           </div>
           <div class="niche-rem-input-wrap">
             <label for="niche-rem-pct" id="niche-rem-label">RoDTEP %</label>
             <input id="niche-rem-pct" type="number" min="0" max="15" step="0.1" value="0.5" />
           </div>
         </div>
-        <div class="niche-addon-metrics">
+        <div class="niche-addon-metrics niche-addon-metrics--3">
           <div>
             <span>Est. Govt Incentive Credit</span>
             <strong id="out-rem-credit">—</strong>
           </div>
           <div>
-            <span>Effective Profit (After Incentive)</span>
+            <span>EPC / PCFC Credit Cost</span>
+            <strong id="out-fin-cost">—</strong>
+          </div>
+          <div>
+            <span>True Net Profit (Incentive − Fin.)</span>
             <strong id="out-net-profit">—</strong>
           </div>
         </div>
@@ -169,11 +174,22 @@
     const pct = state.remissionCustom !== null ? state.remissionCustom : Number(pctInput?.value ?? meta.pct);
     const calc = readStep3Numbers();
     const creditInr = calc.fobTotalInr * (pct / 100);
-    const netProfitInr = calc.marginInr + creditInr;
+    const fin = window.PrajnXEco?.getFinancingSummary?.() || {
+      creditDays: 20,
+      annualRatePct: 8.75,
+      interestInr: calc.costBaseInr * 0.0875 * (20 / 365)
+    };
+    const netProfitInr = calc.marginInr + creditInr - fin.interestInr;
+    const corr = window.PrajnXEco?.getActiveCorridor?.();
+    const port = document.getElementById("origin-port")?.value || "INNSA";
 
+    const tagEl = document.getElementById("niche-corridor-tag");
     const cEl = document.getElementById("out-rem-credit");
+    const fEl = document.getElementById("out-fin-cost");
     const nEl = document.getElementById("out-net-profit");
+    if (tagEl && corr) tagEl.textContent = `${port} → ${corr.iso} (${corr.seaDays}d Sea / ${corr.airDays}d Air)`;
     if (cEl) cEl.textContent = `+${fmtInr(creditInr)} (+$${Math.round(creditInr / calc.fx).toLocaleString()})`;
+    if (fEl) fEl.textContent = `-${fmtInr(fin.interestInr)} (${fin.creditDays}d @ ${fin.annualRatePct}%)`;
     if (nEl) nEl.textContent = `${fmtInr(netProfitInr)} ($${Math.round(netProfitInr / calc.fx).toLocaleString()})`;
   }
 
@@ -531,10 +547,24 @@
     const spoilCostInr = c.fobTotalInr * lossFactor;
     const netAfterSpoil = c.marginInr - spoilCostInr;
     const breakEvenMarkup = ((c.costBaseInr / (1 - lossFactor) - c.costBaseInr) / Math.max(1, c.costBaseInr)) * 100;
+    const corr = window.PrajnXEco?.getActiveCorridor?.();
+    const transitAlert =
+      corr && corr.seaDays > state.coldDays
+        ? `<div class="niche-status-banner is-warn">
+            <strong>Corridor Sea Transit (${corr.seaDays}d to ${esc(corr.name)}) exceeds simulated ${state.coldDays}d shelf-life window</strong>
+            <span>Switch to Air Cargo (${corr.airDays}d) or deep-frozen (-18°C) packaging to avoid spoiled cargo claims.</span>
+          </div>`
+        : corr
+          ? `<div class="niche-status-banner is-ok">
+              <strong>Corridor Sea Window Feasible: ${corr.seaDays}d sea transit to ${esc(corr.name)}</strong>
+              <span>Fits inside your ${state.coldDays}d cold-chain tolerance (${corr.airDays}d express air backup available).</span>
+            </div>`
+          : "";
 
     kpiEl.innerHTML = `
+      ${transitAlert}
       <div class="nk-box">
-        <span>Salable Arrived Units (${state.coldDays}d transit)</span>
+        <span>Salable Arrived Units (${state.coldDays}d window)</span>
         <strong>${salableQty.toLocaleString("en-IN")} / ${c.qty.toLocaleString("en-IN")}</strong>
         <small>Spoilage buffer value: -${fmtInr(spoilCostInr)} (${state.spoilagePct}%)</small>
       </div>
@@ -822,6 +852,10 @@
       syncFromContext(true);
     }).observe(badgeEl, { childList: true, characterData: true, subtree: true });
   }
+
+  document.addEventListener("prajnx:corridor-change", () => {
+    updateLiveCalculations();
+  });
 
   // Boot
   initCalcAddons();

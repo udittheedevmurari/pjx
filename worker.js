@@ -393,7 +393,7 @@ async function handleSourcing(url, request, env, ctx) {
 
   const cache = caches.default;
   const cacheKey = new Request(
-    new URL(`/api/sourcing?q=${encodeURIComponent(q)}&state=${encodeURIComponent(state)}&sector=${encodeURIComponent(sector)}&page=${page}`, request.url).toString()
+    new URL(`/api/sourcing?v=2&q=${encodeURIComponent(q)}&state=${encodeURIComponent(state)}&sector=${encodeURIComponent(sector)}&page=${page}`, request.url).toString()
   );
   const cached = await cache.match(cacheKey);
   if (cached) return cached;
@@ -570,74 +570,6 @@ async function fetchFranceInseeEntities(q) {
   });
 }
 
-async function handleBusinesses(url, request, env, ctx) {
-  const scopeRaw = cleanText(url.searchParams.get("scope"), 16).toLowerCase();
-  const scope = ["india", "foreign", "live"].includes(scopeRaw) ? scopeRaw : "india";
-  const q = cleanText(url.searchParams.get("q"));
-  const hs = cleanText(url.searchParams.get("hs"), 8).replace(/\D/g, "");
-  const state = cleanText(url.searchParams.get("state"), 60);
-  const district = cleanText(url.searchParams.get("district"), 60);
-  const origin = cleanText(url.searchParams.get("origin"), 16).toLowerCase();
-  const countryRaw = cleanText(url.searchParams.get("country"), 8).toUpperCase();
-  const country = /^[A-Z]{2}$/.test(countryRaw) ? countryRaw : "ALL";
-  const page = parsePage(url.searchParams.get("page"));
-  const offset = (page - 1) * PAGE_SIZE;
-
-  const cache = caches.default;
-  const cacheKey = new Request(
-    new URL(
-      `/api/businesses?scope=${scope}&q=${encodeURIComponent(q)}&hs=${hs}&state=${encodeURIComponent(state)}&district=${encodeURIComponent(district)}&origin=${origin}&country=${country}&page=${page}`,
-      request.url
-    ).toString()
-  );
-  const cached = await cache.match(cacheKey);
-  if (cached) return cached;
-
-  if (scope === "live") {
-    if (q.length < 2) {
-      return jsonResponse(
-        {
-          scope: "live",
-          items: [],
-          total: 0,
-          source: "GLEIF Global LEI + France INSEE Annuaire",
-          note: "Enter at least 2 characters to search 17M+ verified companies worldwide."
-        },
-        200,
-        60
-      );
-    }
-
-    const tasks = [fetchGleifEntities(q, country)];
-    if (country === "ALL" || country === "FR") {
-      tasks.push(fetchFranceInseeEntities(q));
-    }
-    const settled = await Promise.allSettled(tasks);
-    const items = [];
-    for (const s of settled) {
-      if (s.status === "fulfilled" && Array.isArray(s.value)) {
-        items.push(...s.value);
-      }
-    }
-
-    const response = jsonResponse(
-      {
-        scope: "live",
-        q,
-        country,
-        total: items.length,
-        items,
-        source: "Live Registry Proxy · GLEIF (Global) & France INSEE Annuaire"
-      },
-      200,
-      DIRECTORY_CACHE_SECONDS
-    );
-    ctx.waitUntil(cache.put(cacheKey, response.clone()));
-    return response;
-  }
-
-  if (!env.DB) return jsonResponse({ error: "Directory database unavailable." }, 503, 0);
-
 function buildForeignQueryParts(q, hs, matchedHs4) {
   const clauses = [];
   const params = [];
@@ -684,7 +616,7 @@ async function handleSuggest(url, request, env, ctx) {
   }
 
   const cache = caches.default;
-  const cacheKey = new Request(new URL(`/api/suggest?q=${encodeURIComponent(q.toLowerCase())}`, request.url).toString());
+  const cacheKey = new Request(new URL(`/api/suggest?v=2&q=${encodeURIComponent(q.toLowerCase())}`, request.url).toString());
   const cached = await cache.match(cacheKey);
   if (cached) return cached;
 
@@ -775,6 +707,74 @@ async function handleSuggest(url, request, env, ctx) {
   ctx.waitUntil(cache.put(cacheKey, response.clone()));
   return response;
 }
+
+async function handleBusinesses(url, request, env, ctx) {
+  const scopeRaw = cleanText(url.searchParams.get("scope"), 16).toLowerCase();
+  const scope = ["india", "foreign", "live"].includes(scopeRaw) ? scopeRaw : "india";
+  const q = cleanText(url.searchParams.get("q"));
+  const hs = cleanText(url.searchParams.get("hs"), 8).replace(/\D/g, "");
+  const state = cleanText(url.searchParams.get("state"), 60);
+  const district = cleanText(url.searchParams.get("district"), 60);
+  const origin = cleanText(url.searchParams.get("origin"), 16).toLowerCase();
+  const countryRaw = cleanText(url.searchParams.get("country"), 8).toUpperCase();
+  const country = /^[A-Z]{2}$/.test(countryRaw) ? countryRaw : "ALL";
+  const page = parsePage(url.searchParams.get("page"));
+  const offset = (page - 1) * PAGE_SIZE;
+
+  const cache = caches.default;
+  const cacheKey = new Request(
+    new URL(
+      `/api/businesses?v=2&scope=${scope}&q=${encodeURIComponent(q)}&hs=${hs}&state=${encodeURIComponent(state)}&district=${encodeURIComponent(district)}&origin=${origin}&country=${country}&page=${page}`,
+      request.url
+    ).toString()
+  );
+  const cached = await cache.match(cacheKey);
+  if (cached) return cached;
+
+  if (scope === "live") {
+    if (q.length < 2) {
+      return jsonResponse(
+        {
+          scope: "live",
+          items: [],
+          total: 0,
+          source: "GLEIF Global LEI + France INSEE Annuaire",
+          note: "Enter at least 2 characters to search 17M+ verified companies worldwide."
+        },
+        200,
+        60
+      );
+    }
+
+    const tasks = [fetchGleifEntities(q, country)];
+    if (country === "ALL" || country === "FR") {
+      tasks.push(fetchFranceInseeEntities(q));
+    }
+    const settled = await Promise.allSettled(tasks);
+    const items = [];
+    for (const s of settled) {
+      if (s.status === "fulfilled" && Array.isArray(s.value)) {
+        items.push(...s.value);
+      }
+    }
+
+    const response = jsonResponse(
+      {
+        scope: "live",
+        q,
+        country,
+        total: items.length,
+        items,
+        source: "Live Registry Proxy · GLEIF (Global) & France INSEE Annuaire"
+      },
+      200,
+      DIRECTORY_CACHE_SECONDS
+    );
+    ctx.waitUntil(cache.put(cacheKey, response.clone()));
+    return response;
+  }
+
+  if (!env.DB) return jsonResponse({ error: "Directory database unavailable." }, 503, 0);
 
   if (scope === "foreign") {
     const catalog = await loadHsCatalog(env, request.url);

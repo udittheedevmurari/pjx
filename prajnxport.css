@@ -266,8 +266,8 @@ html[data-theme="dark"] {
 
 .context-bar {
   display: grid;
-  grid-template-columns: minmax(220px, 1.45fr) repeat(2, minmax(175px, 0.9fr)) auto;
-  gap: 0.95rem;
+  grid-template-columns: minmax(240px, 1.35fr) repeat(2, minmax(210px, 1fr)) auto;
+  gap: 0.9rem;
   align-items: end;
 }
 

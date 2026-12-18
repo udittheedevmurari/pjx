@@ -1142,6 +1142,32 @@ section[id] {
   }
 }
 
+@media (max-width: 420px) {
+  .header-inner {
+    gap: 0.4rem;
+  }
+
+  .brand-logo {
+    height: 13px;
+  }
+
+  .site-nav {
+    gap: 0.32rem;
+  }
+
+  .site-nav a {
+    font-size: 0.55rem;
+    letter-spacing: 0.03em;
+  }
+
+  .site-nav a.nav-portal {
+    padding: 0 0.38rem;
+    min-height: 32px;
+    font-size: 0.55rem;
+    letter-spacing: 0.03em;
+  }
+}
+
 @keyframes orbitalEarthDriftMobile {
   0% {
     transform: scale(1.1) translate3d(-1.8%, 0.6%, 0) rotate(-1deg);

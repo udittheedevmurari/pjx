@@ -174,6 +174,177 @@ function cleanText(raw, maxLen = 80) {
   return String(raw || "").trim().slice(0, maxLen);
 }
 
+const STOPWORDS = new Set([
+  "and", "or", "the", "for", "of", "in", "on", "to", "with", "from", "all",
+  "product", "products", "item", "items", "goods", "based", "pure", "fresh",
+  "natural", "organic", "raw", "made", "india", "indian", "export", "exports",
+  "import", "importer", "importers", "supplier", "suppliers", "buyer", "buyers",
+  "company", "companies", "powder", "processed"
+]);
+
+// Synonym groups for domain-aware search across HS4 codes, ODOP hubs, Indian suppliers, and foreign importers
+const KEYWORD_SYNONYMS = {
+  milk: ["milk", "dairy", "desi ghee", "paneer", "curd", "yogurt", "whey", "buttermilk", "milking", "0401", "0402", "0403", "0404", "0405", "0406", "8434"],
+  dairy: ["dairy", "milk", "desi ghee", "paneer", "cheese", "curd", "yogurt", "whey", "0401", "0402", "0403", "0404", "0405", "0406", "8434"],
+  ghee: ["ghee", "desi ghee", "milk", "dairy", "butter", "0405", "0401"],
+  paneer: ["paneer", "cheese", "curd", "milk", "dairy", "0406"],
+  cheese: ["cheese", "curd", "paneer", "dairy", "milk", "0406"],
+  curd: ["curd", "curdled milk", "buttermilk", "yogurt", "cheese", "paneer", "0403", "0406"],
+  yogurt: ["yogurt", "buttermilk", "curdled milk", "dairy", "0403"],
+  butter: ["butter", "dairy", "milk fats", "ghee", "0405"],
+  cream: ["cream", "milk", "ice cream", "0401", "0402", "2105"],
+  whey: ["whey", "milk", "3502", "0404"],
+  rice: ["rice", "basmati", "paddy", "1006"],
+  basmati: ["basmati", "rice", "1006"],
+  turmeric: ["turmeric", "haldi", "spices", "0910"],
+  haldi: ["turmeric", "haldi", "spices", "0910"],
+  chilli: ["chilli", "chili", "capsicum", "mirch", "spices", "0904"],
+  chili: ["chilli", "chili", "capsicum", "spices", "0904"],
+  spices: ["spices", "spice", "masala", "turmeric", "capsicum", "ginger", "pepper", "0904", "0910"],
+  spice: ["spices", "spice", "masala", "0904", "0910"],
+  masala: ["masala", "spices", "spice", "0910", "0904"],
+  shoes: ["shoes", "footwear", "leather", "6403", "6402", "6405", "6404"],
+  footwear: ["footwear", "shoes", "leather", "6403", "6402", "6405", "6404"],
+  leather: ["leather", "footwear", "shoes", "handbags", "saddlery", "4202", "4203", "6403"],
+  pharma: ["pharma", "pharmaceutical", "medicaments", "medicine", "medicines", "3004", "3003"],
+  medicine: ["medicine", "medicines", "medicaments", "pharma", "3004", "3003"],
+  medicines: ["medicines", "medicine", "medicaments", "pharma", "3004", "3003"],
+  tablet: ["tablet", "tablets", "medicaments", "3004"],
+  jewellery: ["jewellery", "jewelry", "gold", "gems", "imitation", "7113", "7117"],
+  jewelry: ["jewelry", "jewellery", "gold", "gems", "7113", "7117"],
+  mango: ["mango", "mangoes", "guava", "0804"],
+  brass: ["brass", "copper", "moradabad", "7418", "7419", "8306"],
+  copper: ["copper", "brass", "7418", "7419"],
+  handicraft: ["handicraft", "handicrafts", "wood", "carving", "artware", "4420", "7418", "9601"],
+  handicrafts: ["handicrafts", "handicraft", "wood", "carving", "artware", "4420", "7418"],
+  garment: ["garment", "garments", "apparel", "textile", "shirts", "t-shirts", "6109", "6205", "6206"],
+  garments: ["garments", "garment", "apparel", "textile", "shirts", "t-shirts", "6109", "6205", "6206"],
+  textile: ["textile", "textiles", "cotton", "handloom", "fabrics", "apparel", "5208", "6302"],
+  tea: ["tea", "chai", "0902"],
+  coffee: ["coffee", "0901"],
+  honey: ["honey", "0409"],
+  carpet: ["carpet", "carpets", "rug", "rugs", "5701", "5702", "5703"],
+  carpets: ["carpets", "carpet", "rug", "rugs", "5701", "5702", "5703"],
+  dal: ["dal", "pulses", "lentils", "leguminous", "0713"],
+  pulses: ["pulses", "dal", "lentils", "leguminous", "0713"],
+  steel: ["steel", "iron", "stainless", "72", "73"],
+  onion: ["onion", "onions", "shallots", "0703"],
+  garlic: ["garlic", "0703"],
+  tile: ["tile", "tiles", "ceramic", "6907"],
+  tiles: ["tiles", "tile", "ceramic", "6907"]
+};
+
+let hsCatalogPromise = null;
+
+async function loadHsCatalog(env, requestUrl) {
+  if (!hsCatalogPromise) {
+    hsCatalogPromise = (async () => {
+      try {
+        const origin = new URL(requestUrl).origin;
+        const shards = await Promise.all(
+          Array.from({ length: 10 }, (_, i) =>
+            env.ASSETS.fetch(new Request(`${origin}/data/hs-${i}.json`)).then((r) => (r.ok ? r.json() : []))
+          )
+        );
+        const items = shards.flat();
+        const descMap = new Map();
+        for (const it of items) {
+          if (it?.c && it?.d) descMap.set(String(it.c), String(it.d));
+        }
+        return { items, descMap };
+      } catch {
+        return { items: [], descMap: new Map() };
+      }
+    })();
+  }
+  return hsCatalogPromise;
+}
+
+function normalizeQueryTokens(rawQ, dropStopwords = false) {
+  const tokens = cleanText(rawQ, 80)
+    .toLowerCase()
+    .split(/[\s,+/&]+/)
+    .map((t) => t.trim())
+    .filter((t) => t.length >= 2 || /^\d+$/.test(t));
+  const filtered = dropStopwords ? tokens.filter((t) => !STOPWORDS.has(t)) : tokens;
+  return (filtered.length ? filtered : tokens).slice(0, 4);
+}
+
+function expandSearchVariants(rawQ) {
+  const tokens = normalizeQueryTokens(rawQ, true);
+  const variants = new Set();
+  for (const t of tokens) {
+    variants.add(t);
+    if (t.length > 4 && t.endsWith("ies")) variants.add(t.slice(0, -3) + "y");
+    else if (t.length > 4 && t.endsWith("es")) variants.add(t.slice(0, -2));
+    else if (t.length > 3 && t.endsWith("s")) variants.add(t.slice(0, -1));
+    const syns = KEYWORD_SYNONYMS[t];
+    if (syns) {
+      for (const s of syns) {
+        if (!/^\d{2,4}$/.test(s)) variants.add(s);
+      }
+    }
+  }
+  return [...variants].slice(0, 8);
+}
+
+function resolveMatchingHs4(rawQ, hsItems) {
+  const tokens = normalizeQueryTokens(rawQ, true);
+  if (!tokens.length || !hsItems.length) return [];
+
+  const exactNumCodes = [];
+  for (const t of tokens) {
+    if (/^\d{4,6}$/.test(t)) exactNumCodes.push(t.slice(0, 4));
+  }
+  if (exactNumCodes.length) return [...new Set(exactNumCodes)].slice(0, 12);
+
+  const scored = [];
+  const fullPhrase = rawQ.trim().toLowerCase();
+
+  for (const item of hsItems) {
+    const code = String(item.c || "");
+    const desc = String(item.d || "").toLowerCase();
+    let totalScore = 0;
+    let matchedTokens = 0;
+
+    for (const tok of tokens) {
+      const candidates = [tok, ...(KEYWORD_SYNONYMS[tok] || [])];
+      let tokScore = 0;
+      for (const cand of candidates) {
+        if (/^\d{2,4}$/.test(cand)) {
+          if (code === cand || code.startsWith(cand)) {
+            tokScore = Math.max(tokScore, cand === tok ? 300 : 180);
+          }
+          continue;
+        }
+        const isPrimary = cand === tok;
+        const wordRe = new RegExp(`\\b${cand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
+        if (desc.startsWith(cand)) {
+          tokScore = Math.max(tokScore, isPrimary ? 240 : 130);
+        } else if (wordRe.test(desc)) {
+          tokScore = Math.max(tokScore, isPrimary ? 180 : 100);
+        } else if (desc.includes(cand)) {
+          tokScore = Math.max(tokScore, isPrimary ? 90 : 50);
+        }
+      }
+      if (tokScore > 0) {
+        matchedTokens += 1;
+        totalScore += tokScore;
+      }
+    }
+
+    if (matchedTokens > 0) {
+      if (desc.includes(fullPhrase)) totalScore += 120;
+      // Prefer matches covering all meaningful query words cleanly
+      totalScore += matchedTokens === tokens.length ? 300 : matchedTokens * 50;
+      scored.push({ code, score: totalScore });
+    }
+  }
+
+  scored.sort((a, b) => b.score - a.score || a.code.localeCompare(b.code));
+  return scored.slice(0, 14).map((x) => x.code);
+}
+
 /**
  * Split multi-word queries into bounded AND clauses across searchable columns.
  */
@@ -192,6 +363,25 @@ function appendWordSearch(q, columns, clauses, params) {
   }
 }
 
+/**
+ * Expanded OR search across domain synonyms & meaningful non-stopword tokens.
+ */
+function appendExpandedOrSearch(q, columns, clauses, params) {
+  const variants = expandSearchVariants(q);
+  if (!variants.length) return false;
+  const sub = [];
+  for (const v of variants) {
+    const like = `%${v}%`;
+    for (const col of columns) {
+      sub.push(`${col} LIKE ?`);
+      params.push(like);
+    }
+  }
+  if (!sub.length) return false;
+  clauses.push(`(${sub.join(" OR ")})`);
+  return true;
+}
+
 async function handleSourcing(url, request, env, ctx) {
   if (!env.DB) return jsonResponse({ error: "Directory database unavailable." }, 503, 0);
 
@@ -208,33 +398,78 @@ async function handleSourcing(url, request, env, ctx) {
   const cached = await cache.match(cacheKey);
   if (cached) return cached;
 
-  const clauses = [];
-  const params = [];
-
-  if (q) {
-    appendWordSearch(q, ["product", "district", "state", "sector", "category"], clauses, params);
-  }
+  const cols = ["product", "district", "state", "sector", "category"];
+  const baseFilters = [];
+  const baseFilterParams = [];
   if (state && state.toLowerCase() !== "all") {
-    clauses.push("state = ?");
-    params.push(state);
+    baseFilters.push("state = ?");
+    baseFilterParams.push(state);
   }
   if (sector && sector.toLowerCase() !== "all") {
-    clauses.push("sector = ?");
-    params.push(sector);
+    baseFilters.push("sector = ?");
+    baseFilterParams.push(sector);
   }
 
-  const whereSql = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
+  const runSourcingQuery = async (clauses, params, orderPrefix = "") => {
+    const whereSql = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
+    const orderSql = `${orderPrefix}state ASC, district ASC, product ASC`;
+    return env.DB.batch([
+      env.DB.prepare(`SELECT COUNT(*) AS total FROM odop_products ${whereSql}`).bind(...params),
+      env.DB.prepare(
+        `SELECT id, state, district, product, category, sector, port FROM odop_products ${whereSql} ORDER BY ${orderSql} LIMIT ? OFFSET ?`
+      ).bind(...params, PAGE_SIZE, offset)
+    ]);
+  };
 
-  const [countRes, itemsRes, statesRes, sectorsRes] = await env.DB.batch([
-    env.DB.prepare(`SELECT COUNT(*) AS total FROM odop_products ${whereSql}`).bind(...params),
-    env.DB.prepare(
-      `SELECT id, state, district, product, category, sector, port FROM odop_products ${whereSql} ORDER BY state ASC, district ASC, product ASC LIMIT ? OFFSET ?`
-    ).bind(...params, PAGE_SIZE, offset),
+  let clauses = [];
+  let params = [];
+  const primaryTok = normalizeQueryTokens(q, true)[0] || q.toLowerCase();
+  const variants = q ? expandSearchVariants(q) : [];
+  const hasSynonymExpansion = variants.length > 1;
+
+  if (q) {
+    appendWordSearch(q, cols, clauses, params);
+  }
+  clauses.push(...baseFilters);
+  params.push(...baseFilterParams);
+
+  let [countRes, itemsRes] = await runSourcingQuery(clauses, params);
+  let total = Number(countRes.results?.[0]?.total || 0);
+  let relaxedMatch = false;
+  let matchedNote = "";
+
+  // Expand to synonyms/related terms when exact word-AND finds 0 OR when query is a broad single keyword with rich synonyms
+  const singleToken = normalizeQueryTokens(q, false).length === 1;
+  if (q && ((total === 0) || (singleToken && hasSynonymExpansion))) {
+    const expClauses = [...baseFilters];
+    const expParams = [...baseFilterParams];
+    if (appendExpandedOrSearch(q, cols, expClauses, expParams)) {
+      const orderPrefix = primaryTok ? `CASE WHEN LOWER(product || ' ' || district || ' ' || state) LIKE ? THEN 0 ELSE 1 END, ` : "";
+      const expWhere = expClauses.length ? `WHERE ${expClauses.join(" AND ")}` : "";
+      const orderArgs = primaryTok ? [`%${primaryTok}%`] : [];
+      const [expCnt, expItems] = await env.DB.batch([
+        env.DB.prepare(`SELECT COUNT(*) AS total FROM odop_products ${expWhere}`).bind(...expParams),
+        env.DB.prepare(
+          `SELECT id, state, district, product, category, sector, port FROM odop_products ${expWhere} ORDER BY ${orderPrefix}state ASC, district ASC, product ASC LIMIT ? OFFSET ?`
+        ).bind(...expParams, ...orderArgs, PAGE_SIZE, offset)
+      ]);
+      const expTotal = Number(expCnt.results?.[0]?.total || 0);
+      if (expTotal > total) {
+        total = expTotal;
+        itemsRes = expItems;
+        if (total > 0 && countRes.results?.[0]?.total === 0) {
+          relaxedMatch = true;
+          matchedNote = `Expanded search to related hubs matching "${variants.slice(0, 4).join(", ")}"`;
+        }
+      }
+    }
+  }
+
+  const [statesRes, sectorsRes] = await env.DB.batch([
     env.DB.prepare("SELECT DISTINCT state FROM odop_products WHERE state != '' ORDER BY state ASC"),
     env.DB.prepare("SELECT DISTINCT sector FROM odop_products WHERE sector != '' ORDER BY sector ASC")
   ]);
 
-  const total = Number(countRes.results?.[0]?.total || 0);
   const items = itemsRes.results || [];
 
   // Attach verified supplier counts per returned district so exporters see where contacts are available
@@ -264,6 +499,8 @@ async function handleSourcing(url, request, env, ctx) {
     page,
     pageSize: PAGE_SIZE,
     pages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
+    relaxedMatch,
+    matchedNote,
     items: enrichedItems,
     states: (statesRes.results || []).map((r) => r.state),
     sectors: (sectorsRes.results || []).map((r) => r.sector),
@@ -401,17 +638,148 @@ async function handleBusinesses(url, request, env, ctx) {
 
   if (!env.DB) return jsonResponse({ error: "Directory database unavailable." }, 503, 0);
 
-  if (scope === "foreign") {
-    const clauses = [];
-    const params = [];
+function buildForeignQueryParts(q, hs, matchedHs4) {
+  const clauses = [];
+  const params = [];
 
-    if (hs.length >= 4) {
-      clauses.push("hs4 = ?");
-      params.push(hs.slice(0, 4));
+  if (hs.length >= 4) {
+    clauses.push("hs4 = ?");
+    params.push(hs.slice(0, 4));
+  } else if (hs.length === 2) {
+    clauses.push("hs4 LIKE ?");
+    params.push(`${hs}%`);
+  }
+
+  const primaryTok = normalizeQueryTokens(q, true)[0] || cleanText(q, 40).toLowerCase();
+  if (q) {
+    const textClauses = [];
+    const textParams = [];
+    appendWordSearch(q, ["company", "city", "region", "hs4", "hs6", "origin"], textClauses, textParams);
+    const textGroup = `(${textClauses.join(" AND ")})`;
+
+    if (matchedHs4.length) {
+      const hsPh = matchedHs4.map(() => "?").join(",");
+      // Include domain synonym name matches too (e.g. "DAIRY" when searching "milk")
+      const variants = expandSearchVariants(q).filter((v) => v !== primaryTok);
+      const synClause = variants.length
+        ? ` OR ${variants.map(() => "company LIKE ?").join(" OR ")}`
+        : "";
+      clauses.push(`(${textGroup} OR hs4 IN (${hsPh})${synClause})`);
+      params.push(...textParams, ...matchedHs4, ...variants.map((v) => `%${v}%`));
+    } else {
+      clauses.push(...textClauses);
+      params.push(...textParams);
     }
-    if (q) {
-      appendWordSearch(q, ["company", "city", "region", "hs4", "hs6", "origin"], clauses, params);
+  }
+
+  return { clauses, params, primaryTok };
+}
+
+async function handleSuggest(url, request, env, ctx) {
+  if (!env.DB) return jsonResponse({ error: "Directory database unavailable." }, 503, 0);
+
+  const q = cleanText(url.searchParams.get("q"), 80);
+  if (q.length < 2) {
+    return jsonResponse({ q, resolvedHs4: [], hubs: { total: 0, items: [] }, suppliers: { total: 0, items: [] }, importers: { total: 0, items: [] } }, 200, 60);
+  }
+
+  const cache = caches.default;
+  const cacheKey = new Request(new URL(`/api/suggest?q=${encodeURIComponent(q.toLowerCase())}`, request.url).toString());
+  const cached = await cache.match(cacheKey);
+  if (cached) return cached;
+
+  const catalog = await loadHsCatalog(env, request.url);
+  const matchedHs4 = resolveMatchingHs4(q, catalog.items).slice(0, 12);
+  const primaryTok = normalizeQueryTokens(q, true)[0] || q.toLowerCase();
+  const variants = expandSearchVariants(q);
+
+  // Build ODOP & Supplier queries (use expanded OR if rich domain keyword, else word-AND with fallback)
+  const buildTextClause = (cols) => {
+    const c = [];
+    const p = [];
+    if (variants.length > 1 && normalizeQueryTokens(q, false).length === 1) {
+      appendExpandedOrSearch(q, cols, c, p);
+    } else {
+      appendWordSearch(q, cols, c, p);
     }
+    return { where: c.length ? `WHERE ${c.join(" AND ")}` : "", params: p };
+  };
+
+  const odopQ = buildTextClause(["product", "district", "state", "sector"]);
+  const suppQ = buildTextClause(["company", "seller", "product", "district", "state"]);
+  const fParts = buildForeignQueryParts(q, "", matchedHs4);
+  const fWhere = fParts.clauses.length ? `WHERE ${fParts.clauses.join(" AND ")}` : "";
+
+  const [
+    hubCountRes, hubItemsRes,
+    suppCountRes, suppItemsRes,
+    impCountRes, impItemsRes
+  ] = await env.DB.batch([
+    env.DB.prepare(`SELECT COUNT(*) AS total FROM odop_products ${odopQ.where}`).bind(...odopQ.params),
+    env.DB.prepare(
+      `SELECT state, district, product, sector FROM odop_products ${odopQ.where} ORDER BY CASE WHEN LOWER(product) LIKE ? THEN 0 ELSE 1 END, state ASC, district ASC LIMIT 4`
+    ).bind(...odopQ.params, `%${primaryTok}%`),
+    env.DB.prepare(`SELECT COUNT(*) AS total FROM indian_suppliers ${suppQ.where}`).bind(...suppQ.params),
+    env.DB.prepare(
+      `SELECT company, product, state, district, contact FROM indian_suppliers ${suppQ.where} ORDER BY CASE WHEN LOWER(product || ' ' || company) LIKE ? THEN 0 ELSE 1 END, state ASC, company ASC LIMIT 4`
+    ).bind(...suppQ.params, `%${primaryTok}%`),
+    env.DB.prepare(`SELECT COUNT(*) AS total FROM foreign_importers ${fWhere}`).bind(...fParts.params),
+    env.DB.prepare(
+      `SELECT hs4, hs6, company, city, region, origin FROM foreign_importers ${fWhere} ORDER BY CASE WHEN LOWER(company) LIKE ? THEN 0 ELSE 1 END, CASE WHEN origin LIKE '%India%' THEN 0 ELSE 1 END, company ASC LIMIT 5`
+    ).bind(...fParts.params, `%${primaryTok}%`)
+  ]);
+
+  let hubTotal = Number(hubCountRes.results?.[0]?.total || 0);
+  let hubItems = hubItemsRes.results || [];
+  let suppTotal = Number(suppCountRes.results?.[0]?.total || 0);
+  let suppItems = suppItemsRes.results || [];
+
+  // Fallback relaxed OR for multi-word specific searches like "milk powder" or "fresh milk"
+  if ((hubTotal === 0 || suppTotal === 0) && variants.length) {
+    const fallbackTasks = [];
+    if (hubTotal === 0) {
+      const c = []; const p = [];
+      appendExpandedOrSearch(q, ["product", "district", "state", "sector"], c, p);
+      const w = `WHERE ${c.join(" AND ")}`;
+      fallbackTasks.push(
+        env.DB.prepare(`SELECT COUNT(*) AS total FROM odop_products ${w}`).bind(...p).then((r) => { hubTotal = Number(r.results?.[0]?.total || 0); }),
+        env.DB.prepare(`SELECT state, district, product, sector FROM odop_products ${w} ORDER BY CASE WHEN LOWER(product) LIKE ? THEN 0 ELSE 1 END LIMIT 4`).bind(...p, `%${primaryTok}%`).then((r) => { hubItems = r.results || []; })
+      );
+    }
+    if (suppTotal === 0) {
+      const c = []; const p = [];
+      appendExpandedOrSearch(q, ["company", "seller", "product", "district", "state"], c, p);
+      const w = `WHERE ${c.join(" AND ")}`;
+      fallbackTasks.push(
+        env.DB.prepare(`SELECT COUNT(*) AS total FROM indian_suppliers ${w}`).bind(...p).then((r) => { suppTotal = Number(r.results?.[0]?.total || 0); }),
+        env.DB.prepare(`SELECT company, product, state, district, contact FROM indian_suppliers ${w} ORDER BY CASE WHEN LOWER(product || ' ' || company) LIKE ? THEN 0 ELSE 1 END LIMIT 4`).bind(...p, `%${primaryTok}%`).then((r) => { suppItems = r.results || []; })
+      );
+    }
+    if (fallbackTasks.length) await Promise.all(fallbackTasks);
+  }
+
+  const importers = (impItemsRes.results || []).map((row) => ({
+    ...row,
+    hsDesc: catalog.descMap.get(String(row.hs4)) || ""
+  }));
+
+  const body = {
+    q,
+    resolvedHs4: matchedHs4.map((c) => ({ code: c, desc: catalog.descMap.get(c) || "" })).filter((x) => x.desc),
+    hubs: { total: hubTotal, items: hubItems },
+    suppliers: { total: suppTotal, items: suppItems },
+    importers: { total: Number(impCountRes.results?.[0]?.total || 0), items: importers }
+  };
+
+  const response = jsonResponse(body, 200, DIRECTORY_CACHE_SECONDS);
+  ctx.waitUntil(cache.put(cacheKey, response.clone()));
+  return response;
+}
+
+  if (scope === "foreign") {
+    const catalog = await loadHsCatalog(env, request.url);
+    const matchedHs4 = q ? resolveMatchingHs4(q, catalog.items).slice(0, 12) : [];
+    const { clauses, params, primaryTok } = buildForeignQueryParts(q, hs, matchedHs4);
 
     const baseWhere = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
     const filteredClauses = [...clauses];
@@ -420,30 +788,55 @@ async function handleBusinesses(url, request, env, ctx) {
       filteredClauses.push("origin LIKE '%India%'");
     }
     const whereSql = filteredClauses.length ? `WHERE ${filteredClauses.join(" AND ")}` : "";
+    const orderSql = primaryTok
+      ? `CASE WHEN LOWER(company) LIKE ? THEN 0 ELSE 1 END, CASE WHEN origin LIKE '%India%' THEN 0 ELSE 1 END, company ASC`
+      : `CASE WHEN origin LIKE '%India%' THEN 0 ELSE 1 END, company ASC`;
+    const orderArgs = primaryTok ? [`%${primaryTok}%`] : [];
 
-    const [totalRes, indiaCountRes, itemsRes] = await env.DB.batch([
+    const batchQueries = [
       env.DB.prepare(`SELECT COUNT(*) AS total FROM foreign_importers ${whereSql}`).bind(...filteredParams),
+      env.DB.prepare(`SELECT COUNT(*) AS total FROM foreign_importers ${baseWhere}`).bind(...params),
       env.DB.prepare(
         `SELECT COUNT(*) AS cnt FROM foreign_importers ${baseWhere ? baseWhere + " AND " : "WHERE "}origin LIKE '%India%'`
       ).bind(...params),
       env.DB.prepare(
-        `SELECT id, hs4, hs6, company, city, region, postal, origin FROM foreign_importers ${whereSql} ORDER BY CASE WHEN origin LIKE '%India%' THEN 0 ELSE 1 END, company ASC LIMIT ? OFFSET ?`
-      ).bind(...filteredParams, PAGE_SIZE, offset)
-    ]);
+        `SELECT id, hs4, hs6, company, city, region, postal, origin FROM foreign_importers ${whereSql} ORDER BY ${orderSql} LIMIT ? OFFSET ?`
+      ).bind(...filteredParams, ...orderArgs, PAGE_SIZE, offset)
+    ];
+
+    if (hs.length >= 4) {
+      batchQueries.push(
+        env.DB.prepare("SELECT COUNT(*) AS cnt FROM foreign_importers WHERE hs4 LIKE ?").bind(`${hs.slice(0, 2)}%`)
+      );
+    }
+
+    const batchRes = await env.DB.batch(batchQueries);
+    const [totalRes, globalTotalRes, indiaCountRes, itemsRes, peerRes] = batchRes;
 
     const total = Number(totalRes.results?.[0]?.total || 0);
+    const globalTotal = Number(globalTotalRes.results?.[0]?.total || 0);
     const indiaOriginCount = Number(indiaCountRes.results?.[0]?.cnt || 0);
+    const chapterPeerTotal = peerRes ? Number(peerRes.results?.[0]?.cnt || 0) : 0;
+
+    const enrichedItems = (itemsRes.results || []).map((row) => ({
+      ...row,
+      hsDesc: catalog.descMap.get(String(row.hs4)) || ""
+    }));
+
     const response = jsonResponse(
       {
         scope: "foreign",
-        hs: hs.slice(0, 4),
+        hs: hs.length >= 4 ? hs.slice(0, 4) : hs,
         origin: origin === "india" ? "india" : "all",
         total,
+        globalTotal,
         indiaOriginCount,
+        chapterPeerTotal,
+        matchedHs4,
         page,
         pageSize: PAGE_SIZE,
         pages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
-        items: itemsRes.results || [],
+        items: enrichedItems,
         source: "Govt of Canada / ISED Importers Database (2024 · 20,409 Records)"
       },
       200,
@@ -454,22 +847,30 @@ async function handleBusinesses(url, request, env, ctx) {
   }
 
   // scope === "india"
+  const indiaCols = ["company", "seller", "product", "district", "state"];
+  const baseFilters = [];
+  const baseFilterParams = [];
+  if (state && state.toLowerCase() !== "all") {
+    baseFilters.push("state = ?");
+    baseFilterParams.push(state);
+  }
+  if (district && district.toLowerCase() !== "all") {
+    baseFilters.push("district LIKE ?");
+    baseFilterParams.push(`%${district}%`);
+  }
+
   const clauses = [];
   const params = [];
   if (q) {
-    appendWordSearch(q, ["company", "seller", "product", "district", "state"], clauses, params);
+    appendWordSearch(q, indiaCols, clauses, params);
   }
-  if (state && state.toLowerCase() !== "all") {
-    clauses.push("state = ?");
-    params.push(state);
-  }
-  if (district && district.toLowerCase() !== "all") {
-    clauses.push("district LIKE ?");
-    params.push(`%${district}%`);
-  }
+  clauses.push(...baseFilters);
+  params.push(...baseFilterParams);
 
+  const primaryTok = normalizeQueryTokens(q, true)[0] || q.toLowerCase();
+  const variants = q ? expandSearchVariants(q) : [];
   const whereSql = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
-  const [countRes, itemsRes, statesRes] = await env.DB.batch([
+  let [countRes, itemsRes, statesRes] = await env.DB.batch([
     env.DB.prepare(`SELECT COUNT(*) AS total FROM indian_suppliers ${whereSql}`).bind(...params),
     env.DB.prepare(
       `SELECT id, company, seller, contact, product, state, district, source FROM indian_suppliers ${whereSql} ORDER BY state ASC, district ASC, company ASC LIMIT ? OFFSET ?`
@@ -477,7 +878,36 @@ async function handleBusinesses(url, request, env, ctx) {
     env.DB.prepare("SELECT DISTINCT state FROM indian_suppliers WHERE state != '' ORDER BY state ASC")
   ]);
 
-  const total = Number(countRes.results?.[0]?.total || 0);
+  let total = Number(countRes.results?.[0]?.total || 0);
+  let relaxedMatch = false;
+  let matchedNote = "";
+
+  const singleToken = normalizeQueryTokens(q, false).length === 1;
+  if (q && ((total === 0) || (singleToken && variants.length > 1))) {
+    const expClauses = [...baseFilters];
+    const expParams = [...baseFilterParams];
+    if (appendExpandedOrSearch(q, indiaCols, expClauses, expParams)) {
+      const expWhere = expClauses.length ? `WHERE ${expClauses.join(" AND ")}` : "";
+      const orderPrefix = primaryTok ? "CASE WHEN LOWER(product || ' ' || company) LIKE ? THEN 0 ELSE 1 END, " : "";
+      const orderArgs = primaryTok ? [`%${primaryTok}%`] : [];
+      const [expCnt, expItems] = await env.DB.batch([
+        env.DB.prepare(`SELECT COUNT(*) AS total FROM indian_suppliers ${expWhere}`).bind(...expParams),
+        env.DB.prepare(
+          `SELECT id, company, seller, contact, product, state, district, source FROM indian_suppliers ${expWhere} ORDER BY ${orderPrefix}state ASC, district ASC, company ASC LIMIT ? OFFSET ?`
+        ).bind(...expParams, ...orderArgs, PAGE_SIZE, offset)
+      ]);
+      const expTotal = Number(expCnt.results?.[0]?.total || 0);
+      if (expTotal > total) {
+        total = expTotal;
+        itemsRes = expItems;
+        if (countRes.results?.[0]?.total === 0 && total > 0) {
+          relaxedMatch = true;
+          matchedNote = `Expanded search to related Indian suppliers matching "${variants.slice(0, 4).join(", ")}"`;
+        }
+      }
+    }
+  }
+
   const response = jsonResponse(
     {
       scope: "india",
@@ -485,6 +915,8 @@ async function handleBusinesses(url, request, env, ctx) {
       page,
       pageSize: PAGE_SIZE,
       pages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
+      relaxedMatch,
+      matchedNote,
       items: itemsRes.results || [],
       states: (statesRes.results || []).map((r) => r.state),
       source: "Invest India Official ODOP Vendor Directory (6,909 Suppliers)"
@@ -524,6 +956,18 @@ export default {
       } catch (err) {
         return jsonResponse(
           { error: err?.message || "Product sourcing directory temporarily unavailable." },
+          502,
+          0
+        );
+      }
+    }
+
+    if (url.pathname === "/api/suggest") {
+      try {
+        return await handleSuggest(url, request, env, ctx);
+      } catch (err) {
+        return jsonResponse(
+          { error: err?.message || "Unified database suggestion failed." },
           502,
           0
         );

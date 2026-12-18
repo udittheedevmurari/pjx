@@ -254,6 +254,17 @@ html[data-theme="dark"] .dir-btn {
   color: var(--p-text-muted);
 }
 
+.dir-info-banner {
+  margin-bottom: 0.85rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: 7px;
+  border: 1px solid var(--p-accent);
+  background-color: var(--p-accent-tint);
+  color: var(--p-accent-text);
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
 .dir-meta-row {
   display: flex;
   flex-wrap: wrap;

@@ -101,10 +101,17 @@
       }
 
       const total = Number(data.total || 0);
-      summary.textContent = `${total.toLocaleString("en-IN")} district sourcing hubs found (Invest India ODOP 2026)`;
+      const notePrefix = data.matchedNote ? `${data.matchedNote} · ` : "";
+      summary.textContent = `${notePrefix}${total.toLocaleString("en-IN")} district sourcing hubs found (Invest India ODOP 2026)`;
 
       if (!data.items || !data.items.length) {
-        grid.innerHTML = `<div class="dir-empty">No district product hubs matched your filter. Try clearing the search box or choosing another state.</div>`;
+        const qBtn = atlasState.prod.q
+          ? `<div style="margin-top:0.65rem;"><button type="button" class="dir-btn" id="atlas-prod-try-buyers">Search Foreign Importers for "${esc(atlasState.prod.q)}" →</button></div>`
+          : "";
+        grid.innerHTML = `<div class="dir-empty">No district product hubs matched your filter. Try clearing the search box or choosing another state.${qBtn}</div>`;
+        document.getElementById("atlas-prod-try-buyers")?.addEventListener("click", () => {
+          window.PrajnXDir?.openDirectory?.("buyers", atlasState.prod.q);
+        });
         return;
       }
 
@@ -217,10 +224,17 @@
 
       const total = Number(data.total || 0);
       const distNote = atlasState.supp.district ? ` in ${atlasState.supp.district}` : "";
-      summary.textContent = `${total.toLocaleString("en-IN")} verified Indian suppliers${distNote} (Invest India ODOP Vendor Directory)`;
+      const notePrefix = data.matchedNote ? `${data.matchedNote} · ` : "";
+      summary.textContent = `${notePrefix}${total.toLocaleString("en-IN")} verified Indian suppliers${distNote} (Invest India ODOP Vendor Directory)`;
 
       if (!data.items || !data.items.length) {
-        grid.innerHTML = `<div class="dir-empty">No registered ODOP suppliers matched "${esc(atlasState.supp.q || atlasState.supp.district || "your filter")}". Clear filters to browse all 6,909 Indian suppliers.</div>`;
+        const qBtn = atlasState.supp.q
+          ? `<div style="margin-top:0.65rem;"><button type="button" class="dir-btn" id="atlas-supp-try-buyers">Search Foreign Importers for "${esc(atlasState.supp.q)}" →</button></div>`
+          : "";
+        grid.innerHTML = `<div class="dir-empty">No registered ODOP suppliers matched "${esc(atlasState.supp.q || atlasState.supp.district || "your filter")}". Clear filters to browse all 6,909 Indian suppliers.${qBtn}</div>`;
+        document.getElementById("atlas-supp-try-buyers")?.addEventListener("click", () => {
+          window.PrajnXDir?.openDirectory?.("buyers", atlasState.supp.q);
+        });
         return;
       }
 

@@ -179,11 +179,30 @@
     portSelect.value = state.portCode;
   }
 
-  // Plain-English Aliases for Everyday Exporters
+  // Plain-English Aliases & Filler Terms for Everyday Exporters
   const SEARCH_ALIASES = {
+    milk: ["milk", "0401", "0402", "0403", "0404", "0405", "0406", "dairy", "8434"],
+    "milk powder": ["0402", "milk", "concentrated"],
+    "skim milk": ["0402", "milk"],
+    "condensed milk": ["0402", "milk"],
+    "buffalo milk": ["0401", "0402", "milk"],
+    "cow milk": ["0401", "0402", "milk"],
+    dairy: ["milk", "dairy", "cheese", "butter", "whey", "0401", "0402", "0403", "0404", "0405", "0406", "8434"],
+    ghee: ["butter", "milk", "0405"],
+    "desi ghee": ["butter", "milk", "0405"],
+    paneer: ["cheese", "curd", "0406"],
+    cheese: ["cheese", "curd", "0406"],
+    curd: ["curd", "buttermilk", "yogurt", "cheese", "0403", "0406"],
+    yogurt: ["yogurt", "buttermilk", "0403"],
+    butter: ["butter", "milk", "0405", "1804"],
+    cream: ["cream", "milk", "ice cream", "0401", "0402", "2105"],
+    whey: ["whey", "3502", "0404"],
+    "ice cream": ["ice cream", "2105"],
     turmeric: ["turmeric", "tumeric", "0910"],
+    haldi: ["turmeric", "0910"],
     chilli: ["capsicum", "0904"],
     chili: ["capsicum", "0904"],
+    mirch: ["capsicum", "0904"],
     basmati: ["rice", "1006"],
     rice: ["rice", "1006"],
     pharma: ["medicaments", "30"],
@@ -204,6 +223,8 @@
     garments: ["apparel", "garments", "61", "62"],
     apparel: ["apparel", "garments", "61", "62"],
     mango: ["mangoes", "0804"],
+    cashew: ["cashew", "0801"],
+    cashews: ["cashew", "0801"],
     tile: ["ceramic", "6907"],
     tiles: ["ceramic", "6907"],
     "car parts": ["8708", "motor vehicles"],
@@ -227,15 +248,30 @@
     carpets: ["carpets", "57"],
     saree: ["woven", "silk", "cotton", "50", "52", "54"],
     textile: ["cotton", "fabrics", "52", "63"],
+    cotton: ["cotton", "52"],
+    silk: ["silk", "50"],
     pulses: ["leguminous", "0713"],
     dal: ["leguminous", "0713"],
     millet: ["cereals", "1008"],
     millets: ["cereals", "1008"],
-    steel: ["iron", "steel", "72", "73"]
+    steel: ["iron", "steel", "72", "73"],
+    plastic: ["plastics", "39"],
+    plastics: ["plastics", "39"],
+    granite: ["granite", "2516", "6802"],
+    marble: ["marble", "2515", "6802"]
   };
+
+  const SEARCH_FILLER_WORDS = new Set([
+    "product", "products", "item", "items", "goods", "fresh", "pure",
+    "natural", "organic", "raw", "india", "indian", "export", "import", "powder"
+  ]);
 
   let currentMatches = [];
   let activeSuggestionIdx = -1;
+  let dbSuggestTimer = null;
+  let dbSuggestReqId = 0;
+  let lastDbSuggestData = null;
+  const dbSuggestCache = new Map();
 
   function syncClearButton() {
     if (searchClearBtn && searchInput) {
@@ -243,17 +279,7 @@
     }
   }
 
-  function findHsMatches(rawQuery) {
-    let q = rawQuery.trim().toLowerCase();
-    if (!q || !state.hsItems.length) return [];
-    const selectedLabel = `${state.selected.c} — ${state.selected.d}`.toLowerCase();
-    if (q === selectedLabel) q = state.selected.c;
-
-    // Check full-phrase alias first, then tokenize
-    const expandedQuery = SEARCH_ALIASES[q] ? SEARCH_ALIASES[q][0] : q;
-    const rawTokens = expandedQuery.split(/[\s,+/]+/).filter(Boolean);
-    if (!rawTokens.length) return [];
-
+  function scoreHsItems(tokens, requireAll = true) {
     const scored = [];
     for (const item of state.hsItems) {
       const code = item.c;
@@ -261,47 +287,77 @@
       const chLower = (state.chapters[item.ch] || "").toLowerCase();
       const hay = `${code} ${descLower} ${chLower}`;
 
-      let allMatch = true;
+      let matchedCount = 0;
       let score = 0;
 
-      for (const tok of rawTokens) {
+      for (const tok of tokens) {
         const candidates = [tok, ...(SEARCH_ALIASES[tok] || [])];
         let bestTokScore = 0;
         for (const cand of candidates) {
+          const boost = cand === tok ? 1 : 0.72;
           if (code === cand) {
-            bestTokScore = Math.max(bestTokScore, 1000);
+            bestTokScore = Math.max(bestTokScore, 1000 * boost);
           } else if (code.startsWith(cand)) {
-            bestTokScore = Math.max(bestTokScore, 500);
+            bestTokScore = Math.max(bestTokScore, 500 * boost);
           } else if (descLower.startsWith(cand)) {
-            bestTokScore = Math.max(bestTokScore, 260);
+            bestTokScore = Math.max(bestTokScore, 260 * boost);
           } else {
             const wordBoundary = new RegExp(`\\b${cand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`);
             if (wordBoundary.test(descLower)) {
-              bestTokScore = Math.max(bestTokScore, 200);
+              bestTokScore = Math.max(bestTokScore, 200 * boost);
             } else if (descLower.includes(cand)) {
-              bestTokScore = Math.max(bestTokScore, 110);
+              bestTokScore = Math.max(bestTokScore, 110 * boost);
             } else if (chLower.includes(cand)) {
-              bestTokScore = Math.max(bestTokScore, 40);
+              bestTokScore = Math.max(bestTokScore, 40 * boost);
             } else if (hay.includes(cand)) {
-              bestTokScore = Math.max(bestTokScore, 20);
+              bestTokScore = Math.max(bestTokScore, 20 * boost);
             }
           }
         }
-        if (bestTokScore === 0) {
-          allMatch = false;
+        if (bestTokScore > 0) {
+          matchedCount += 1;
+          score += bestTokScore;
+        } else if (requireAll) {
+          matchedCount = -1;
           break;
         }
-        score += bestTokScore;
       }
 
-      if (allMatch) {
-        // Slight boost to shorter/cleaner product names for tie-breaks
-        scored.push({ item, score: score - Math.min(20, descLower.length * 0.05) });
+      if ((requireAll && matchedCount === tokens.length) || (!requireAll && matchedCount > 0)) {
+        const coverageBonus = matchedCount * 150;
+        scored.push({ item, score: score + coverageBonus - Math.min(20, descLower.length * 0.05) });
       }
     }
 
     scored.sort((a, b) => b.score - a.score);
-    return scored.slice(0, 14).map((s) => s.item);
+    return scored.slice(0, 12).map((s) => s.item);
+  }
+
+  function findHsMatches(rawQuery) {
+    let q = rawQuery.trim().toLowerCase();
+    if (!q || !state.hsItems.length) return [];
+    const selectedLabel = state.selected ? `${state.selected.c} — ${state.selected.d}`.toLowerCase() : "";
+    if (selectedLabel && q === selectedLabel) q = state.selected.c;
+
+    // 1. Exact full-phrase alias (e.g. "milk powder", "desi ghee", "auto parts")
+    if (SEARCH_ALIASES[q]) {
+      const phraseHits = scoreHsItems([q], true);
+      if (phraseHits.length) return phraseHits;
+    }
+
+    // 2. Strict tokenized match across all user tokens
+    const rawTokens = q.split(/[\s,+/]+/).filter(Boolean);
+    if (!rawTokens.length) return [];
+    let hits = scoreHsItems(rawTokens, true);
+    if (hits.length) return hits;
+
+    // 3. Strip filler words ("milk products", "fresh cow milk") & fall back to OR-coverage scoring
+    const coreTokens = rawTokens.filter((t) => !SEARCH_FILLER_WORDS.has(t));
+    const effective = coreTokens.length ? coreTokens : rawTokens;
+    hits = scoreHsItems(effective, true);
+    if (hits.length) return hits;
+
+    return scoreHsItems(effective, false);
   }
 
   function updateHighlight() {
@@ -314,28 +370,110 @@
     });
   }
 
+  function formatDbGroupHtml(title, target, q, total, chipsHtml) {
+    return `
+      <div class="suggestion-db-group">
+        <div class="suggestion-db-head">
+          <span class="suggestion-db-title">${title} <span class="suggestion-db-count">${total.toLocaleString("en-IN")} in DB</span></span>
+          <button type="button" class="suggestion-fallback-btn" data-dir-jump="${target}" data-dir-q="${escapeHtml(q)}">
+            View all ${total > 0 ? total.toLocaleString("en-IN") : ""} →
+          </button>
+        </div>
+        ${chipsHtml ? `<div class="suggestion-db-items">${chipsHtml}</div>` : ""}
+      </div>`;
+  }
+
+  function renderDbSuggestBody(slotEl, data, q) {
+    if (!slotEl || !data) return;
+    const impTotal = Number(data.importers?.total || 0);
+    const suppTotal = Number(data.suppliers?.total || 0);
+    const hubTotal = Number(data.hubs?.total || 0);
+
+    const impChips = (data.importers?.items || [])
+      .map(
+        (r) => `<button type="button" class="suggestion-db-chip" data-dir-jump="buyers" data-dir-q="${escapeHtml(q)}" title="${escapeHtml(r.hsDesc || "")}">${escapeHtml(r.company)} · HS ${escapeHtml(r.hs4)} (${escapeHtml(r.region || r.city || "Global")})</button>`
+      )
+      .join("");
+
+    const suppChips = (data.suppliers?.items || [])
+      .map(
+        (r) => `<button type="button" class="suggestion-db-chip" data-dir-jump="suppliers" data-dir-q="${escapeHtml(q)}">${escapeHtml(r.company)} · ${escapeHtml(r.district)}, ${escapeHtml(r.state)}</button>`
+      )
+      .join("");
+
+    const hubChips = (data.hubs?.items || [])
+      .map(
+        (r) => `<button type="button" class="suggestion-db-chip" data-dir-jump="products" data-dir-q="${escapeHtml(q)}">${escapeHtml(r.product)} · ${escapeHtml(r.district)}, ${escapeHtml(r.state)}</button>`
+      )
+      .join("");
+
+    if (impTotal + suppTotal + hubTotal === 0) {
+      slotEl.innerHTML = buildDirectoryFallbackHtml(q);
+      return;
+    }
+
+    slotEl.innerHTML =
+      `<div class="suggestion-section-head"><span>All Matching Records Across PrajnXport Databases</span><span>Click any group to open</span></div>` +
+      (impTotal > 0 ? formatDbGroupHtml("Foreign Importers", "buyers", q, impTotal, impChips) : "") +
+      (suppTotal > 0 ? formatDbGroupHtml("Indian Suppliers", "suppliers", q, suppTotal, suppChips) : "") +
+      (hubTotal > 0 ? formatDbGroupHtml("India Sourcing Hubs (ODOP)", "products", q, hubTotal, hubChips) : "");
+  }
+
   function buildDirectoryFallbackHtml(rawQuery) {
     const cleanQ = rawQuery.trim();
     if (cleanQ.length < 2) return "";
     return `
-      <li role="presentation" class="suggestion-empty-box">
-        <span class="suggestion-tax" style="font-family:var(--font-sans);font-size:0.8rem;">Also search "${escapeHtml(cleanQ)}" directly in business directories:</span>
+      <div class="suggestion-empty-box">
+        <span class="suggestion-tax" style="font-family:var(--font-sans);font-size:0.8rem;">Search "${escapeHtml(cleanQ)}" directly inside business directories:</span>
         <div class="suggestion-fallback-actions">
-          <button type="button" class="suggestion-fallback-btn" data-dir-jump="products" data-dir-q="${escapeHtml(cleanQ)}">India Sourcing Hubs (1,243) →</button>
-          <button type="button" class="suggestion-fallback-btn" data-dir-jump="suppliers" data-dir-q="${escapeHtml(cleanQ)}">Indian Suppliers (6,909) →</button>
           <button type="button" class="suggestion-fallback-btn" data-dir-jump="buyers" data-dir-q="${escapeHtml(cleanQ)}">Foreign Importers (20,409) →</button>
+          <button type="button" class="suggestion-fallback-btn" data-dir-jump="suppliers" data-dir-q="${escapeHtml(cleanQ)}">Indian Suppliers (6,909) →</button>
+          <button type="button" class="suggestion-fallback-btn" data-dir-jump="products" data-dir-q="${escapeHtml(cleanQ)}">India Sourcing Hubs (1,243) →</button>
         </div>
-      </li>`;
+      </div>`;
   }
 
-  // 2. Instant HS Autocomplete Search
-  function renderSuggestions(query, forceOpen = false) {
+  async function triggerDbSuggestions(rawQuery) {
+    const cleanQ = rawQuery.trim();
+    const norm = cleanQ.toLowerCase();
+    const slotEl = document.getElementById("hs-db-suggest-slot");
+    if (!slotEl || cleanQ.length < 2 || norm.includes(" — ")) return;
+    if (state.selected && norm === state.selected.c.toLowerCase()) return;
+
+    if (dbSuggestCache.has(norm)) {
+      const cached = dbSuggestCache.get(norm);
+      lastDbSuggestData = cached;
+      renderDbSuggestBody(slotEl, cached, cleanQ);
+      return;
+    }
+
+    const reqId = ++dbSuggestReqId;
+    try {
+      const res = await fetch(`/api/suggest?q=${encodeURIComponent(cleanQ)}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      dbSuggestCache.set(norm, data);
+      if (reqId !== dbSuggestReqId) return;
+      const currentSlot = document.getElementById("hs-db-suggest-slot");
+      if (currentSlot && searchInput?.value.trim().toLowerCase() === norm) {
+        lastDbSuggestData = data;
+        renderDbSuggestBody(currentSlot, data, cleanQ);
+      }
+    } catch {
+      // Silent network fail keeps local HS suggestions responsive
+    }
+  }
+
+  // 2. Instant HS Autocomplete + Unified Database Search
+  function renderSuggestions(query) {
     if (!suggestionsEl) return;
     const q = query.trim();
     syncClearButton();
+    clearTimeout(dbSuggestTimer);
     if (!q || !state.hsItems.length) {
       currentMatches = [];
       activeSuggestionIdx = -1;
+      lastDbSuggestData = null;
       suggestionsEl.hidden = true;
       searchInput?.setAttribute("aria-expanded", "false");
       return;
@@ -345,25 +483,14 @@
     currentMatches = matches;
     activeSuggestionIdx = matches.length ? 0 : -1;
 
-    if (!matches.length) {
-      suggestionsEl.innerHTML = `
-        <li role="presentation" class="suggestion-empty-box">
-          <span class="suggestion-desc" style="white-space:normal;">No exact HS product matched "${escapeHtml(q)}". Try a word like <strong>rice, spices, shoes, medicine</strong> — or jump straight to directories:</span>
-          <div class="suggestion-fallback-actions">
-            <button type="button" class="suggestion-fallback-btn" data-dir-jump="products" data-dir-q="${escapeHtml(q)}">Search India Product Hubs →</button>
-            <button type="button" class="suggestion-fallback-btn" data-dir-jump="suppliers" data-dir-q="${escapeHtml(q)}">Search Indian Suppliers →</button>
-            <button type="button" class="suggestion-fallback-btn" data-dir-jump="buyers" data-dir-q="${escapeHtml(q)}">Search Foreign Importers →</button>
-          </div>
-        </li>`;
-      suggestionsEl.hidden = false;
-      searchInput?.setAttribute("aria-expanded", "true");
-      return;
-    }
+    const hsHeaderHtml = matches.length
+      ? `<li role="presentation" class="suggestion-section-head"><span>Export Product Categories (HS Codes)</span><span>${matches.length} matched</span></li>`
+      : "";
 
-    suggestionsEl.innerHTML =
-      matches
-        .map(
-          (m, idx) => `
+    const hsRowsHtml = matches.length
+      ? matches
+          .map(
+            (m, idx) => `
           <li role="presentation">
             <button type="button" class="suggestion-item${idx === 0 ? " is-highlighted" : ""}" role="option" data-code="${escapeHtml(m.c)}">
               <span class="suggestion-main">
@@ -373,11 +500,28 @@
               <span class="suggestion-tax">${escapeHtml(m.b ?? "—")}% Duty · ${escapeHtml(m.g ?? "—")}% GST</span>
             </button>
           </li>`
-        )
-        .join("") + buildDirectoryFallbackHtml(q);
+          )
+          .join("")
+      : `<li role="presentation" class="suggestion-empty-box"><span class="suggestion-desc" style="white-space:normal;">No exact HS tariff line matched "${escapeHtml(q)}" — checking all Importers, Suppliers &amp; Hubs below…</span></li>`;
 
+    const cachedDb = dbSuggestCache.get(q.toLowerCase());
+    const dbSlotHtml = q.length >= 2 && !q.includes(" — ")
+      ? `<li role="presentation" id="hs-db-suggest-slot" class="suggestion-db-slot"><div class="suggestion-db-loading">Searching 20,409 Importers, 6,909 Indian Suppliers &amp; 1,243 Sourcing Hubs for "${escapeHtml(q)}"…</div></li>`
+      : "";
+
+    suggestionsEl.innerHTML = hsHeaderHtml + hsRowsHtml + dbSlotHtml;
     suggestionsEl.hidden = false;
     searchInput?.setAttribute("aria-expanded", "true");
+
+    const slotEl = document.getElementById("hs-db-suggest-slot");
+    if (slotEl) {
+      if (cachedDb) {
+        lastDbSuggestData = cachedDb;
+        renderDbSuggestBody(slotEl, cachedDb, q);
+      } else {
+        dbSuggestTimer = setTimeout(() => triggerDbSuggestions(q), 160);
+      }
+    }
   }
 
   function submitSearchSelection() {
@@ -387,8 +531,8 @@
       searchInput.focus();
       return;
     }
-    if (!currentMatches.length || suggestionsEl?.hidden) {
-      renderSuggestions(raw, true);
+    if (suggestionsEl?.hidden) {
+      renderSuggestions(raw);
     }
     const chosen =
       (activeSuggestionIdx >= 0 && currentMatches[activeSuggestionIdx]) ||
@@ -397,6 +541,19 @@
       selectHsItem(chosen);
       if (suggestionsEl) suggestionsEl.hidden = true;
       searchInput.setAttribute("aria-expanded", "false");
+      return;
+    }
+    // If no HS code matched (e.g. a city/company like Moradabad), jump directly to best matching directory
+    if (lastDbSuggestData && window.PrajnXDir?.openDirectory) {
+      const target =
+        (lastDbSuggestData.suppliers?.total || 0) > 0
+          ? "suppliers"
+          : (lastDbSuggestData.hubs?.total || 0) > 0
+            ? "products"
+            : "buyers";
+      if (suggestionsEl) suggestionsEl.hidden = true;
+      searchInput.setAttribute("aria-expanded", "false");
+      window.PrajnXDir.openDirectory(target, raw);
     }
   }
 

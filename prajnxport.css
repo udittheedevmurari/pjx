@@ -443,7 +443,7 @@ html[data-theme="dark"] .currency-btn.is-active {
   background-color: var(--p-surface);
   border: 1.5px solid var(--p-border-strong);
   border-radius: 8px;
-  max-height: 320px;
+  max-height: 460px;
   overflow-y: auto;
   box-shadow: var(--p-shadow-dropdown);
 }
@@ -502,6 +502,94 @@ html[data-theme="dark"] .currency-btn.is-active {
 .suggestion-fallback-btn:hover {
   border-color: var(--p-accent);
   background-color: var(--p-accent-tint);
+}
+
+.suggestion-section-head {
+  padding: 0.45rem 1rem 0.3rem;
+  background-color: var(--p-surface-subtle);
+  border-bottom: 1px solid var(--p-border);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--p-text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.suggestion-db-slot {
+  border-top: 1px solid var(--p-border-strong);
+  background-color: var(--p-surface-subtle);
+}
+
+.suggestion-db-group {
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid var(--p-border);
+}
+
+.suggestion-db-group:last-child {
+  border-bottom: none;
+}
+
+.suggestion-db-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.suggestion-db-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--p-text);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.suggestion-db-count {
+  padding: 0.08rem 0.42rem;
+  border-radius: 999px;
+  background-color: var(--p-pill-bg);
+  color: var(--p-pill-text);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.suggestion-db-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.suggestion-db-chip {
+  max-width: 100%;
+  padding: 0.28rem 0.6rem;
+  border: 1px solid var(--p-border-strong);
+  border-radius: 5px;
+  background-color: var(--p-surface);
+  color: var(--p-text);
+  font-size: 0.78rem;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.suggestion-db-chip:hover {
+  border-color: var(--p-accent);
+  color: var(--p-accent-text);
+}
+
+.suggestion-db-loading {
+  padding: 0.6rem 1rem;
+  font-size: 0.8rem;
+  color: var(--p-text-muted);
 }
 
 .suggestion-main {

@@ -118,12 +118,13 @@
         buyersState.q = presetQuery;
         buyersState.hs = "";
         buyersState.origin = "all";
+        buyersState.autoNotice = "";
         const fOrigin = document.getElementById("dir-foreign-origin");
         if (fOrigin) fOrigin.value = "all";
         if (clearBtn) clearBtn.textContent = "Lock to HS " + getActiveHs();
       }
       buyersState.page = 1;
-      fetchForeignBuyers();
+      fetchForeignBuyers(true);
     }
   }
 
@@ -209,12 +210,16 @@
     origin: "india",
     q: "",
     country: "ALL",
-    page: 1
+    page: 1,
+    autoNotice: ""
   };
 
   function updateBuyerHeader() {
     const lbl = document.getElementById("dir-buyer-hs-label");
-    if (lbl) lbl.textContent = buyersState.hs ? `HS ${buyersState.hs}` : "All 1,126 HS Categories";
+    if (!lbl) return;
+    if (!buyersState.hs) lbl.textContent = "All 1,126 HS Categories";
+    else if (buyersState.hs.length === 2) lbl.textContent = `Chapter ${buyersState.hs} Categories`;
+    else lbl.textContent = `HS ${buyersState.hs}`;
   }
 
   function renderBuyersShell(mount) {
@@ -237,8 +242,8 @@
 
         <div id="dir-foreign-controls" class="dir-controls dir-controls-3">
           <div class="dir-field">
-            <label for="dir-foreign-q">Search buyer name, city, or 4/6-digit HS code</label>
-            <input id="dir-foreign-q" class="dir-input" type="search" placeholder="e.g. Toronto, Montreal, or leave blank for all buyers…" />
+            <label for="dir-foreign-q">Search product, buyer name, city, or HS code</label>
+            <input id="dir-foreign-q" class="dir-input" type="search" placeholder="e.g. milk, spices, Toronto, or 0401 (blank = all)…" />
           </div>
           <div class="dir-field">
             <label for="dir-foreign-origin">Supply Origin Filter</label>
@@ -283,6 +288,7 @@
             <button type="button" class="dir-btn-ghost" id="dir-clear-hs-btn">Search All HS Codes</button>
           </div>
         </div>
+        <div class="dir-info-banner" id="dir-buyer-notice" hidden></div>
 
         <div class="dir-grid" id="dir-buyers-results"></div>
 
@@ -315,13 +321,14 @@
       buyersState.q = fInput.value.trim();
       buyersState.origin = fOrigin.value;
       buyersState.page = 1;
-      fetchForeignBuyers();
+      buyersState.autoNotice = "";
+      fetchForeignBuyers(true);
     };
 
     fBtn.addEventListener("click", triggerForeignSearch);
     fInput.addEventListener("input", () => {
       clearTimeout(foreignTimer);
-      foreignTimer = setTimeout(triggerForeignSearch, 350);
+      foreignTimer = setTimeout(triggerForeignSearch, 320);
     });
     fInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
@@ -332,7 +339,8 @@
     fOrigin.addEventListener("change", () => {
       buyersState.origin = fOrigin.value;
       buyersState.page = 1;
-      fetchForeignBuyers();
+      buyersState.autoNotice = "";
+      fetchForeignBuyers(false);
     });
     clearHsBtn.addEventListener("click", () => {
       if (buyersState.hs) {
@@ -343,8 +351,9 @@
         clearHsBtn.textContent = "Search All HS Codes";
       }
       buyersState.page = 1;
+      buyersState.autoNotice = "";
       updateBuyerHeader();
-      fetchForeignBuyers();
+      fetchForeignBuyers(false);
     });
 
     document.getElementById("dir-live-search-btn").addEventListener("click", fetchLiveRegistries);
@@ -368,13 +377,18 @@
     });
   }
 
-  async function fetchForeignBuyers() {
+  async function fetchForeignBuyers(allowAutoExpand = true) {
     const grid = document.getElementById("dir-buyers-results");
     const summary = document.getElementById("dir-buyer-summary");
+    const noticeEl = document.getElementById("dir-buyer-notice");
     const pager = document.getElementById("dir-buyers-pager");
     if (!grid || !summary) return;
 
     updateBuyerHeader();
+    if (noticeEl) {
+      noticeEl.hidden = !buyersState.autoNotice;
+      noticeEl.textContent = buyersState.autoNotice || "";
+    }
     grid.innerHTML = `<div class="dir-empty">Searching verified 2024 importers…</div>`;
     pager.hidden = true;
 
@@ -391,7 +405,41 @@
       if (!res.ok) throw new Error(data.error || "Failed to load importers");
 
       const total = Number(data.total || 0);
+      const globalTotal = Number(data.globalTotal || 0);
+      const chapterPeerTotal = Number(data.chapterPeerTotal || 0);
       const indiaCnt = Number(data.indiaOriginCount || 0);
+
+      // Auto-expand empty results so exporters never hit silent dead ends for products like Milk (0401)
+      if (allowAutoExpand && total === 0) {
+        const fOrigin = document.getElementById("dir-foreign-origin");
+        const clearBtn = document.getElementById("dir-clear-hs-btn");
+        if (buyersState.origin === "india" && globalTotal > 0) {
+          buyersState.origin = "all";
+          if (fOrigin) fOrigin.value = "all";
+          buyersState.autoNotice = `0 India-tagged records for this filter yet — showing all ${globalTotal.toLocaleString("en-IN")} global importers.`;
+          return fetchForeignBuyers(false);
+        }
+        if (buyersState.hs && buyersState.q) {
+          const prevHs = buyersState.hs;
+          buyersState.hs = "";
+          buyersState.origin = "all";
+          if (fOrigin) fOrigin.value = "all";
+          if (clearBtn) clearBtn.textContent = "Lock to HS " + getActiveHs();
+          buyersState.autoNotice = `0 matches inside HS ${prevHs} for "${buyersState.q}" — automatically showing matches across all 1,126 HS categories.`;
+          return fetchForeignBuyers(false);
+        }
+        if (buyersState.hs.length === 4 && !buyersState.q && chapterPeerTotal > 0) {
+          const prevHs = buyersState.hs;
+          const chPrefix = prevHs.slice(0, 2);
+          buyersState.hs = chPrefix;
+          buyersState.origin = "all";
+          if (fOrigin) fOrigin.value = "all";
+          if (clearBtn) clearBtn.textContent = "Lock to HS " + getActiveHs();
+          buyersState.autoNotice = `0 exact HS ${prevHs} importers in Canada ISED 2024 — showing all ${chapterPeerTotal.toLocaleString("en-IN")} Chapter ${chPrefix} importers instead.`;
+          return fetchForeignBuyers(false);
+        }
+      }
+
       summary.textContent = `${total.toLocaleString("en-IN")} importers shown · ${indiaCnt.toLocaleString("en-IN")} already import from India (Source: Canada ISED 2024)`;
 
       if (!data.items || !data.items.length) {
@@ -402,12 +450,13 @@
         document.getElementById("dir-empty-unlock-hs")?.addEventListener("click", () => {
           buyersState.hs = "";
           buyersState.origin = "all";
+          buyersState.autoNotice = "";
           const origSel = document.getElementById("dir-foreign-origin");
           if (origSel) origSel.value = "all";
           const clrBtn = document.getElementById("dir-clear-hs-btn");
           if (clrBtn) clrBtn.textContent = "Lock to HS " + getActiveHs();
           buyersState.page = 1;
-          fetchForeignBuyers();
+          fetchForeignBuyers(false);
         });
         return;
       }
@@ -416,6 +465,7 @@
         .map((item) => {
           const fromIndia = String(item.origin || "").toLowerCase().includes("india");
           const loc = [item.city, item.region, item.postal].filter(Boolean).join(", ");
+          const hsLabel = item.hsDesc ? `${item.hs6 || item.hs4} · ${item.hsDesc}` : `${item.hs6 || item.hs4}`;
           const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(item.company + " " + (item.city || "") + " importer")}`;
           return `
             <div class="dir-card">
@@ -425,6 +475,7 @@
                   ${fromIndia ? '<span class="dir-badge dir-badge-india">Imports from India</span>' : '<span class="dir-badge">Global Buyer</span>'}
                 </div>
                 <h4 class="dir-card-title">${esc(item.company)}</h4>
+                ${item.hsDesc ? `<p class="dir-card-sub"><strong>Category:</strong> ${esc(hsLabel)}</p>` : ""}
                 <p class="dir-card-sub"><strong>Location:</strong> ${esc(loc || "Canada")}</p>
                 <p class="dir-card-sub"><strong>Origins:</strong> ${esc(item.origin || "Reported Importer")}</p>
               </div>
@@ -523,8 +574,12 @@
         const nextHs = getActiveHs();
         if (buyersState.hs !== "" && nextHs !== buyersState.hs) {
           buyersState.hs = nextHs;
+          buyersState.origin = "india";
+          buyersState.autoNotice = "";
+          const fOrigin = document.getElementById("dir-foreign-origin");
+          if (fOrigin) fOrigin.value = "india";
           buyersState.page = 1;
-          if (buyersState.mode === "foreign") fetchForeignBuyers();
+          if (buyersState.mode === "foreign") fetchForeignBuyers(true);
           else updateBuyerHeader();
         }
       });

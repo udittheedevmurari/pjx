@@ -23,6 +23,8 @@
 
   // DOM References
   const searchInput = document.getElementById("hs-search");
+  const searchClearBtn = document.getElementById("hs-search-clear");
+  const searchSubmitBtn = document.getElementById("hs-search-btn");
   const indexStatus = document.getElementById("hs-index-status");
   const suggestionsEl = document.getElementById("hs-suggestions");
   const portSelect = document.getElementById("origin-port");
@@ -179,85 +181,223 @@
 
   // Plain-English Aliases for Everyday Exporters
   const SEARCH_ALIASES = {
-    turmeric: "tumeric",
-    chilli: "capsicum",
-    chili: "capsicum",
-    basmati: "1006",
-    pharma: "medicaments",
-    medicine: "medicaments",
-    medicines: "medicaments",
-    tablet: "medicaments",
-    tablets: "medicaments",
-    jewelry: "jewellery",
-    shoes: "footwear",
-    tshirt: "t-shirts",
-    "t-shirt": "t-shirts",
-    clothes: "apparel",
-    garment: "apparel",
-    garments: "apparel",
-    mango: "mangoes",
-    tile: "ceramic",
-    tiles: "ceramic",
-    "car parts": "8708",
-    "auto parts": "8708",
-    brass: "copper",
-    bag: "trunks",
-    bags: "trunks",
-    masala: "0910",
-    spices: "0910",
-    onion: "onions",
-    steel: "iron or steel"
+    turmeric: ["turmeric", "tumeric", "0910"],
+    chilli: ["capsicum", "0904"],
+    chili: ["capsicum", "0904"],
+    basmati: ["rice", "1006"],
+    rice: ["rice", "1006"],
+    pharma: ["medicaments", "30"],
+    medicine: ["medicaments", "3004"],
+    medicines: ["medicaments", "3004"],
+    tablet: ["medicaments", "3004"],
+    tablets: ["medicaments", "3004"],
+    jewelry: ["jewellery", "7113"],
+    jewellery: ["jewellery", "7113"],
+    shoes: ["footwear", "64"],
+    footwear: ["footwear", "64"],
+    tshirt: ["t-shirts", "6109"],
+    "t-shirt": ["t-shirts", "6109"],
+    shirt: ["shirts", "6105", "6205"],
+    shirts: ["shirts", "6105", "6205"],
+    clothes: ["apparel", "garments", "61", "62"],
+    garment: ["apparel", "garments", "61", "62"],
+    garments: ["apparel", "garments", "61", "62"],
+    apparel: ["apparel", "garments", "61", "62"],
+    mango: ["mangoes", "0804"],
+    tile: ["ceramic", "6907"],
+    tiles: ["ceramic", "6907"],
+    "car parts": ["8708", "motor vehicles"],
+    "auto parts": ["8708", "motor vehicles"],
+    brass: ["copper", "7418", "74"],
+    copper: ["copper", "74"],
+    handicraft: ["articles", "wood", "copper", "96"],
+    handicrafts: ["articles", "wood", "copper", "96"],
+    bag: ["trunks", "handbags", "4202"],
+    bags: ["trunks", "handbags", "4202"],
+    leather: ["leather", "42", "41", "64"],
+    masala: ["spices", "0910"],
+    spices: ["spices", "0910", "09"],
+    spice: ["spices", "0910", "09"],
+    onion: ["onions", "0703"],
+    garlic: ["garlic", "0703"],
+    tea: ["tea", "0902"],
+    coffee: ["coffee", "0901"],
+    honey: ["honey", "0409"],
+    carpet: ["carpets", "57"],
+    carpets: ["carpets", "57"],
+    saree: ["woven", "silk", "cotton", "50", "52", "54"],
+    textile: ["cotton", "fabrics", "52", "63"],
+    pulses: ["leguminous", "0713"],
+    dal: ["leguminous", "0713"],
+    millet: ["cereals", "1008"],
+    millets: ["cereals", "1008"],
+    steel: ["iron", "steel", "72", "73"]
   };
 
-  // 2. Instant HS Autocomplete Search
-  function renderSuggestions(query) {
+  let currentMatches = [];
+  let activeSuggestionIdx = -1;
+
+  function syncClearButton() {
+    if (searchClearBtn && searchInput) {
+      searchClearBtn.hidden = !searchInput.value.trim();
+    }
+  }
+
+  function findHsMatches(rawQuery) {
+    let q = rawQuery.trim().toLowerCase();
+    if (!q || !state.hsItems.length) return [];
+    const selectedLabel = `${state.selected.c} — ${state.selected.d}`.toLowerCase();
+    if (q === selectedLabel) q = state.selected.c;
+
+    // Check full-phrase alias first, then tokenize
+    const expandedQuery = SEARCH_ALIASES[q] ? SEARCH_ALIASES[q][0] : q;
+    const rawTokens = expandedQuery.split(/[\s,+/]+/).filter(Boolean);
+    if (!rawTokens.length) return [];
+
+    const scored = [];
+    for (const item of state.hsItems) {
+      const code = item.c;
+      const descLower = item.d.toLowerCase();
+      const chLower = (state.chapters[item.ch] || "").toLowerCase();
+      const hay = `${code} ${descLower} ${chLower}`;
+
+      let allMatch = true;
+      let score = 0;
+
+      for (const tok of rawTokens) {
+        const candidates = [tok, ...(SEARCH_ALIASES[tok] || [])];
+        let bestTokScore = 0;
+        for (const cand of candidates) {
+          if (code === cand) {
+            bestTokScore = Math.max(bestTokScore, 1000);
+          } else if (code.startsWith(cand)) {
+            bestTokScore = Math.max(bestTokScore, 500);
+          } else if (descLower.startsWith(cand)) {
+            bestTokScore = Math.max(bestTokScore, 260);
+          } else {
+            const wordBoundary = new RegExp(`\\b${cand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`);
+            if (wordBoundary.test(descLower)) {
+              bestTokScore = Math.max(bestTokScore, 200);
+            } else if (descLower.includes(cand)) {
+              bestTokScore = Math.max(bestTokScore, 110);
+            } else if (chLower.includes(cand)) {
+              bestTokScore = Math.max(bestTokScore, 40);
+            } else if (hay.includes(cand)) {
+              bestTokScore = Math.max(bestTokScore, 20);
+            }
+          }
+        }
+        if (bestTokScore === 0) {
+          allMatch = false;
+          break;
+        }
+        score += bestTokScore;
+      }
+
+      if (allMatch) {
+        // Slight boost to shorter/cleaner product names for tie-breaks
+        scored.push({ item, score: score - Math.min(20, descLower.length * 0.05) });
+      }
+    }
+
+    scored.sort((a, b) => b.score - a.score);
+    return scored.slice(0, 14).map((s) => s.item);
+  }
+
+  function updateHighlight() {
     if (!suggestionsEl) return;
-    const q = query.trim().toLowerCase();
+    const btns = suggestionsEl.querySelectorAll(".suggestion-item[data-code]");
+    btns.forEach((btn, i) => {
+      const active = i === activeSuggestionIdx;
+      btn.classList.toggle("is-highlighted", active);
+      if (active) btn.scrollIntoView({ block: "nearest" });
+    });
+  }
+
+  function buildDirectoryFallbackHtml(rawQuery) {
+    const cleanQ = rawQuery.trim();
+    if (cleanQ.length < 2) return "";
+    return `
+      <li role="presentation" class="suggestion-empty-box">
+        <span class="suggestion-tax" style="font-family:var(--font-sans);font-size:0.8rem;">Also search "${escapeHtml(cleanQ)}" directly in business directories:</span>
+        <div class="suggestion-fallback-actions">
+          <button type="button" class="suggestion-fallback-btn" data-dir-jump="products" data-dir-q="${escapeHtml(cleanQ)}">India Sourcing Hubs (1,243) →</button>
+          <button type="button" class="suggestion-fallback-btn" data-dir-jump="suppliers" data-dir-q="${escapeHtml(cleanQ)}">Indian Suppliers (6,909) →</button>
+          <button type="button" class="suggestion-fallback-btn" data-dir-jump="buyers" data-dir-q="${escapeHtml(cleanQ)}">Foreign Importers (20,409) →</button>
+        </div>
+      </li>`;
+  }
+
+  // 2. Instant HS Autocomplete Search
+  function renderSuggestions(query, forceOpen = false) {
+    if (!suggestionsEl) return;
+    const q = query.trim();
+    syncClearButton();
     if (!q || !state.hsItems.length) {
+      currentMatches = [];
+      activeSuggestionIdx = -1;
       suggestionsEl.hidden = true;
       searchInput?.setAttribute("aria-expanded", "false");
       return;
     }
 
-    const terms = [q];
-    for (const [alias, canonical] of Object.entries(SEARCH_ALIASES)) {
-      if (q.includes(alias)) terms.push(q.replace(alias, canonical));
-    }
-
-    const matches = [];
-    for (const item of state.hsItems) {
-      const descLower = item.d.toLowerCase();
-      const chLower = (state.chapters[item.ch] || "").toLowerCase();
-      if (terms.some((t) => item.c.startsWith(t) || descLower.includes(t) || chLower.includes(t))) {
-        matches.push(item);
-        if (matches.length >= 14) break;
-      }
-    }
+    const matches = findHsMatches(q);
+    currentMatches = matches;
+    activeSuggestionIdx = matches.length ? 0 : -1;
 
     if (!matches.length) {
-      suggestionsEl.innerHTML = `<li role="presentation"><span class="suggestion-item"><span class="suggestion-desc">No matching product found. Try a simpler word like rice, spices, shoes, or a 4-digit HS code.</span></span></li>`;
+      suggestionsEl.innerHTML = `
+        <li role="presentation" class="suggestion-empty-box">
+          <span class="suggestion-desc" style="white-space:normal;">No exact HS product matched "${escapeHtml(q)}". Try a word like <strong>rice, spices, shoes, medicine</strong> — or jump straight to directories:</span>
+          <div class="suggestion-fallback-actions">
+            <button type="button" class="suggestion-fallback-btn" data-dir-jump="products" data-dir-q="${escapeHtml(q)}">Search India Product Hubs →</button>
+            <button type="button" class="suggestion-fallback-btn" data-dir-jump="suppliers" data-dir-q="${escapeHtml(q)}">Search Indian Suppliers →</button>
+            <button type="button" class="suggestion-fallback-btn" data-dir-jump="buyers" data-dir-q="${escapeHtml(q)}">Search Foreign Importers →</button>
+          </div>
+        </li>`;
       suggestionsEl.hidden = false;
       searchInput?.setAttribute("aria-expanded", "true");
       return;
     }
 
-    suggestionsEl.innerHTML = matches
-      .map(
-        (m) => `
-        <li role="presentation">
-          <button type="button" class="suggestion-item" role="option" data-code="${escapeHtml(m.c)}">
-            <span class="suggestion-main">
-              <span class="suggestion-code">HS ${escapeHtml(m.c)}</span>
-              <span class="suggestion-desc">${escapeHtml(m.d)}</span>
-            </span>
-            <span class="suggestion-tax">${escapeHtml(m.b ?? "—")}% Duty · ${escapeHtml(m.g ?? "—")}% GST</span>
-          </button>
-        </li>`
-      )
-      .join("");
+    suggestionsEl.innerHTML =
+      matches
+        .map(
+          (m, idx) => `
+          <li role="presentation">
+            <button type="button" class="suggestion-item${idx === 0 ? " is-highlighted" : ""}" role="option" data-code="${escapeHtml(m.c)}">
+              <span class="suggestion-main">
+                <span class="suggestion-code">HS ${escapeHtml(m.c)}</span>
+                <span class="suggestion-desc">${escapeHtml(m.d)}</span>
+              </span>
+              <span class="suggestion-tax">${escapeHtml(m.b ?? "—")}% Duty · ${escapeHtml(m.g ?? "—")}% GST</span>
+            </button>
+          </li>`
+        )
+        .join("") + buildDirectoryFallbackHtml(q);
 
     suggestionsEl.hidden = false;
     searchInput?.setAttribute("aria-expanded", "true");
+  }
+
+  function submitSearchSelection() {
+    if (!searchInput) return;
+    const raw = searchInput.value.trim();
+    if (!raw) {
+      searchInput.focus();
+      return;
+    }
+    if (!currentMatches.length || suggestionsEl?.hidden) {
+      renderSuggestions(raw, true);
+    }
+    const chosen =
+      (activeSuggestionIdx >= 0 && currentMatches[activeSuggestionIdx]) ||
+      currentMatches[0];
+    if (chosen) {
+      selectHsItem(chosen);
+      if (suggestionsEl) suggestionsEl.hidden = true;
+      searchInput.setAttribute("aria-expanded", "false");
+    }
   }
 
   searchInput?.addEventListener("input", (e) => {
@@ -266,6 +406,7 @@
 
   searchInput?.addEventListener("focus", (e) => {
     const val = e.target.value.trim();
+    syncClearButton();
     if (val.includes(" — ")) {
       e.target.select();
     } else if (val) {
@@ -274,13 +415,61 @@
   });
 
   searchInput?.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && suggestionsEl && !suggestionsEl.hidden) {
-      suggestionsEl.hidden = true;
-      searchInput.setAttribute("aria-expanded", "false");
+    if (e.key === "Escape") {
+      if (suggestionsEl && !suggestionsEl.hidden) {
+        suggestionsEl.hidden = true;
+        searchInput.setAttribute("aria-expanded", "false");
+      }
+      return;
+    }
+    if (e.key === "ArrowDown") {
+      if (suggestionsEl?.hidden) renderSuggestions(searchInput.value);
+      if (currentMatches.length) {
+        e.preventDefault();
+        activeSuggestionIdx = (activeSuggestionIdx + 1) % currentMatches.length;
+        updateHighlight();
+      }
+      return;
+    }
+    if (e.key === "ArrowUp") {
+      if (currentMatches.length) {
+        e.preventDefault();
+        activeSuggestionIdx = (activeSuggestionIdx - 1 + currentMatches.length) % currentMatches.length;
+        updateHighlight();
+      }
+      return;
+    }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      submitSearchSelection();
     }
   });
 
+  searchSubmitBtn?.addEventListener("click", submitSearchSelection);
+
+  searchClearBtn?.addEventListener("click", () => {
+    if (!searchInput) return;
+    searchInput.value = "";
+    currentMatches = [];
+    activeSuggestionIdx = -1;
+    syncClearButton();
+    if (suggestionsEl) suggestionsEl.hidden = true;
+    searchInput.setAttribute("aria-expanded", "false");
+    searchInput.focus();
+  });
+
   suggestionsEl?.addEventListener("click", (e) => {
+    const dirBtn = e.target.closest("[data-dir-jump]");
+    if (dirBtn) {
+      const target = dirBtn.getAttribute("data-dir-jump") || "products";
+      const q = dirBtn.getAttribute("data-dir-q") || "";
+      suggestionsEl.hidden = true;
+      searchInput?.setAttribute("aria-expanded", "false");
+      if (window.PrajnXDir?.openDirectory) {
+        window.PrajnXDir.openDirectory(target, q);
+      }
+      return;
+    }
     const btn = e.target.closest("[data-code]");
     if (!btn) return;
     const item = state.hsItems.find((x) => x.c === btn.dataset.code);
@@ -313,6 +502,7 @@
   async function selectHsItem(item, pushUrl = true) {
     state.selected = item;
     if (searchInput) searchInput.value = `${item.c} — ${item.d}`;
+    syncClearButton();
 
     chipBtns.forEach((b) =>
       b.classList.toggle("is-active", b.dataset.hs === item.c)

@@ -51,15 +51,20 @@
     return { emails: [...new Set(emails)], phones, raw: txt };
   }
 
-  function activatePortalTab(targetId) {
-    const tabBtn = document.querySelector(`.module-tab[data-tab="${targetId}"]`);
+  function syncQuickNavState(activeKey) {
+    document.querySelectorAll("[data-quick-nav]").forEach((pill) => {
+      pill.classList.toggle("is-active", pill.getAttribute("data-quick-nav") === activeKey);
+    });
+  }
+
+  function activatePortalTab(targetId, scrollElId = "portal-steps") {
     const targetPanel = document.getElementById(targetId);
     if (!targetPanel) return;
 
     document.querySelectorAll(".module-tab").forEach((btn) => {
       const active = btn.getAttribute("data-tab") === targetId;
       btn.classList.toggle("is-active", active);
-      btn.setAttribute("aria-selected", active ? "true" : "false");
+      btn.setAttribute("aria-selected", String(active));
     });
 
     document.querySelectorAll(".module-panel").forEach((panel) => {
@@ -68,15 +73,110 @@
       panel.hidden = !active;
     });
 
-    if (tabBtn) {
-      document.getElementById("portal-steps")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const scrollTarget = document.getElementById(scrollElId) || document.getElementById("portal-steps");
+    if (scrollTarget) {
+      scrollTarget.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }
 
-  window.PrajnXDir = { esc, getActiveHs, getActiveProductTitle, parseContact, activatePortalTab };
+  function switchBuyerMode(mode, presetQuery = "") {
+    buyersState.mode = mode === "live" ? "live" : "foreign";
+    const mount = document.getElementById("dir-buyers-mount");
+    if (mount) {
+      mount.querySelectorAll("[data-buyer-mode]").forEach((b) =>
+        b.classList.toggle("is-active", b.getAttribute("data-buyer-mode") === buyersState.mode)
+      );
+    }
+    const isLive = buyersState.mode === "live";
+    const foreignCtrl = document.getElementById("dir-foreign-controls");
+    const liveCtrl = document.getElementById("dir-live-controls");
+    const clearBtn = document.getElementById("dir-clear-hs-btn");
+    const noteEl = document.getElementById("dir-buyer-note");
+    if (foreignCtrl) foreignCtrl.hidden = isLive;
+    if (liveCtrl) liveCtrl.hidden = !isLive;
+    if (clearBtn) clearBtn.hidden = isLive;
+    if (noteEl) {
+      noteEl.textContent = isLive
+        ? "Real-time lookup against the Global Legal Entity Identifier (GLEIF) and France INSEE active company registers. Confirm legal standing before exporting."
+        : "Real companies recorded importing this HS category in 2024 (Govt of Canada ISED Importers Directory), with an instant filter for buyers who already source from India.";
+    }
+    if (isLive) {
+      const liveInput = document.getElementById("dir-live-q");
+      if (liveInput) {
+        if (presetQuery) {
+          liveInput.value = presetQuery;
+        } else if (!liveInput.value.trim()) {
+          const title = getActiveProductTitle().split(/[&,/(]/)[0].trim();
+          liveInput.value = title.length >= 3 ? title : "Foods";
+        }
+      }
+      fetchLiveRegistries();
+    } else {
+      const fInput = document.getElementById("dir-foreign-q");
+      if (presetQuery && fInput) {
+        fInput.value = presetQuery;
+        buyersState.q = presetQuery;
+        buyersState.hs = "";
+        buyersState.origin = "all";
+        const fOrigin = document.getElementById("dir-foreign-origin");
+        if (fOrigin) fOrigin.value = "all";
+        if (clearBtn) clearBtn.textContent = "Lock to HS " + getActiveHs();
+      }
+      buyersState.page = 1;
+      fetchForeignBuyers();
+    }
+  }
+
+  function openDirectory(target, presetQuery = "") {
+    syncQuickNavState(target);
+    if (target === "buyers") {
+      activatePortalTab("mod-buyers", "dir-buyers-mount");
+      switchBuyerMode("foreign", presetQuery);
+      return;
+    }
+    if (target === "live") {
+      activatePortalTab("mod-buyers", "dir-buyers-mount");
+      switchBuyerMode("live", presetQuery);
+      document.getElementById("dir-live-q")?.focus();
+      return;
+    }
+    if (target === "products" || target === "suppliers") {
+      activatePortalTab("mod-atlas", "portal-steps");
+      if (window.PrajnXDir._switchAtlasView) {
+        window.PrajnXDir._switchAtlasView(target, presetQuery);
+      }
+      return;
+    }
+    if (target === "pricing") {
+      activatePortalTab("mod-pricing", "portal-steps");
+      return;
+    }
+    if (target === "origin") {
+      activatePortalTab("mod-origin", "portal-steps");
+      return;
+    }
+    activatePortalTab("mod-market", "portal-steps");
+  }
+
+  window.PrajnXDir = {
+    esc,
+    getActiveHs,
+    getActiveProductTitle,
+    parseContact,
+    activatePortalTab,
+    openDirectory,
+    syncQuickNavState
+  };
 
   function wireTabSync() {
     document.addEventListener("click", (e) => {
+      const quickTrigger = e.target.closest("[data-quick-nav]");
+      if (quickTrigger) {
+        const key = quickTrigger.getAttribute("data-quick-nav");
+        if (key) openDirectory(key);
+        return;
+      }
+
       const trigger = e.target.closest("[data-tab], [data-goto]");
       if (!trigger) return;
       const targetId = trigger.getAttribute("data-tab") || trigger.getAttribute("data-goto");
@@ -85,11 +185,20 @@
       const atlasPanel = document.getElementById("mod-atlas");
       if (targetId === "mod-atlas") {
         activatePortalTab("mod-atlas");
-      } else if (atlasPanel && atlasTab) {
-        atlasPanel.classList.remove("is-active");
-        atlasPanel.hidden = true;
-        atlasTab.classList.remove("is-active");
-        atlasTab.setAttribute("aria-selected", "false");
+        syncQuickNavState("products");
+      } else {
+        if (atlasPanel && atlasTab) {
+          atlasPanel.classList.remove("is-active");
+          atlasPanel.hidden = true;
+          atlasTab.classList.remove("is-active");
+          atlasTab.setAttribute("aria-selected", "false");
+        }
+        const navMap = {
+          "mod-buyers": buyersState.mode === "live" ? "live" : "buyers",
+          "mod-pricing": "pricing",
+          "mod-origin": "origin"
+        };
+        syncQuickNavState(navMap[targetId] || "");
       }
     });
   }
@@ -189,27 +298,9 @@
 
     mount.querySelectorAll("[data-buyer-mode]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        buyersState.mode = btn.getAttribute("data-buyer-mode") || "foreign";
-        mount.querySelectorAll("[data-buyer-mode]").forEach((b) =>
-          b.classList.toggle("is-active", b === btn)
-        );
-        const isLive = buyersState.mode === "live";
-        document.getElementById("dir-foreign-controls").hidden = isLive;
-        document.getElementById("dir-live-controls").hidden = !isLive;
-        document.getElementById("dir-clear-hs-btn").hidden = isLive;
-        document.getElementById("dir-buyer-note").textContent = isLive
-          ? "Real-time lookup against the Global Legal Entity Identifier (GLEIF) and France INSEE active company registers. Confirm legal standing before exporting."
-          : "Real companies recorded importing this HS category in 2024 (Govt of Canada ISED Importers Directory), with an instant filter for buyers who already source from India.";
-        if (isLive) {
-          const liveInput = document.getElementById("dir-live-q");
-          if (!liveInput.value.trim()) {
-            const title = getActiveProductTitle().split(/[&,/(]/)[0].trim();
-            liveInput.value = title.length >= 3 ? title : "Foods";
-          }
-          fetchLiveRegistries();
-        } else {
-          fetchForeignBuyers();
-        }
+        const mode = btn.getAttribute("data-buyer-mode") || "foreign";
+        syncQuickNavState(mode === "live" ? "live" : "buyers");
+        switchBuyerMode(mode);
       });
     });
 
@@ -217,17 +308,25 @@
     const fInput = document.getElementById("dir-foreign-q");
     const fOrigin = document.getElementById("dir-foreign-origin");
     const clearHsBtn = document.getElementById("dir-clear-hs-btn");
+    let foreignTimer = null;
 
-    fBtn.addEventListener("click", () => {
+    const triggerForeignSearch = () => {
+      clearTimeout(foreignTimer);
       buyersState.q = fInput.value.trim();
       buyersState.origin = fOrigin.value;
       buyersState.page = 1;
       fetchForeignBuyers();
+    };
+
+    fBtn.addEventListener("click", triggerForeignSearch);
+    fInput.addEventListener("input", () => {
+      clearTimeout(foreignTimer);
+      foreignTimer = setTimeout(triggerForeignSearch, 350);
     });
     fInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
-        fBtn.click();
+        triggerForeignSearch();
       }
     });
     fOrigin.addEventListener("change", () => {
@@ -296,7 +395,20 @@
       summary.textContent = `${total.toLocaleString("en-IN")} importers shown · ${indiaCnt.toLocaleString("en-IN")} already import from India (Source: Canada ISED 2024)`;
 
       if (!data.items || !data.items.length) {
-        grid.innerHTML = `<div class="dir-empty">No Canada 2024 importers matched this filter. Try switching Origin Filter to <strong>All Global Importers</strong> or click <strong>Search All HS Codes</strong>.</div>`;
+        const unlockBtnHtml = buyersState.hs
+          ? `<div style="margin-top:0.75rem;"><button type="button" class="dir-btn" id="dir-empty-unlock-hs">Search All 20,409 Buyers Across All HS Codes →</button></div>`
+          : "";
+        grid.innerHTML = `<div class="dir-empty">No Canada 2024 importers matched this filter. Try switching Origin Filter to <strong>All Global Importers</strong> or click <strong>Search All HS Codes</strong>.${unlockBtnHtml}</div>`;
+        document.getElementById("dir-empty-unlock-hs")?.addEventListener("click", () => {
+          buyersState.hs = "";
+          buyersState.origin = "all";
+          const origSel = document.getElementById("dir-foreign-origin");
+          if (origSel) origSel.value = "all";
+          const clrBtn = document.getElementById("dir-clear-hs-btn");
+          if (clrBtn) clrBtn.textContent = "Lock to HS " + getActiveHs();
+          buyersState.page = 1;
+          fetchForeignBuyers();
+        });
         return;
       }
 
@@ -325,11 +437,13 @@
         .join("");
 
       const pages = Math.max(1, Number(data.pages || 1));
+      document.getElementById("dir-buyers-page-info").textContent = `Page ${data.page} of ${pages} (${total.toLocaleString("en-IN")} records)`;
       if (pages > 1) {
         pager.hidden = false;
-        document.getElementById("dir-buyers-page-info").textContent = `Page ${data.page} of ${pages} (${total.toLocaleString("en-IN")} records)`;
         document.getElementById("dir-buyers-prev").disabled = data.page <= 1;
         document.getElementById("dir-buyers-next").disabled = data.page >= pages;
+      } else {
+        pager.hidden = true;
       }
     } catch (err) {
       summary.textContent = "Unable to load buyer records right now.";

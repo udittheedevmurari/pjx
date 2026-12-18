@@ -23,7 +23,11 @@
     };
   }
 
-  function switchAtlasView(view) {
+  function switchAtlasView(view, presetQuery = "") {
+    if (view === "buyers" && window.PrajnXDir?.openDirectory) {
+      window.PrajnXDir.openDirectory("buyers", presetQuery);
+      return;
+    }
     atlasState.view = view;
     const panel = document.getElementById("mod-atlas");
     if (!panel) return;
@@ -33,9 +37,31 @@
     document.getElementById("atlas-view-products").hidden = view !== "products";
     document.getElementById("atlas-view-suppliers").hidden = view !== "suppliers";
     document.getElementById("atlas-view-buyers").hidden = view !== "buyers";
+    window.PrajnXDir?.syncQuickNavState?.(view === "suppliers" ? "suppliers" : "products");
 
-    if (view === "suppliers" && !atlasState.supp.statesLoaded) {
-      fetchIndianSuppliers();
+    if (view === "products" && presetQuery) {
+      const qEl = document.getElementById("atlas-prod-q");
+      if (qEl) qEl.value = presetQuery;
+      atlasState.prod.q = presetQuery;
+      atlasState.prod.state = "all";
+      atlasState.prod.sector = "all";
+      atlasState.prod.page = 1;
+      fetchSourcingHubs();
+      return;
+    }
+
+    if (view === "suppliers") {
+      if (presetQuery) {
+        const sqEl = document.getElementById("atlas-supp-q");
+        if (sqEl) sqEl.value = presetQuery;
+        atlasState.supp.q = presetQuery;
+        atlasState.supp.district = "";
+        atlasState.supp.state = "all";
+        atlasState.supp.page = 1;
+        fetchIndianSuppliers();
+      } else if (!atlasState.supp.statesLoaded) {
+        fetchIndianSuppliers();
+      }
     }
   }
 
@@ -399,15 +425,20 @@
       btn.addEventListener("click", () => switchAtlasView(btn.getAttribute("data-atlas-view")));
     });
 
+    let prodTimer = null;
     const prodSearch = () => {
+      clearTimeout(prodTimer);
       atlasState.prod.q = document.getElementById("atlas-prod-q").value.trim();
       atlasState.prod.state = document.getElementById("atlas-prod-state").value;
       atlasState.prod.sector = document.getElementById("atlas-prod-sector").value;
       atlasState.prod.page = 1;
-      switchAtlasView("products");
-    fetchSourcingHubs();
+      fetchSourcingHubs();
     };
     document.getElementById("atlas-prod-btn").addEventListener("click", prodSearch);
+    document.getElementById("atlas-prod-q").addEventListener("input", () => {
+      clearTimeout(prodTimer);
+      prodTimer = setTimeout(prodSearch, 350);
+    });
     document.getElementById("atlas-prod-q").addEventListener("keydown", (e) => {
       if (e.key === "Enter") { e.preventDefault(); prodSearch(); }
     });
@@ -428,7 +459,9 @@
       atlasState.prod.page += 1; fetchSourcingHubs();
     });
 
+    let suppTimer = null;
     const suppSearch = () => {
+      clearTimeout(suppTimer);
       atlasState.supp.q = document.getElementById("atlas-supp-q").value.trim();
       atlasState.supp.state = document.getElementById("atlas-supp-state").value;
       atlasState.supp.district = "";
@@ -437,6 +470,10 @@
       fetchIndianSuppliers();
     };
     document.getElementById("atlas-supp-btn").addEventListener("click", suppSearch);
+    document.getElementById("atlas-supp-q").addEventListener("input", () => {
+      clearTimeout(suppTimer);
+      suppTimer = setTimeout(suppSearch, 350);
+    });
     document.getElementById("atlas-supp-q").addEventListener("keydown", (e) => {
       if (e.key === "Enter") { e.preventDefault(); suppSearch(); }
     });
@@ -459,8 +496,12 @@
     });
 
     document.getElementById("atlas-jump-buyers").addEventListener("click", () => {
-      helpers().activatePortalTab("mod-buyers");
+      helpers().openDirectory?.("buyers") || helpers().activatePortalTab("mod-buyers");
     });
+
+    if (window.PrajnXDir) {
+      window.PrajnXDir._switchAtlasView = switchAtlasView;
+    }
 
     switchAtlasView("products");
     fetchSourcingHubs();

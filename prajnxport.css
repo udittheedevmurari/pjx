@@ -283,6 +283,14 @@ html[data-theme="dark"] {
   color: var(--p-text);
 }
 
+.label-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
 .label-hint {
   display: block;
   margin-top: 0.15rem;
@@ -293,6 +301,15 @@ html[data-theme="dark"] {
 
 .search-input-box {
   position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 0.45rem;
+}
+
+.search-field-shell {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   align-items: center;
 }
@@ -313,8 +330,56 @@ html[data-theme="dark"] {
 }
 
 .context-input {
-  padding-right: 9.75rem;
+  padding-right: 2.35rem;
   text-overflow: ellipsis;
+}
+
+.search-clear-btn {
+  position: absolute;
+  right: 0.45rem;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background-color: var(--p-border);
+  color: var(--p-text-secondary);
+  font-size: 1rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.search-clear-btn:hover {
+  background-color: var(--p-border-strong);
+  color: var(--p-text);
+}
+
+.search-clear-btn[hidden] {
+  display: none;
+}
+
+.search-submit-btn {
+  flex-shrink: 0;
+  min-height: 48px;
+  padding: 0 1.05rem;
+  border: 1px solid var(--p-accent);
+  border-radius: 6px;
+  background-color: var(--p-accent);
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.search-submit-btn:hover {
+  background-color: var(--p-accent-hover);
+}
+
+html[data-theme="dark"] .search-submit-btn {
+  color: #071321;
 }
 
 .context-input:focus,
@@ -326,16 +391,13 @@ html[data-theme="dark"] {
 }
 
 .search-count {
-  position: absolute;
-  right: 0.65rem;
-  padding: 0.2rem 0.55rem;
+  padding: 0.16rem 0.52rem;
   border-radius: 4px;
   background-color: var(--p-pill-bg);
   color: var(--p-pill-text);
   font-family: var(--font-mono);
   font-size: 0.72rem;
   font-weight: 500;
-  pointer-events: none;
 }
 
 .currency-pills {
@@ -406,9 +468,40 @@ html[data-theme="dark"] .currency-btn.is-active {
 }
 
 .suggestion-item:hover,
-.suggestion-item:focus-visible {
+.suggestion-item:focus-visible,
+.suggestion-item.is-highlighted {
   background-color: var(--p-accent-tint);
   outline: none;
+}
+
+.suggestion-empty-box {
+  padding: 0.85rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.suggestion-fallback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.suggestion-fallback-btn {
+  min-height: 34px;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--p-border-strong);
+  border-radius: 6px;
+  background-color: var(--p-surface-subtle);
+  color: var(--p-accent-text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.suggestion-fallback-btn:hover {
+  border-color: var(--p-accent);
+  background-color: var(--p-accent-tint);
 }
 
 .suggestion-main {
@@ -1260,17 +1353,16 @@ html[data-theme="dark"] .epc-box .btn-epc {
   }
 
   .context-input {
-    padding-right: 1rem;
+    padding-right: 2.2rem;
   }
 
-  .search-count {
-    position: static;
-    display: inline-block;
-    margin-top: 0.4rem;
+  .search-submit-btn {
+    padding: 0 0.8rem;
+    font-size: 0.84rem;
   }
 
   .search-input-box {
-    display: block;
+    display: flex;
   }
 
   .calc-grid,

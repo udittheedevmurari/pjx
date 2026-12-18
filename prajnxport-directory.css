@@ -6,6 +6,78 @@
   display: none !important;
 }
 
+/* Quick Access Directories Bar right below Hero */
+.quick-links-bar {
+  margin-top: 1.2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--p-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.quick-links-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--p-text-muted);
+  margin-right: 0.2rem;
+}
+
+.quick-link-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 36px;
+  padding: 0.36rem 0.78rem;
+  border-radius: 999px;
+  border: 1px solid var(--p-border-strong);
+  background-color: var(--p-surface);
+  color: var(--p-text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.quick-link-pill:hover {
+  border-color: var(--p-accent);
+  background-color: var(--p-surface-highlight);
+  color: var(--p-accent-text);
+}
+
+.quick-link-pill.is-active {
+  border-color: var(--p-accent);
+  background-color: var(--p-accent);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .quick-link-pill.is-active {
+  color: #071321;
+}
+
+.ql-count {
+  padding: 0.1rem 0.44rem;
+  border-radius: 999px;
+  background-color: var(--p-pill-bg);
+  color: var(--p-pill-text);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.quick-link-pill.is-active .ql-count {
+  background-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .quick-link-pill.is-active .ql-count {
+  background-color: rgba(7, 19, 33, 0.18);
+  color: #071321;
+}
+
 /* Upgrade 4-tab bar to clean 5-tab bar on desktop, 2-col on tablet/mobile */
 .module-tabs {
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -366,6 +438,19 @@ html[data-theme="dark"] .dir-toggle-btn.is-active {
 }
 
 @media (max-width: 680px) {
+  .quick-links-bar {
+    gap: 0.4rem;
+  }
+  .quick-links-label {
+    width: 100%;
+    margin-bottom: 0.1rem;
+  }
+  .quick-link-pill {
+    flex: 1 1 calc(50% - 0.4rem);
+    justify-content: space-between;
+    font-size: 0.78rem;
+    padding: 0.38rem 0.62rem;
+  }
   .module-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

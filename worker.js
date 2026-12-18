@@ -174,6 +174,24 @@ function cleanText(raw, maxLen = 80) {
   return String(raw || "").trim().slice(0, maxLen);
 }
 
+/**
+ * Split multi-word queries into bounded AND clauses across searchable columns.
+ */
+function appendWordSearch(q, columns, clauses, params) {
+  const tokens = cleanText(q, 80)
+    .split(/\s+/)
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .slice(0, 4);
+  for (const tok of tokens) {
+    const like = `%${tok}%`;
+    clauses.push(`(${columns.map((col) => `${col} LIKE ?`).join(" OR ")})`);
+    for (let i = 0; i < columns.length; i++) {
+      params.push(like);
+    }
+  }
+}
+
 async function handleSourcing(url, request, env, ctx) {
   if (!env.DB) return jsonResponse({ error: "Directory database unavailable." }, 503, 0);
 
@@ -194,9 +212,7 @@ async function handleSourcing(url, request, env, ctx) {
   const params = [];
 
   if (q) {
-    const like = `%${q}%`;
-    clauses.push("(product LIKE ? OR district LIKE ? OR state LIKE ? OR sector LIKE ?)");
-    params.push(like, like, like, like);
+    appendWordSearch(q, ["product", "district", "state", "sector", "category"], clauses, params);
   }
   if (state && state.toLowerCase() !== "all") {
     clauses.push("state = ?");
@@ -394,9 +410,7 @@ async function handleBusinesses(url, request, env, ctx) {
       params.push(hs.slice(0, 4));
     }
     if (q) {
-      const like = `%${q}%`;
-      clauses.push("(company LIKE ? OR city LIKE ? OR region LIKE ? OR hs4 LIKE ? OR hs6 LIKE ?)");
-      params.push(like, like, like, like, like);
+      appendWordSearch(q, ["company", "city", "region", "hs4", "hs6", "origin"], clauses, params);
     }
 
     const baseWhere = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
@@ -443,9 +457,7 @@ async function handleBusinesses(url, request, env, ctx) {
   const clauses = [];
   const params = [];
   if (q) {
-    const like = `%${q}%`;
-    clauses.push("(company LIKE ? OR seller LIKE ? OR product LIKE ? OR district LIKE ? OR state LIKE ?)");
-    params.push(like, like, like, like, like);
+    appendWordSearch(q, ["company", "seller", "product", "district", "state"], clauses, params);
   }
   if (state && state.toLowerCase() !== "all") {
     clauses.push("state = ?");

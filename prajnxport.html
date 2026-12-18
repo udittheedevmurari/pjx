@@ -76,6 +76,34 @@
             </button>
           </div>
         </div>
+
+        <nav class="quick-links-bar" aria-label="Quick access directories">
+          <span class="quick-links-label">Quick Links:</span>
+          <button type="button" class="quick-link-pill" data-quick-nav="buyers">
+            <span class="ql-name">Foreign Importers</span>
+            <span class="ql-count">20,409</span>
+          </button>
+          <button type="button" class="quick-link-pill" data-quick-nav="suppliers">
+            <span class="ql-name">Indian Suppliers</span>
+            <span class="ql-count">6,909</span>
+          </button>
+          <button type="button" class="quick-link-pill" data-quick-nav="products">
+            <span class="ql-name">Where to Source in India</span>
+            <span class="ql-count">1,243 Hubs</span>
+          </button>
+          <button type="button" class="quick-link-pill" data-quick-nav="live">
+            <span class="ql-name">Live Global Registry</span>
+            <span class="ql-count">17M+</span>
+          </button>
+          <button type="button" class="quick-link-pill" data-quick-nav="pricing">
+            <span class="ql-name">Export Quote &amp; Profit</span>
+            <span class="ql-count">₹ / $</span>
+          </button>
+          <button type="button" class="quick-link-pill" data-quick-nav="origin">
+            <span class="ql-name">Paperwork &amp; Docs</span>
+            <span class="ql-count">Checklist</span>
+          </button>
+        </nav>
       </div>
     </section>
 
@@ -86,22 +114,35 @@
           <div class="context-bar">
             <div class="context-search-wrap">
               <label class="context-label" for="hs-search">
-                1. What product do you want to export?
-                <span class="label-hint">Type a common name (e.g. rice, shoes, turmeric, tiles) or 4-digit HS code</span>
+                <span class="label-title-row">
+                  <span>1. What product do you want to export?</span>
+                  <span class="search-count" id="hs-index-status">Loading…</span>
+                </span>
+                <span class="label-hint">Type a common name (e.g. rice, shoes, turmeric, tiles) or 4-digit HS code, then press Enter or Search</span>
               </label>
               <div class="search-input-box">
-                <input
-                  id="hs-search"
-                  class="context-input"
-                  type="text"
-                  role="combobox"
-                  placeholder="Type rice, turmeric, t-shirts, shoes, medicine, brass…"
-                  autocomplete="off"
-                  aria-autocomplete="list"
-                  aria-controls="hs-suggestions"
-                  aria-expanded="false"
-                />
-                <span class="search-count" id="hs-index-status">Loading…</span>
+                <div class="search-field-shell">
+                  <input
+                    id="hs-search"
+                    class="context-input"
+                    type="text"
+                    role="combobox"
+                    placeholder="Type rice, turmeric, t-shirts, shoes, medicine, brass…"
+                    autocomplete="off"
+                    aria-autocomplete="list"
+                    aria-controls="hs-suggestions"
+                    aria-expanded="false"
+                  />
+                  <button
+                    type="button"
+                    class="search-clear-btn"
+                    id="hs-search-clear"
+                    aria-label="Clear product search"
+                    title="Clear search"
+                    hidden
+                  >×</button>
+                </div>
+                <button type="button" class="search-submit-btn" id="hs-search-btn">Search</button>
               </div>
               <ul class="suggestions-list" id="hs-suggestions" role="listbox" hidden></ul>
             </div>
@@ -188,7 +229,7 @@
           <button class="module-tab" role="tab" aria-selected="false" aria-controls="mod-buyers" id="tab-buyers" data-tab="mod-buyers">
             <span class="step-num">Step 2</span>
             <span class="step-name">Find Real Buyers</span>
-            <span class="step-desc">Official lists &amp; safety check</span>
+            <span class="step-desc">20,409 importers &amp; live check</span>
           </button>
           <button class="module-tab" role="tab" aria-selected="false" aria-controls="mod-pricing" id="tab-pricing" data-tab="mod-pricing">
             <span class="step-num">Step 3</span>
@@ -202,8 +243,8 @@
           </button>
           <button class="module-tab" role="tab" aria-selected="false" aria-controls="mod-atlas" id="tab-atlas" data-tab="mod-atlas">
             <span class="step-num">Step 5</span>
-            <span class="step-name">Product &amp; Supplier Atlas</span>
-            <span class="step-desc">1,243 India hubs &amp; 27k+ firms</span>
+            <span class="step-name">India Sourcing &amp; Suppliers</span>
+            <span class="step-desc">1,243 hubs · 6,909 vendors</span>
           </button>
         </div>
 

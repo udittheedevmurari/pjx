@@ -12,6 +12,8 @@ const COMTRADE_BASE = "https://comtradeapi.un.org/public/v1/preview/C/A/HS";
 const TARGET_IMPORTERS = "842,826,276,784,682,702,528,124,392,36";
 const CACHE_TTL_SECONDS = 86400; // 24h edge cache for UN Comtrade
 const DIRECTORY_CACHE_SECONDS = 3600; // 1h edge cache for D1 & global registries
+const JOBS_CACHE_SECONDS = 300; // 5m edge cache for real-time job sync
+const JOBS_MIN_REFRESH_SECONDS = 60; // cooldown for manual ?refresh=1
 const PAGE_SIZE = 24;
 
 function jsonResponse(data, status = 200, cacheSeconds = CACHE_TTL_SECONDS) {
@@ -928,6 +930,301 @@ async function handleBusinesses(url, request, env, ctx) {
   return response;
 }
 
+function stripHtmlToExcerpt(html, maxLen = 190) {
+  if (!html) return "";
+  const text = String(html)
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/&#x27;/gi, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (text.length <= maxLen) return text;
+  const cut = text.slice(0, maxLen);
+  const lastSpace = cut.lastIndexOf(" ");
+  return (lastSpace > 100 ? cut.slice(0, lastSpace) : cut).trim() + "…";
+}
+
+function classifyJobTrack(title = "", category = "", tags = []) {
+  const hay = `${title} ${category} ${(Array.isArray(tags) ? tags.join(" ") : tags)}`.toLowerCase();
+  if (/\b(annotat|rlhf|label(?:ing|er)?|data trainer|ai trainer|evaluator|prompt engineer|linguistic|transcription|moderation|corpus|rater|speech data)\b/.test(hay)) {
+    return "AI & Data Annotation";
+  }
+  if (/\b(accountant|accounting|finance|financial|cpa|cfa|acca|audit|tax|bookkeep|payroll|treasury|fp&a|controller|billing|revenue ops|fintech|payments ops)\b/.test(hay)) {
+    return "Finance & Tax";
+  }
+  if (/\b(product designer|ui\/ux|ux |ui |figma|design system|brand designer|graphic designer|product manager|product owner|head of product)\b/.test(hay)) {
+    return "Design & Product";
+  }
+  if (/\b(engineer|developer|software|backend|frontend|full[- ]?stack|devops|sre|platform|cloud|kubernetes|aws|gcp|python|golang|typescript|react|node\.js|rust|java|ios|android|machine learning|mlops|ai engineer|data engineer|security|qa engineer|sdet|architect|erp)\b/.test(hay)) {
+    return "Engineering";
+  }
+  if (/\b(data analyst|analytics|business intelligence|\bbi\b|dbt|snowflake|power bi|tableau|sql|operations|supply chain|logistics|project manager|customer success|support|recruiter|talent|people ops|\bhr\b)\b/.test(hay)) {
+    return "Analytics & Ops";
+  }
+  return "Operations & Other";
+}
+
+function classifyJobRegion(locationText = "") {
+  const raw = String(locationText || "").trim();
+  const hay = raw.toLowerCase();
+  const isGlobal =
+    !hay ||
+    /\b(worldwide|anywhere|global|international|all locations|work from anywhere|remote anywhere|india|apac|asia)\b/.test(hay);
+  const isUs = /\b(usa|us|u\.s\.|united states|north america|americas|new york|san francisco|austin|boston|chicago|seattle|est|pst|cst)\b/.test(hay);
+  const isUk = /\b(uk|u\.k\.|united kingdom|london|england|scotland|britain|gmt|bst)\b/.test(hay);
+  const isEu = /\b(europe|eu|emea|germany|berlin|munich|france|paris|netherlands|amsterdam|spain|madrid|barcelona|ireland|dublin|poland|portugal|sweden|switzerland|austria|italy|cet|cest)\b/.test(hay);
+
+  let region = "Global";
+  if (isGlobal) region = "Global";
+  else if (isUs && !isEu && !isUk) region = "US";
+  else if (isUk && !isEu && !isUs) region = "UK";
+  else if (isEu) region = "Europe";
+  else if (isUs) region = "US";
+
+  return {
+    region,
+    indiaEligible: isGlobal || /\bindia\b/.test(hay) || /\bapac\b/.test(hay) || /\basia\b/.test(hay)
+  };
+}
+
+function parseTimestampMs(raw) {
+  if (!raw) return 0;
+  if (typeof raw === "number") {
+    return raw < 1e12 ? raw * 1000 : raw;
+  }
+  const parsed = Date.parse(String(raw));
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function estimateMonthlyUsdFromSalary(minSal, maxSal, currency = "USD", period = "annual") {
+  const minN = Number(minSal) || 0;
+  const maxN = Number(maxSal) || 0;
+  if (!minN && !maxN) return { salaryText: "", monthlyMaxUsd: 0 };
+  const fxToUsd = currency === "EUR" ? 1.09 : currency === "GBP" ? 1.27 : currency === "CAD" ? 0.73 : currency === "INR" ? 1 / 85.5 : 1;
+  const p = String(period || "annual").toLowerCase();
+  const divisor = p.includes("hour") ? 1 / 160 : p.includes("month") ? 1 : p.includes("week") ? 1 / 4.33 : 12;
+  const sym = currency === "EUR" ? "€" : currency === "GBP" ? "£" : currency === "INR" ? "₹" : "$";
+  const fmt = (n) => `${sym}${Math.round(n).toLocaleString("en-US")}`;
+  const periodLabel = p.includes("hour") ? "/hr" : p.includes("month") ? "/mo" : "/yr";
+  const salaryText =
+    minN && maxN
+      ? `${fmt(minN)} – ${fmt(maxN)}${periodLabel}`
+      : `${fmt(maxN || minN)}${periodLabel}`;
+  const monthlyMaxUsd = Math.round(((maxN || minN) * fxToUsd) / divisor);
+  return { salaryText, monthlyMaxUsd };
+}
+
+async function fetchJsonSafe(url, timeoutMs = 6500) {
+  const res = await fetch(url, {
+    headers: {
+      Accept: "application/json",
+      "User-Agent": "PrajnX-Talent/1.0 (+https://prajnx.com/prajnxtalent)"
+    },
+    signal: AbortSignal.timeout(timeoutMs)
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+async function handleJobs(url, request, ctx) {
+  const forceRefresh = url.searchParams.get("refresh") === "1";
+  const cache = caches.default;
+  const cacheKey = new Request(new URL("/api/jobs?v=1", request.url).toString());
+
+  if (!forceRefresh) {
+    const cached = await cache.match(cacheKey);
+    if (cached) return cached;
+  } else {
+    // Respect upstream rate limits on manual sync (60s cooldown)
+    const cooldownKey = new Request(new URL("/api/jobs?cooldown=1", request.url).toString());
+    const recent = await cache.match(cooldownKey);
+    if (recent) {
+      const cached = await cache.match(cacheKey);
+      if (cached) return cached;
+    }
+    ctx.waitUntil(
+      cache.put(
+        cooldownKey,
+        new Response("1", { headers: { "Cache-Control": `public, max-age=${JOBS_MIN_REFRESH_SECONDS}` } })
+      )
+    );
+  }
+
+  const [remotiveRes, jobicyRes, arbeitnowRes, himalayasRes] = await Promise.allSettled([
+    fetchJsonSafe("https://remotive.com/api/remote-jobs?limit=60"),
+    fetchJsonSafe("https://jobicy.com/api/v2/remote-jobs?count=50"),
+    fetchJsonSafe("https://www.arbeitnow.com/api/job-board-api"),
+    fetchJsonSafe("https://himalayas.app/jobs/api?limit=50")
+  ]);
+
+  const rawJobs = [];
+  const sources = [];
+
+  if (remotiveRes.status === "fulfilled" && Array.isArray(remotiveRes.value?.jobs)) {
+    const items = remotiveRes.value.jobs.slice(0, 60);
+    sources.push({ name: "Remotive", ok: true, count: items.length });
+    for (const j of items) {
+      const loc = j.candidate_required_location || "Worldwide";
+      const { region, indiaEligible } = classifyJobRegion(loc);
+      const tags = Array.isArray(j.tags) ? j.tags.slice(0, 4) : [];
+      rawJobs.push({
+        id: `rem-${j.id}`,
+        source: "Remotive",
+        company: j.company_name || "Remote Employer",
+        logo: j.company_logo || "",
+        title: j.title || "",
+        track: classifyJobTrack(j.title, j.category, j.tags),
+        region,
+        indiaEligible,
+        location: loc,
+        engagement: (j.job_type || "Full-Time").replace(/_/g, " "),
+        salaryText: j.salary ? String(j.salary).trim() : "",
+        monthlyMaxUsd: 0,
+        desc: stripHtmlToExcerpt(j.description),
+        skills: tags,
+        url: j.url || "",
+        publishedAt: parseTimestampMs(j.publication_date)
+      });
+    }
+  } else {
+    sources.push({ name: "Remotive", ok: false, count: 0 });
+  }
+
+  if (jobicyRes.status === "fulfilled" && Array.isArray(jobicyRes.value?.jobs)) {
+    const items = jobicyRes.value.jobs.slice(0, 50);
+    sources.push({ name: "Jobicy", ok: true, count: items.length });
+    for (const j of items) {
+      const loc = j.jobGeo || "Anywhere";
+      const { region, indiaEligible } = classifyJobRegion(loc);
+      const industries = Array.isArray(j.jobIndustry) ? j.jobIndustry : [];
+      const types = Array.isArray(j.jobType) ? j.jobType : [];
+      rawJobs.push({
+        id: `job-${j.id}`,
+        source: "Jobicy",
+        company: j.companyName || "Remote Employer",
+        logo: j.companyLogo || "",
+        title: j.jobTitle || "",
+        track: classifyJobTrack(j.jobTitle, industries.join(" "), industries),
+        region,
+        indiaEligible,
+        location: loc,
+        engagement: types[0] || "Full-Time",
+        salaryText: "",
+        monthlyMaxUsd: 0,
+        desc: stripHtmlToExcerpt(j.jobExcerpt || j.jobDescription),
+        skills: [...industries, j.jobLevel].filter(Boolean).slice(0, 4),
+        url: j.url || "",
+        publishedAt: parseTimestampMs(j.pubDate)
+      });
+    }
+  } else {
+    sources.push({ name: "Jobicy", ok: false, count: 0 });
+  }
+
+  if (arbeitnowRes.status === "fulfilled" && Array.isArray(arbeitnowRes.value?.data)) {
+    const remoteItems = arbeitnowRes.value.data.filter((j) => j.remote).slice(0, 45);
+    sources.push({ name: "Arbeitnow", ok: true, count: remoteItems.length });
+    for (const j of remoteItems) {
+      const loc = j.location ? `${j.location} (Remote)` : "Europe (Remote)";
+      const { region, indiaEligible } = classifyJobRegion(loc);
+      const tags = Array.isArray(j.tags) ? j.tags.filter((t) => t && t.toLowerCase() !== "remote").slice(0, 4) : [];
+      rawJobs.push({
+        id: `arb-${j.slug}`,
+        source: "Arbeitnow",
+        company: j.company_name || "European Employer",
+        logo: "",
+        title: j.title || "",
+        track: classifyJobTrack(j.title, "", j.tags),
+        region: region === "Global" ? "Europe" : region,
+        indiaEligible,
+        location: loc,
+        engagement: Array.isArray(j.job_types) && j.job_types[0] ? j.job_types[0] : "Full-Time",
+        salaryText: "",
+        monthlyMaxUsd: 0,
+        desc: stripHtmlToExcerpt(j.description),
+        skills: tags,
+        url: j.url || "",
+        publishedAt: parseTimestampMs(j.created_at)
+      });
+    }
+  } else {
+    sources.push({ name: "Arbeitnow", ok: false, count: 0 });
+  }
+
+  if (himalayasRes.status === "fulfilled" && Array.isArray(himalayasRes.value?.jobs)) {
+    const items = himalayasRes.value.jobs.slice(0, 50);
+    sources.push({ name: "Himalayas", ok: true, count: items.length });
+    for (const j of items) {
+      const locList = Array.isArray(j.locationRestrictions) ? j.locationRestrictions : [];
+      const loc = locList.length ? locList.join(", ") : "Worldwide";
+      const { region, indiaEligible } = classifyJobRegion(loc);
+      const { salaryText, monthlyMaxUsd } = estimateMonthlyUsdFromSalary(
+        j.minSalary,
+        j.maxSalary,
+        j.currency || "USD",
+        j.salaryPeriod || "annual"
+      );
+      const cats = Array.isArray(j.categories)
+        ? j.categories.slice(0, 3).map((c) => String(c).replace(/-/g, " "))
+        : [];
+      rawJobs.push({
+        id: `him-${encodeURIComponent(j.guid || j.applicationLink || j.title).slice(0, 48)}`,
+        source: "Himalayas",
+        company: j.companyName || "Remote Employer",
+        logo: j.companyLogo || "",
+        title: j.title || "",
+        track: classifyJobTrack(j.title, (j.parentCategories || []).join(" "), j.categories),
+        region,
+        indiaEligible,
+        location: loc,
+        engagement: j.employmentType || "Full-Time",
+        salaryText,
+        monthlyMaxUsd,
+        desc: stripHtmlToExcerpt(j.excerpt || j.description),
+        skills: cats,
+        url: j.applicationLink || "",
+        publishedAt: parseTimestampMs(j.pubDate)
+      });
+    }
+  } else {
+    sources.push({ name: "Himalayas", ok: false, count: 0 });
+  }
+
+  // Deduplicate by normalized company + title
+  const seen = new Set();
+  const jobs = [];
+  for (const job of rawJobs) {
+    if (!job.title || !job.url) continue;
+    const key = `${job.company.toLowerCase().trim()}::${job.title.toLowerCase().trim()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    jobs.push(job);
+  }
+
+  jobs.sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0));
+
+  const body = {
+    syncedAt: new Date().toISOString(),
+    total: jobs.length,
+    indiaEligibleCount: jobs.filter((j) => j.indiaEligible).length,
+    sources,
+    jobs
+  };
+
+  const response = jsonResponse(body, 200, JOBS_CACHE_SECONDS);
+  if (jobs.length > 0) {
+    ctx.waitUntil(cache.put(cacheKey, response.clone()));
+  }
+  return response;
+}
+
 function withSeoHeaders(response, pathname, isHtml = false) {
   const headers = new Headers(response.headers);
   headers.set("X-Content-Type-Options", "nosniff");
@@ -1021,6 +1318,18 @@ export default {
       } catch (err) {
         return jsonResponse(
           { error: err?.message || "Business directory lookup failed." },
+          502,
+          0
+        );
+      }
+    }
+
+    if (url.pathname === "/api/jobs") {
+      try {
+        return await handleJobs(url, request, ctx);
+      } catch (err) {
+        return jsonResponse(
+          { error: err?.message || "Live job feed sync temporarily unavailable." },
           502,
           0
         );

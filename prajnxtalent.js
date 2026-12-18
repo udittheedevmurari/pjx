@@ -1,6 +1,6 @@
 /* ==========================================================================
-   PRAJNX TALENT — Interactive Cross-Border Talent Portal
-   Zero mandatory sign-up · Browser-persisted shortlists & compliance checklists
+   PRAJNX TALENT — Real-Time Cross-Border Talent Portal
+   Zero mandatory sign-up · Live /api/jobs sync · Browser-persisted shortlists
    ========================================================================== */
 
 (() => {
@@ -11,10 +11,13 @@
     currency: "prajnx_talent_currency",
     saved: "prajnx_talent_saved_ids",
     checks: "prajnx_talent_checks",
-    draftRoles: "prajnx_talent_posted_roles"
+    draftRoles: "prajnx_talent_posted_roles",
+    jobsCache: "prajnx_talent_jobs_snapshot_v1"
   };
 
-  // Approximate reference FX rates (user can override USD/INR inside calculator)
+  const AUTO_SYNC_MS = 5 * 60 * 1000; // 5 minutes while tab is visible
+  const PAGE_STEP = 24;
+
   const FX = {
     USD: 1,
     EUR: 0.92,
@@ -112,122 +115,6 @@
     }
   ];
 
-  // Representative template roles (clearly labeled as preview/sample listings in UI)
-  const SEED_OPPORTUNITIES = [
-    {
-      id: "opp-01",
-      company: "Northstar Compute (Sample)",
-      title: "Applied AI Engineer — Agents & Evals",
-      track: "Engineering",
-      region: "US",
-      city: "San Francisco / Remote India",
-      engagement: "Direct Contractor",
-      monthlyMinUsd: 4800,
-      monthlyMaxUsd: 6500,
-      overlap: "4h PST / EST overlap",
-      desc: "Build evaluation harnesses, RAG pipelines, and tool-calling agents directly with the US founding team. Zero staffing agency margin.",
-      skills: ["Python", "TypeScript", "LLM Evals", "Postgres"]
-    },
-    {
-      id: "opp-02",
-      company: "Alderbrook Financial (Sample)",
-      title: "Senior US GAAP Accountant & FP&A Lead",
-      track: "Finance & Tax",
-      region: "US",
-      city: "New York / Remote India",
-      engagement: "Full-Time EOR",
-      monthlyMinUsd: 2800,
-      monthlyMaxUsd: 3900,
-      overlap: "5h EST overlap",
-      desc: "Own monthly close, SaaS revenue recognition, investor reporting packs, and NetSuite reconciliations for a Series B software firm.",
-      skills: ["CA / CPA", "US GAAP", "NetSuite", "FP&A"]
-    },
-    {
-      id: "opp-03",
-      company: "Helios AI Labs (Sample)",
-      title: "Multilingual RLHF & Code Data Annotator",
-      track: "AI & Data Annotation",
-      region: "Europe",
-      city: "Berlin / Remote India",
-      engagement: "Project / Hourly",
-      monthlyMinUsd: 1400,
-      monthlyMaxUsd: 2400,
-      overlap: "Async (1–2h CET sync)",
-      desc: "Grade reasoning traces, Python/SQL outputs, and Indic-to-English prompts for European frontier model post-training. Paid bi-weekly in EUR/USD.",
-      skills: ["RLHF", "Python", "Rubric QA", "English C1+"]
-    },
-    {
-      id: "opp-04",
-      company: "RheinGrid Systems (Sample)",
-      title: "Platform Backend Engineer (Go / Kubernetes)",
-      track: "Engineering",
-      region: "Europe",
-      city: "Munich / Remote India",
-      engagement: "Direct Contractor",
-      monthlyMinUsd: 3900,
-      monthlyMaxUsd: 5200,
-      overlap: "6h CET overlap",
-      desc: "Scale industrial telemetry ingestion pipelines and cloud infrastructure for European manufacturing clients.",
-      skills: ["Go", "Kubernetes", "AWS", "Kafka"]
-    },
-    {
-      id: "opp-05",
-      company: "Verve Health Vision (Sample)",
-      title: "Medical & CV Annotation QA Specialist",
-      track: "AI & Data Annotation",
-      region: "US",
-      city: "Boston / Remote India",
-      engagement: "Direct Contractor",
-      monthlyMinUsd: 1100,
-      monthlyMaxUsd: 1750,
-      overlap: "Async + weekly US sync",
-      desc: "Review segmentation masks and structured clinical notes with strict HIPAA/DPDP de-identification workflows.",
-      skills: ["Labeling QA", "CVAT", "Taxonomy", "SOP Audits"]
-    },
-    {
-      id: "opp-06",
-      company: "Thames Ledger Partners (Sample)",
-      title: "IFRS Financial Analyst & Audit Associate",
-      track: "Finance & Tax",
-      region: "UK",
-      city: "London / Remote India",
-      engagement: "Full-Time EOR",
-      monthlyMinUsd: 2200,
-      monthlyMaxUsd: 3100,
-      overlap: "5.5h GMT overlap",
-      desc: "Support UK portfolio companies with management accounts, VAT prep, financial modeling, and board deck preparation.",
-      skills: ["ACCA / CA", "IFRS", "Xero", "Excel Modeling"]
-    },
-    {
-      id: "opp-07",
-      company: "Kestrel Commerce (Sample)",
-      title: "Analytics Engineer (dbt / Snowflake)",
-      track: "Analytics & Ops",
-      region: "Europe",
-      city: "Amsterdam / Remote India",
-      engagement: "Direct Contractor",
-      monthlyMinUsd: 2700,
-      monthlyMaxUsd: 3800,
-      overlap: "5h CET overlap",
-      desc: "Maintain single-source-of-truth metric models across cross-border payments, supply chain SLAs, and cohort retention.",
-      skills: ["SQL", "dbt", "Snowflake", "Looker"]
-    },
-    {
-      id: "opp-08",
-      company: "Meridian Cloud Tools (Sample)",
-      title: "Senior Product Designer (B2B SaaS)",
-      track: "Design & Product",
-      region: "US",
-      city: "Austin / Remote India",
-      engagement: "Direct Contractor",
-      monthlyMinUsd: 2900,
-      monthlyMaxUsd: 4200,
-      overlap: "4h CST overlap",
-      desc: "Design high-density operational dashboards, design system tokens, and interactive prototypes directly with product leadership.",
-      skills: ["Figma", "Design Systems", "UX Research", "SaaS"]
-    }
-  ];
-
   const TALENT_CHECKS = [
     {
       id: "t-w8ben",
@@ -293,12 +180,23 @@
     search: "",
     oppTrack: "All",
     oppRegion: "All",
+    oppSort: "newest",
+    indiaOnly: false,
     showSavedOnly: false,
+    visibleLimit: PAGE_STEP,
     savedIds: new Set(readJson(STORAGE_KEYS.saved, [])),
     checks: readJson(STORAGE_KEYS.checks, {}),
     draftRoles: readJson(STORAGE_KEYS.draftRoles, []),
+    liveJobs: [],
+    sources: [],
+    syncedAt: null,
+    isSyncing: false,
+    syncError: "",
     activeApplyOpp: null
   };
+
+  let syncTimer = null;
+  let relativeClockTimer = null;
 
   function readJson(key, fallback) {
     try {
@@ -313,7 +211,7 @@
     try {
       localStorage.setItem(key, JSON.stringify(val));
     } catch {
-      // ignore storage quota errors
+      // ignore quota errors
     }
   }
 
@@ -327,12 +225,14 @@
     }[ch]));
   }
 
+  function getEl(id) {
+    return document.getElementById(id);
+  }
+
   function formatMoney(amountUsd, currency = state.currency) {
     const rate = currency === "INR" ? Number(getEl("calc-fx")?.value || FX.INR) : FX[currency] || 1;
     const val = Math.round(amountUsd * rate);
-    if (currency === "INR") {
-      return `₹${val.toLocaleString("en-IN")}`;
-    }
+    if (currency === "INR") return `₹${val.toLocaleString("en-IN")}`;
     const symbol = currency === "EUR" ? "€" : "$";
     return `${symbol}${val.toLocaleString("en-US")}`;
   }
@@ -348,8 +248,19 @@
     return `${symbol}${Math.round(val / 1000)}k`;
   }
 
-  function getEl(id) {
-    return document.getElementById(id);
+  function timeAgo(isoOrMs) {
+    if (!isoOrMs) return "";
+    const ms = typeof isoOrMs === "number" ? isoOrMs : Date.parse(isoOrMs);
+    if (!Number.isFinite(ms) || ms <= 0) return "";
+    const diffSec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+    if (diffSec < 60) return "just now";
+    const mins = Math.floor(diffSec / 60);
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h ago`;
+    const days = Math.floor(hrs / 24);
+    if (days < 30) return `${days}d ago`;
+    return `${Math.floor(days / 30)}mo ago`;
   }
 
   function showToast(msg) {
@@ -378,7 +289,6 @@
       btn.classList.toggle("is-active", btn.getAttribute("data-currency") === state.currency);
     });
     renderBenchmarks();
-    renderOpportunities();
     updateCalculator();
   }
 
@@ -387,18 +297,18 @@
     document.querySelectorAll("[data-audience]").forEach((btn) => {
       btn.classList.toggle("is-active", btn.getAttribute("data-audience") === state.audience);
     });
-    const titleEl = getEl("hero-dynamic-sub");
+    const sub = getEl("hero-dynamic-sub");
     const primaryCta = getEl("hero-primary-cta");
     const secondaryCta = getEl("hero-secondary-cta");
-    if (titleEl) {
-      titleEl.textContent =
+    if (sub) {
+      sub.textContent =
         state.audience === "talent"
-          ? "Connect directly with US & European employers — software engineers, AI data annotators, finance specialists, and analysts. Zero agency layers, transparent pay bands, and export-of-services compliance guidance."
-          : "Hire vetted Indian engineers, RLHF & data annotation specialists, CA/CPA/ACCA finance talent, and analysts directly — transparent market benchmarks, direct-contractor vs. EOR cost modeling, and cross-border compliance checklists.";
+          ? "Live global remote openings from US & European employers — software engineers, AI data annotators, finance specialists, and analysts. Real-time synced feeds, transparent pay benchmarks, and export-of-services compliance guidance."
+          : "Benchmark and hire Indian engineers, RLHF & data annotation specialists, CA/CPA/ACCA finance talent, and analysts directly — real-time market rates, direct-contractor vs. EOR cost modeling, and cross-border compliance checklists.";
     }
     if (primaryCta) {
       primaryCta.textContent =
-        state.audience === "talent" ? "Browse Direct Opportunities ↓" : "Post a Direct Role +";
+        state.audience === "talent" ? "Browse Live Openings ↓" : "Post a Local Role +";
       primaryCta.onclick =
         state.audience === "talent"
           ? () => getEl("opportunities")?.scrollIntoView({ behavior: "smooth" })
@@ -409,6 +319,110 @@
         state.audience === "talent" ? "Calculate Net Take-Home" : "Estimate Hiring Savings";
     }
     updateCalculator();
+  }
+
+  function updateSyncBar() {
+    const badge = getEl("sync-badge");
+    const statusText = getEl("sync-status-text");
+    const meta = getEl("sync-meta");
+    const pills = getEl("source-pills");
+    const syncBtn = getEl("sync-now-btn");
+
+    if (syncBtn) {
+      syncBtn.disabled = state.isSyncing;
+      syncBtn.textContent = state.isSyncing ? "Syncing…" : "↻ Sync Now";
+    }
+
+    if (badge) {
+      badge.classList.toggle("is-syncing", state.isSyncing);
+      badge.classList.toggle("is-error", !state.isSyncing && Boolean(state.syncError) && !state.liveJobs.length);
+    }
+
+    if (statusText) {
+      if (state.isSyncing) {
+        statusText.textContent = state.liveJobs.length ? "Refreshing live…" : "Syncing live…";
+      } else if (state.liveJobs.length) {
+        statusText.textContent = `LIVE · ${state.liveJobs.length} openings`;
+      } else {
+        statusText.textContent = "Sync paused";
+      }
+    }
+
+    if (meta) {
+      if (state.syncError && !state.liveJobs.length) {
+        meta.textContent = state.syncError;
+      } else if (state.syncedAt) {
+        const indiaCount = state.liveJobs.filter((j) => j.indiaEligible).length;
+        meta.textContent = `Synced ${timeAgo(state.syncedAt)} · ${indiaCount} global / India-eligible · Auto-syncs every 5m`;
+      } else {
+        meta.textContent = "Fetching live feeds from Remotive, Jobicy, Arbeitnow & Himalayas…";
+      }
+    }
+
+    if (pills && state.sources.length) {
+      pills.innerHTML = state.sources
+        .map(
+          (s) =>
+            `<span class="t-source-pill ${s.ok ? "is-ok" : ""}" title="${s.ok ? "Live feed healthy" : "Feed temporarily unavailable"}">${escapeHtml(s.name)}${s.ok ? ` (${s.count})` : " ×"}</span>`
+        )
+        .join("");
+    }
+  }
+
+  function hydrateCachedJobs() {
+    const snap = readJson(STORAGE_KEYS.jobsCache, null);
+    if (snap && Array.isArray(snap.jobs) && snap.jobs.length) {
+      state.liveJobs = snap.jobs;
+      state.sources = Array.isArray(snap.sources) ? snap.sources : [];
+      state.syncedAt = snap.syncedAt || null;
+      updateSyncBar();
+      renderOpportunities();
+    }
+  }
+
+  async function syncLiveJobs(force = false) {
+    if (state.isSyncing) return;
+    state.isSyncing = true;
+    state.syncError = "";
+    updateSyncBar();
+
+    if (!state.liveJobs.length) {
+      renderSkeletons();
+    }
+
+    try {
+      const endpoint = force ? "/api/jobs?refresh=1" : "/api/jobs";
+      const res = await fetch(endpoint, { headers: { Accept: "application/json" } });
+      if (!res.ok) throw new Error(`Live job feed returned HTTP ${res.status}`);
+      const data = await res.json();
+      if (!Array.isArray(data?.jobs)) throw new Error("Unexpected response from /api/jobs");
+
+      state.liveJobs = data.jobs;
+      state.sources = Array.isArray(data.sources) ? data.sources : [];
+      state.syncedAt = data.syncedAt || new Date().toISOString();
+      state.syncError = "";
+      writeJson(STORAGE_KEYS.jobsCache, {
+        syncedAt: state.syncedAt,
+        sources: state.sources,
+        jobs: state.liveJobs
+      });
+      if (force) showToast(`Synced ${state.liveJobs.length} live openings`);
+    } catch (err) {
+      state.syncError = err?.message || "Could not reach live job feed. Retry in a moment.";
+      if (force) showToast("Sync failed — showing latest cached roles");
+    } finally {
+      state.isSyncing = false;
+      updateSyncBar();
+      renderOpportunities();
+    }
+  }
+
+  function renderSkeletons() {
+    const grid = getEl("opp-grid");
+    if (!grid) return;
+    grid.innerHTML = Array.from({ length: 6 })
+      .map(() => `<div class="t-skeleton" aria-hidden="true"></div>`)
+      .join("");
   }
 
   function renderBenchmarks() {
@@ -462,72 +476,124 @@
   }
 
   function getAllOpportunities() {
-    return [...state.draftRoles, ...SEED_OPPORTUNITIES];
+    return [...state.draftRoles, ...state.liveJobs];
   }
 
-  function renderOpportunities() {
-    const grid = getEl("opp-grid");
-    const countEl = getEl("opp-count");
-    if (!grid) return;
-
+  function getFilteredOpportunities() {
     const q = state.search.trim().toLowerCase();
     const list = getAllOpportunities().filter((o) => {
       if (state.showSavedOnly && !state.savedIds.has(o.id)) return false;
+      if (state.indiaOnly && !o.indiaEligible) return false;
       if (state.oppTrack !== "All" && o.track !== state.oppTrack) return false;
       if (state.oppRegion !== "All" && o.region !== state.oppRegion) return false;
       if (q) {
-        const hay = `${o.title} ${o.company} ${o.track} ${o.region} ${o.desc} ${(o.skills || []).join(" ")}`.toLowerCase();
+        const hay = `${o.title} ${o.company} ${o.track} ${o.region} ${o.location || ""} ${o.source || ""} ${o.desc || ""} ${(o.skills || []).join(" ")}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
 
+    if (state.oppSort === "salary") {
+      list.sort((a, b) => (b.monthlyMaxUsd || 0) - (a.monthlyMaxUsd || 0));
+    } else if (state.oppSort === "company") {
+      list.sort((a, b) => String(a.company).localeCompare(String(b.company)));
+    } else {
+      list.sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0));
+    }
+    return list;
+  }
+
+  function initialsOf(name) {
+    const parts = String(name || "PX").trim().split(/\s+/).slice(0, 2);
+    return parts.map((p) => p[0] || "").join("").toUpperCase() || "PX";
+  }
+
+  function renderOpportunities() {
+    const grid = getEl("opp-grid");
+    const countEl = getEl("opp-count");
+    const moreWrap = getEl("load-more-wrap");
+    const moreBtn = getEl("load-more-btn");
+    if (!grid) return;
+
+    const filtered = getFilteredOpportunities();
+    const slice = filtered.slice(0, state.visibleLimit);
+
     if (countEl) {
-      countEl.textContent = `${list.length} ${list.length === 1 ? "role" : "roles"} shown`;
+      countEl.textContent = `${filtered.length} live ${filtered.length === 1 ? "role" : "roles"} matched`;
     }
 
-    if (!list.length) {
-      grid.innerHTML = `<div class="t-empty" style="grid-column: 1 / -1;">No roles match your current filters. Clear search or switch off "Saved only".</div>`;
+    if (!filtered.length) {
+      grid.innerHTML = state.isSyncing
+        ? Array.from({ length: 6 }).map(() => `<div class="t-skeleton" aria-hidden="true"></div>`).join("")
+        : `<div class="t-empty" style="grid-column: 1 / -1;">${
+            state.syncError
+              ? `Unable to load live feeds right now (${escapeHtml(state.syncError)}). Click <strong>Sync Now</strong> to retry.`
+              : `No live openings match your current filters. Clear search, broaden region, or turn off "Saved Only".`
+          }</div>`;
+      if (moreWrap) moreWrap.hidden = true;
       return;
     }
 
-    grid.innerHTML = list
+    grid.innerHTML = slice
       .map((o) => {
         const saved = state.savedIds.has(o.id);
+        const postedAgo = timeAgo(o.publishedAt);
+        const avatar = o.logo
+          ? `<img class="t-company-avatar" src="${escapeHtml(o.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'" />`
+          : `<span class="t-company-avatar" aria-hidden="true">${escapeHtml(initialsOf(o.company))}</span>`;
         const skillsHtml = (o.skills || [])
+          .slice(0, 4)
           .map((s) => `<span class="t-skill-tag">${escapeHtml(s)}</span>`)
           .join("");
+        const payLabel = o.salaryText
+          ? escapeHtml(o.salaryText)
+          : "Salary disclosed on employer listing";
+        const isLocal = String(o.id).startsWith("draft-");
+        const applyBtn = !isLocal && o.url
+          ? `<a href="${escapeHtml(o.url)}" target="_blank" rel="noopener noreferrer" class="t-btn t-btn-primary t-btn-sm">Apply ↗</a>`
+          : "";
+
         return `
           <article class="t-opp-card">
             <div class="t-opp-top">
-              <div>
-                <span class="t-opp-company">${escapeHtml(o.company)} · ${escapeHtml(o.region)}</span>
-                <h3 class="t-opp-title">${escapeHtml(o.title)}</h3>
+              <div class="t-opp-head-left">
+                ${avatar}
+                <div style="min-width: 0;">
+                  <span class="t-opp-company">${escapeHtml(o.company)} · ${escapeHtml(o.source || "Direct")}${postedAgo ? ` · ${escapeHtml(postedAgo)}` : ""}</span>
+                  <h3 class="t-opp-title">${escapeHtml(o.title)}</h3>
+                </div>
               </div>
               <button type="button" class="t-save-btn ${saved ? "is-saved" : ""}" data-save-id="${escapeHtml(o.id)}">
-                ${saved ? "★ Saved" : "☆ Save"}
+                ${saved ? "★" : "☆"}
               </button>
             </div>
             <div class="t-opp-meta">
               <span class="t-badge">${escapeHtml(o.track)}</span>
-              <span class="t-badge t-badge-green">${escapeHtml(o.engagement)}</span>
-              <span class="t-badge">${escapeHtml(o.overlap)}</span>
+              <span class="t-badge ${o.indiaEligible ? "t-badge-green" : ""}">${escapeHtml(o.indiaEligible ? "Global / India-Eligible" : o.region)}</span>
+              <span class="t-badge">${escapeHtml(o.engagement || "Full-Time")}</span>
             </div>
-            <div class="t-opp-rate">
-              ${formatMoney(o.monthlyMinUsd)} – ${formatMoney(o.monthlyMaxUsd)} / mo
+            <div class="t-opp-rate" style="${o.salaryText ? "" : "color: var(--t-text-muted); font-size: 0.88rem; font-weight: 500;"}">
+              ${payLabel}
             </div>
-            <p class="t-opp-desc">${escapeHtml(o.desc)}</p>
-            <div class="t-opp-skills">${skillsHtml}</div>
+            <p class="t-opp-desc">${escapeHtml(o.desc || "Click Apply to view the full job specification directly on the employer listing.")}</p>
+            ${skillsHtml ? `<div class="t-opp-skills">${skillsHtml}</div>` : ""}
             <div class="t-opp-footer">
-              <span class="t-role-sub">${escapeHtml(o.city)}</span>
-              <button type="button" class="t-btn t-btn-primary t-btn-sm" data-apply-id="${escapeHtml(o.id)}">
-                Draft Direct Intro ↗
-              </button>
+              <span class="t-role-sub" title="${escapeHtml(o.location || o.region)}">${escapeHtml((o.location || o.region).slice(0, 34))}</span>
+              <div class="t-opp-actions">
+                <button type="button" class="t-btn t-btn-secondary t-btn-sm" data-apply-id="${escapeHtml(o.id)}">Pitch</button>
+                ${applyBtn}
+              </div>
             </div>
           </article>
         `;
       })
       .join("");
+
+    if (moreWrap && moreBtn) {
+      const remaining = filtered.length - slice.length;
+      moreWrap.hidden = remaining <= 0;
+      moreBtn.textContent = `Load More Live Openings (${remaining} remaining)`;
+    }
 
     grid.querySelectorAll("[data-save-id]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -571,7 +637,7 @@
 
     const grossMonthlyInr = monthlyUsd * fxInr;
     const feeUsd = monthlyUsd * (feePct / 100);
-    const eorMonthlyUsd = model === "eor" ? 399 : 0; // typical indicative EOR flat fee
+    const eorMonthlyUsd = model === "eor" ? 399 : 0;
     const netMonthlyUsd = Math.max(0, monthlyUsd - feeUsd);
     const netMonthlyInr = netMonthlyUsd * fxInr;
     const annualTalentUsd = netMonthlyUsd * 12;
@@ -681,9 +747,7 @@
     state.activeApplyOpp = opp;
     const modal = getEl("apply-modal");
     const heading = getEl("apply-modal-role");
-    const out = getEl("apply-preview");
-    if (heading) heading.textContent = `${opp.title} — ${opp.company} (${opp.region})`;
-    if (out) out.value = "";
+    if (heading) heading.textContent = `${opp.title} — ${opp.company} (${opp.location || opp.region})`;
     updateApplyPreview();
     if (modal) modal.hidden = false;
   }
@@ -695,24 +759,25 @@
     const name = getEl("apply-name")?.value.trim() || "[Your Name]";
     const exp = getEl("apply-exp")?.value.trim() || "4+ years";
     const links = getEl("apply-links")?.value.trim() || "[Portfolio / GitHub / LinkedIn URL]";
-    const note = getEl("apply-note")?.value.trim() || "Available for direct contractor or EOR engagement with timezone overlap.";
+    const note = getEl("apply-note")?.value.trim() || "Available for direct contractor or EOR engagement with strong timezone overlap.";
     out.value = `Subject: Direct Application — ${opp.title} (${name})
 
-Hi ${opp.company.replace(" (Sample)", "")} team,
+Hi ${opp.company.replace(" (Local Draft)", "")} team,
 
-I'm ${name}, based in India, reaching out directly regarding the ${opp.title} role (${opp.engagement}, ${opp.overlap}).
+I'm ${name}, based in India, reaching out directly regarding the ${opp.title} opening (${opp.engagement || "Remote"}).
 
 Experience: ${exp}
-Key Skills: ${(opp.skills || []).join(", ")}
+Relevant Skills: ${(opp.skills || []).join(", ") || opp.track}
 Profile / Proof of Work: ${links}
 
 ${note}
 
-Happy to share a short async intro or join a quick call during your working hours.
+Listing reference: ${opp.url || "https://prajnx.com/prajnxtalent"}
+
+Happy to share an async intro or join a quick call during your working hours.
 
 Best regards,
-${name}
-Sent via PrajnX Talent (https://prajnx.com/prajnxtalent)`;
+${name}`;
   }
 
   function openPostModal() {
@@ -727,12 +792,33 @@ Sent via PrajnX Talent (https://prajnx.com/prajnxtalent)`;
     });
   }
 
+  function startAutoSync() {
+    clearInterval(syncTimer);
+    syncTimer = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        syncLiveJobs(false);
+      }
+    }, AUTO_SYNC_MS);
+
+    clearInterval(relativeClockTimer);
+    relativeClockTimer = setInterval(() => {
+      if (state.syncedAt && !state.isSyncing) updateSyncBar();
+    }, 30000);
+  }
+
   function init() {
     applyTheme(state.theme);
     populateCalcRoles();
     applyCurrency(state.currency);
     applyAudience("talent");
     renderChecklists();
+
+    // Instant paint from cached snapshot, then live sync from /api/jobs
+    hydrateCachedJobs();
+    syncLiveJobs(false);
+    startAutoSync();
+
+    getEl("sync-now-btn")?.addEventListener("click", () => syncLiveJobs(true));
 
     getEl("theme-toggle")?.addEventListener("click", () => {
       applyTheme(state.theme === "dark" ? "light" : "dark");
@@ -758,23 +844,44 @@ Sent via PrajnX Talent (https://prajnx.com/prajnxtalent)`;
 
     getEl("opp-search")?.addEventListener("input", (e) => {
       state.search = e.target.value;
+      state.visibleLimit = PAGE_STEP;
       renderOpportunities();
     });
 
     getEl("opp-track")?.addEventListener("change", (e) => {
       state.oppTrack = e.target.value;
+      state.visibleLimit = PAGE_STEP;
       renderOpportunities();
     });
 
     getEl("opp-region")?.addEventListener("change", (e) => {
       state.oppRegion = e.target.value;
+      state.visibleLimit = PAGE_STEP;
+      renderOpportunities();
+    });
+
+    getEl("opp-sort")?.addEventListener("change", (e) => {
+      state.oppSort = e.target.value;
+      renderOpportunities();
+    });
+
+    getEl("opp-india-toggle")?.addEventListener("click", (e) => {
+      state.indiaOnly = !state.indiaOnly;
+      state.visibleLimit = PAGE_STEP;
+      e.currentTarget.classList.toggle("is-active", state.indiaOnly);
       renderOpportunities();
     });
 
     getEl("opp-saved-toggle")?.addEventListener("click", (e) => {
       state.showSavedOnly = !state.showSavedOnly;
+      state.visibleLimit = PAGE_STEP;
       e.currentTarget.classList.toggle("is-active", state.showSavedOnly);
       e.currentTarget.textContent = state.showSavedOnly ? "★ Showing Saved" : "☆ Saved Only";
+      renderOpportunities();
+    });
+
+    getEl("load-more-btn")?.addEventListener("click", () => {
+      state.visibleLimit += PAGE_STEP;
       renderOpportunities();
     });
 
@@ -846,24 +953,28 @@ Sent via PrajnX Talent (https://prajnx.com/prajnxtalent)`;
 
       const newRole = {
         id: `draft-${Date.now()}`,
+        source: "Local Draft",
         company: `${company} (Local Draft)`,
+        logo: "",
         title,
         track,
         region,
-        city: `${region} / Remote India`,
+        indiaEligible: true,
+        location: `${region} / Remote India`,
         engagement,
-        monthlyMinUsd: minUsd,
+        salaryText: `$${minUsd.toLocaleString("en-US")} – $${maxUsd.toLocaleString("en-US")}/mo`,
         monthlyMaxUsd: maxUsd,
-        overlap: region === "US" ? "4–5h EST overlap" : "5–6h CET/GMT overlap",
         desc,
-        skills: skills.length ? skills : [track]
+        skills: skills.length ? skills : [track],
+        url: "",
+        publishedAt: Date.now()
       };
       state.draftRoles.unshift(newRole);
       writeJson(STORAGE_KEYS.draftRoles, state.draftRoles);
       e.target.reset();
       closeModals();
       renderOpportunities();
-      showToast("Added role preview locally in your browser");
+      showToast("Added local role preview");
     });
 
     document.querySelectorAll("[data-close-modal]").forEach((btn) => {

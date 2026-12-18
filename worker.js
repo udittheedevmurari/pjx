@@ -674,8 +674,8 @@ async function handleSuggest(url, request, env, ctx) {
       appendExpandedOrSearch(q, ["product", "district", "state", "sector"], c, p);
       const w = `WHERE ${c.join(" AND ")}`;
       fallbackTasks.push(
-        env.DB.prepare(`SELECT COUNT(*) AS total FROM odop_products ${w}`).bind(...p).then((r) => { hubTotal = Number(r.results?.[0]?.total || 0); }),
-        env.DB.prepare(`SELECT state, district, product, sector FROM odop_products ${w} ORDER BY CASE WHEN LOWER(product) LIKE ? THEN 0 ELSE 1 END LIMIT 4`).bind(...p, `%${primaryTok}%`).then((r) => { hubItems = r.results || []; })
+        env.DB.prepare(`SELECT COUNT(*) AS total FROM odop_products ${w}`).bind(...p).all().then((r) => { hubTotal = Number(r.results?.[0]?.total || 0); }),
+        env.DB.prepare(`SELECT state, district, product, sector FROM odop_products ${w} ORDER BY CASE WHEN LOWER(product) LIKE ? THEN 0 ELSE 1 END LIMIT 4`).bind(...p, `%${primaryTok}%`).all().then((r) => { hubItems = r.results || []; })
       );
     }
     if (suppTotal === 0) {
@@ -683,8 +683,8 @@ async function handleSuggest(url, request, env, ctx) {
       appendExpandedOrSearch(q, ["company", "seller", "product", "district", "state"], c, p);
       const w = `WHERE ${c.join(" AND ")}`;
       fallbackTasks.push(
-        env.DB.prepare(`SELECT COUNT(*) AS total FROM indian_suppliers ${w}`).bind(...p).then((r) => { suppTotal = Number(r.results?.[0]?.total || 0); }),
-        env.DB.prepare(`SELECT company, product, state, district, contact FROM indian_suppliers ${w} ORDER BY CASE WHEN LOWER(product || ' ' || company) LIKE ? THEN 0 ELSE 1 END LIMIT 4`).bind(...p, `%${primaryTok}%`).then((r) => { suppItems = r.results || []; })
+        env.DB.prepare(`SELECT COUNT(*) AS total FROM indian_suppliers ${w}`).bind(...p).all().then((r) => { suppTotal = Number(r.results?.[0]?.total || 0); }),
+        env.DB.prepare(`SELECT company, product, state, district, contact FROM indian_suppliers ${w} ORDER BY CASE WHEN LOWER(product || ' ' || company) LIKE ? THEN 0 ELSE 1 END LIMIT 4`).bind(...p, `%${primaryTok}%`).all().then((r) => { suppItems = r.results || []; })
       );
     }
     if (fallbackTasks.length) await Promise.all(fallbackTasks);

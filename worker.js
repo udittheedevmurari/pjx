@@ -928,9 +928,50 @@ async function handleBusinesses(url, request, env, ctx) {
   return response;
 }
 
+function withSeoHeaders(response, pathname, isHtml = false) {
+  const headers = new Headers(response.headers);
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  headers.set("X-Frame-Options", "SAMEORIGIN");
+  headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+
+  if (pathname === "/llms.txt" || pathname === "/llms-full.txt") {
+    headers.set("Content-Type", "text/plain; charset=utf-8");
+    headers.set("Cache-Control", "public, max-age=86400");
+  } else if (pathname === "/sitemap.xml") {
+    headers.set("Content-Type", "application/xml; charset=utf-8");
+    headers.set("Cache-Control", "public, max-age=86400");
+  } else if (pathname === "/robots.txt") {
+    headers.set("Content-Type", "text/plain; charset=utf-8");
+    headers.set("Cache-Control", "public, max-age=86400");
+  } else if (pathname === "/site.webmanifest") {
+    headers.set("Content-Type", "application/manifest+json; charset=utf-8");
+    headers.set("Cache-Control", "public, max-age=86400");
+  } else if (isHtml) {
+    headers.append("Link", '<https://prajnx.com/llms.txt>; rel="describedby"; type="text/plain"');
+  }
+
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+
+    // Canonical 301 redirects for duplicate index/extension URLs
+    if (url.pathname === "/index.html") {
+      return Response.redirect(new URL(`/${url.search}`, url).toString(), 301);
+    }
+    if (url.pathname === "/prajnxport/" || url.pathname === "/prajnxport.html") {
+      return Response.redirect(new URL(`/prajnxport${url.search}`, url).toString(), 301);
+    }
+    if (url.pathname === "/prajnxtalent/" || url.pathname === "/prajnxtalent.html") {
+      return Response.redirect(new URL(`/prajnxtalent${url.search}`, url).toString(), 301);
+    }
 
     if (url.pathname === "/api/trade" || url.pathname === "/api/gap") {
       const hs = (url.searchParams.get("hs") || "").replace(/\D/g, "");
@@ -986,11 +1027,36 @@ export default {
       }
     }
 
-    if (url.pathname === "/prajnxport" || url.pathname === "/prajnxport/") {
+    if (url.pathname === "/prajnxport") {
       const portalUrl = new URL("/prajnxport.html", url);
-      return env.ASSETS.fetch(new Request(portalUrl.toString(), request));
+      const res = await env.ASSETS.fetch(new Request(portalUrl.toString(), request));
+      return withSeoHeaders(res, url.pathname, true);
     }
 
-    return env.ASSETS.fetch(request);
+    if (url.pathname === "/prajnxtalent") {
+      const talentUrl = new URL("/prajnxtalent.html", url);
+      const res = await env.ASSETS.fetch(new Request(talentUrl.toString(), request));
+      return withSeoHeaders(res, url.pathname, true);
+    }
+
+    const assetRes = await env.ASSETS.fetch(request);
+    if (assetRes.status === 404 && (request.headers.get("Accept") || "").includes("text/html")) {
+      const notFoundUrl = new URL("/404.html", url);
+      const notFoundRes = await env.ASSETS.fetch(new Request(notFoundUrl.toString(), request));
+      if (notFoundRes.ok) {
+        return withSeoHeaders(
+          new Response(notFoundRes.body, {
+            status: 404,
+            statusText: "Not Found",
+            headers: notFoundRes.headers
+          }),
+          "/404.html",
+          true
+        );
+      }
+    }
+
+    const isHtml = (assetRes.headers.get("Content-Type") || "").includes("text/html");
+    return withSeoHeaders(assetRes, url.pathname, isHtml);
   }
 };

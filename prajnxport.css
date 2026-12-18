@@ -1503,3 +1503,65 @@ html[data-theme="dark"] .epc-box .btn-epc {
     text-align: left;
   }
 }
+
+/* ==========================================================================
+   PORTAL FAQ (Exporter Help & GEO Citability)
+   ========================================================================== */
+
+.portal-faq-section {
+  padding: 0 0 2.5rem;
+}
+
+.portal-faq-list {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.portal-faq-item {
+  border: 1px solid var(--p-border);
+  border-radius: 10px;
+  background: var(--p-surface-subtle);
+  padding: 0.9rem 1.05rem;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.portal-faq-item[open] {
+  border-color: var(--p-border-highlight);
+  background: var(--p-surface);
+}
+
+.portal-faq-item summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--p-text);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.portal-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.portal-faq-item summary::after {
+  content: "+";
+  font-family: "JetBrains Mono", monospace;
+  font-size: 1rem;
+  color: var(--p-accent-text);
+  flex-shrink: 0;
+}
+
+.portal-faq-item[open] summary::after {
+  content: "−";
+}
+
+.portal-faq-item p {
+  margin: 0.65rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--p-text-secondary);
+}

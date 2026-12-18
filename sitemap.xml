@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://prajnx.com/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://prajnx.com/" />
+    <xhtml:link rel="alternate" hreflang="en-IN" href="https://prajnx.com/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://prajnx.com/" />
+    <image:image>
+      <image:loc>https://prajnx.com/assets/earth-horizon.jpg</image:loc>
+      <image:title>PrajnX — Independent Technology Group, India</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://prajnx.com/assets/prajnxport-commerce.jpg</image:loc>
+      <image:title>PrajnXport — Global trade infrastructure</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://prajnx.com/prajnxport</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://prajnx.com/prajnxport" />
+    <xhtml:link rel="alternate" hreflang="en-IN" href="https://prajnx.com/prajnxport" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://prajnx.com/prajnxport" />
+    <image:image>
+      <image:loc>https://prajnx.com/assets/prajnxport-commerce.jpg</image:loc>
+      <image:title>PrajnXport — Free Export Guide and Trade Intelligence Portal for Indian Exporters</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://prajnx.com/prajnxtalent</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://prajnx.com/prajnxtalent" />
+    <xhtml:link rel="alternate" hreflang="en-IN" href="https://prajnx.com/prajnxtalent" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://prajnx.com/prajnxtalent" />
+    <image:image>
+      <image:loc>https://prajnx.com/assets/prajnxtalent-global.jpg</image:loc>
+      <image:title>PrajnX Talent — Direct India to US and Europe Talent Portal</image:title>
+    </image:image>
+  </url>
+</urlset>

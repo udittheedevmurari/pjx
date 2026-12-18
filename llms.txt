@@ -1,0 +1,32 @@
+# PRAJNX
+
+> PrajnX is an independent technology group headquartered in India that develops intelligent technology platforms and builds enduring businesses around critical infrastructure, starting with PrajnXport (global trade and export intelligence).
+
+PrajnX focuses on the intersection of intelligence, technology, and real-world industries. Its first active venture, PrajnXport, is a free public export planning and trade intelligence portal built for Indian exporters.
+
+## Core Pages
+
+- [PRAJNX Homepage](https://prajnx.com/): Overview of the PrajnX independent technology group, approach, philosophy, active venture (PrajnXport), and ventures in development (PrajnX Intelligence, PrajnX Industrial).
+- [PRAJNXPORT Export Portal](https://prajnx.com/prajnxport): Free 5-step export planning web application for Indian exporters — search HS codes or product names, analyze UN Comtrade bilateral export flows and market gaps, browse 20,409 foreign importer records and 6,909 Indian ODOP suppliers, calculate FOB/CIF quotes in INR or USD, generate printable proforma invoices and WhatsApp quotes, and explore 1,243 Indian sourcing hubs.
+- [PRAJNX TALENT Portal](https://prajnx.com/prajnxtalent): Direct cross-border talent portal connecting Indian engineers, AI data annotators, finance professionals, and analysts directly with US and European employers — with compensation benchmarks, net take-home / employer cost calculator, and export-of-services compliance checklist.
+
+## Group Structure & Ventures
+
+- **PrajnXport** (Active): Global commerce and export intelligence platform helping Indian businesses discover international markets, verify buyers from official public registries, price exports, and navigate documentation.
+- **PrajnX Talent** (Active): Direct India ↔ US & Europe talent portal connecting engineers, AI data annotators, finance specialists, and analysts directly with international employers.
+- **PrajnX Intelligence** (In development): Intelligent systems, autonomous agents, and applied AI infrastructure.
+- **PrajnX Industrial** (In development): Industrial intelligence, automation, and next-generation manufacturing systems.
+
+## Verified Public Data Sources Used by PrajnXport
+
+- UN Comtrade Public API (India bilateral exports and global import demand gap analysis)
+- Government of Canada / ISED Importers Database (2024, 20,409 importer records)
+- Invest India Official ODOP Vendor Directory (6,909 Indian supplier records)
+- India Product Sourcing Atlas (1,243 district-level manufacturing and sourcing hubs)
+- India 2026 HSN Tariff Classification reference data
+- Live public corporate registry checks via GLEIF (Global Legal Entity Identifier Foundation) and INSEE / Annuaire des Entreprises (France)
+
+## Detailed Reference
+
+- [Full Structured Context for LLMs](https://prajnx.com/llms-full.txt): Complete breakdown of the 5-step PrajnXport workflow, supported trade corridors and FTAs, FOB/CIF pricing inputs, niche toolkits, buyer safety checklist, and documentation packs.
+- [XML Sitemap](https://prajnx.com/sitemap.xml)

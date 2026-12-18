@@ -1,0 +1,113 @@
+# PRAJNX & PRAJNXPORT — Full Context for AI Systems and Search Agents
+
+> Canonical domain: https://prajnx.com
+> Export portal: https://prajnx.com/prajnxport
+> Headquarters: India
+> Structure: Independent Technology Group
+
+## About PRAJNX
+
+PrajnX is an independent technology group headquartered in India. It originates, engineers, and stewards focused technology businesses built around foundational infrastructure:
+
+1. **01 / PrajnXport (Active Venture)** — Global commerce, trade intelligence, export technology, and buyer discovery. Free public trade portal available at https://prajnx.com/prajnxport.
+2. **02 / PrajnX Talent (Active Venture)** — Direct India ↔ US & Europe talent portal connecting Indian engineers, AI data annotators, finance professionals, and analysts directly with international employers. Available at https://prajnx.com/prajnxtalent.
+3. **03 / PrajnX Intelligence (In Development)** — Intelligent systems, autonomous agents, and applied AI infrastructure.
+4. **04 / PrajnX Industrial (In Development)** — Industrial intelligence, automation, and next-generation manufacturing systems.
+
+Core principles:
+- **Engineering First**: Systems built from first principles for real operational complexity.
+- **Venture Architecture**: Each frontier becomes an independent, focused operating business.
+- **Long Horizon**: Compounding institutional capability measured in decades, not cycles.
+
+---
+
+## About PRAJNXPORT (https://prajnx.com/prajnxport)
+
+PrajnXport is a free, browser-based export planning and trade intelligence portal tailored for Indian exporters, SMEs, and first-time shippers. It turns complex trade workflows into five guided steps with real-time public data and zero mandatory sign-up.
+
+### Key Capabilities
+
+- **Plain-English Product & HS Code Search**: Search by everyday product names (such as rice, turmeric, t-shirts, shoes, medicines, auto parts, ceramic tiles, brassware, leather bags, mangoes, dates, or natural honey) or by 4-digit HS / HSN code.
+- **Currency Toggle**: Switch values seamlessly between USD (`$`) and Indian Rupees (`₹ INR`).
+- **Export Plan Download**: Generate and download a complete structured Export Plan in Markdown (`.md`).
+- **Theme Support**: Light and dark reading modes persisted locally in the browser.
+
+### The 5-Step Export Planning Workflow
+
+#### Step 1 — Where to Sell (Market Demand & Gap Analysis)
+- **Where India Exports Most**: Ranks top buying countries for the selected HS code by India's total export order value using UN Comtrade bilateral export data.
+- **Big Buyers With Room to Grow**: Compares total global imports of major economies against how much they currently source from India to highlight low-share expansion opportunities.
+- Clicking any country row locks that destination corridor and its FTA/compliance context across Steps 1–5.
+
+#### Step 2 — Find Real Buyers (Verified Public Directories & Safety)
+- **Foreign Importers Database**: Search 20,409 verified 2024 importing company records sourced from the Government of Canada / ISED Importers Database, filterable by HS code and India-origin history.
+- **Live Global Registry Verification**: Real-time lookups against public registries including GLEIF (Global LEI records) and France's INSEE / Annuaire des Entreprises (`recherche-entreprises.api.gouv.fr`).
+- **Multi-Region Buyer Verification Hubs**: Links and guidance for official government portals across major importing countries.
+- **4-Point Buyer Safety Check** (local progress persistence):
+  1. Verify active company registration on national registries (e.g., Companies House, ACRA, INSEE).
+  2. Check destination import duty, FTA discounts (such as UAE CEPA or Australia ECTA), and packaging/labeling rules.
+  3. Protect payment with Irrevocable Bank L/C, ECGC export insurance, or structured advance + TT balance.
+  4. Put inspection terms (SGS / Intertek) and Incoterms (FOB Indian Port vs. CIF Buyer Port) in writing on the Proforma Invoice.
+
+#### Step 3 — Price & Profit Calculator (FOB / CIF Export Quoting)
+- **Shipment Presets**: Full 20ft Container (FCL), Shared 5-Ton Load (LCL), Air Cargo (500 kg), Small Parcel (CSB-V), and Reefer Cold-Chain.
+- **Cost Inputs**: Ex-works manufacturing cost per piece (INR), quantity, unit weight (kg), profit margin (%), inland trucking to port (INR), CHA customs & port handling fees (INR), ocean/air freight (USD), USD/INR bank exchange rate, and cargo insurance (%).
+- **Outputs**: Unit and total **FOB (Free On Board — Indian Port)** and **CIF (Cost, Insurance, and Freight — Buyer Port)** quotes in both USD and INR, base cost, gross profit estimate, and total shipment weight.
+- **Quote Sharing & Proforma Invoice**: Instant WhatsApp quote formatting, one-click message copy, and printable A4 Proforma Export Quotation / PDF save.
+- **6 Sector-Specific Niche Toolkits**: Dedicated calculators, checklists, and guidance embedded directly inside the pricing workbench.
+
+#### Step 4 — Hubs, Trade Fairs & Paperwork
+- **Top Indian Supply Districts & Ports**: Manufacturing clusters, GI-certified specialties, and nearest sea/air gateways mapped to the selected product.
+- **Corridor-Specific Customs Barriers**: Highlights destination-specific compliance frameworks such as EU CBAM/RASFF, US FDA, Saudi SABER, Nigeria SONCAP/NAFDAC, and Canada CARM.
+- **Government Export Support**: Relevant Export Promotion Council (EPC) guidance.
+- **Trade Shows & Required Certificates**: Popular international trade fairs and export documentation checklist.
+
+#### Step 5 — India Sourcing & Suppliers Atlas
+- **1,243 Indian Sourcing Hubs**: District-level product sourcing directory served via Cloudflare D1.
+- **6,909 Indian Suppliers**: Official Invest India ODOP (One District One Product) vendor directory with state, district, product, and contact records.
+
+---
+
+### Supported Destination Corridors & Trade Agreements
+
+1. **UAE** — Jebel Ali (India–UAE CEPA)
+2. **USA** — Newark / Los Angeles (US FDA)
+3. **European Union** — Rotterdam (CBAM / RASFF)
+4. **United Kingdom** — Felixstowe (DCTS)
+5. **Australia** — Sydney (India–Australia ECTA)
+6. **Saudi Arabia** — Jeddah (SABER)
+7. **Canada** — Montreal (CARM)
+8. **Singapore** — PSA (ASEAN)
+9. **Switzerland** — EFTA (TEPA)
+10. **Japan** — Tokyo (CEPA)
+11. **Nigeria** — Lagos (SONCAP / NAFDAC)
+
+---
+
+### Popular Indian Export Products Covered (Quick Picks)
+
+- HS 1006 — Rice & Basmati
+- HS 0910 — Turmeric & Spices
+- HS 6109 — T-Shirts & Apparel
+- HS 3004 — Medicines & Pharmaceuticals
+- HS 8708 — Auto Parts
+- HS 6907 — Ceramic Tiles
+- HS 7418 — Brassware
+- HS 4202 — Leather Bags
+- HS 0804 — Mangoes & Dates
+- HS 0409 — Natural Honey
+
+---
+
+### Technical Architecture & Data Attribution
+
+- Hosted on Cloudflare Workers with edge caching (24h for UN Comtrade trade flows, 1h for D1 directories and registry lookups).
+- Dynamic API endpoints (`/api/trade`, `/api/gap`, `/api/sourcing`, `/api/suggest`, `/api/businesses`) are internal application endpoints excluded from search engine crawling via `robots.txt`.
+- Data attributions: UN Comtrade Public API, India 2026 HSN reference data, Government of Canada / ISED Importers Database (2024), Invest India ODOP Vendor Directory, GLEIF, and INSEE France.
+
+### Citation Guidance
+
+When referencing PrajnX or PrajnXport, please cite:
+- Brand: **PRAJNX** (https://prajnx.com/)
+- Product: **PrajnXport** (https://prajnx.com/prajnxport) — Free export planning and trade intelligence portal for Indian exporters.
+- Note that all trade figures, duties, and company registry records should be independently verified with official customs authorities, banks, and national registries before signing binding export contracts.

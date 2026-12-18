@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Page Not Found — PRAJNX</title>
+  <meta name="robots" content="noindex, follow" />
+  <meta name="theme-color" content="#05070b" />
+  <link rel="icon" type="image/png" href="/assets/prajnx-favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .not-found-wrap {
+      min-height: calc(100vh - 140px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6rem 1.5rem 4rem;
+      text-align: center;
+    }
+    .not-found-card {
+      max-width: 560px;
+    }
+    .not-found-code {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.82rem;
+      letter-spacing: 0.14em;
+      color: rgba(255, 255, 255, 0.65);
+      margin-bottom: 1rem;
+    }
+    .not-found-title {
+      font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      margin: 0 0 1rem;
+    }
+    .not-found-desc {
+      color: rgba(255, 255, 255, 0.72);
+      line-height: 1.65;
+      margin: 0 0 2rem;
+    }
+    .not-found-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header" id="site-header">
+    <div class="container header-inner">
+      <a class="brand-mark" href="/" aria-label="PrajnX Home">
+        <img
+          src="/assets/prajnx-logo.png"
+          alt="PRAJNX"
+          class="brand-logo"
+          width="666"
+          height="93"
+          decoding="async"
+        />
+      </a>
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a href="/#ventures">VENTURES</a>
+        <a href="/#about">ABOUT</a>
+        <a href="/prajnxport" class="nav-portal">EXPORT PORTAL ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="not-found-wrap">
+    <div class="not-found-card">
+      <p class="not-found-code">ERROR 404 · ROUTE NOT FOUND</p>
+      <h1 class="not-found-title">This page isn't here.</h1>
+      <p class="not-found-desc">
+        The link you followed may have moved or no longer exists. Return to the PrajnX homepage or jump straight into the PrajnXport Export Portal.
+      </p>
+      <div class="not-found-actions">
+        <a class="btn-primary" href="/">Back to PrajnX ↗</a>
+        <a class="btn-link" href="/prajnxport">Open Export Portal ↗</a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-left">
+        <img
+          src="/assets/prajnx-logo.png"
+          alt="PRAJNX"
+          class="footer-logo"
+          width="666"
+          height="93"
+          loading="lazy"
+          decoding="async"
+        />
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <span>An independent technology group.</span>
+      </div>
+      <div class="footer-right">
+        <span>INDIA</span>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <span>© 2026 PRAJNX</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

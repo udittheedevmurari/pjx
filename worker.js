@@ -549,7 +549,8 @@ async function fetchGleifEntities(q, country) {
 async function fetchFranceInseeEntities(q) {
   const inseeUrl = `https://recherche-entreprises.api.gouv.fr/search?q=${encodeURIComponent(q)}&etat_administratif=A&per_page=10`;
   const res = await fetch(inseeUrl, {
-    headers: { Accept: "application/json", "User-Agent": "PrajnXport/1.0" }
+    headers: { Accept: "application/json", "User-Agent": "PrajnXport/1.0" },
+    signal: AbortSignal.timeout(6000)
   });
   if (!res.ok) return [];
   const data = await res.json();
@@ -570,6 +571,77 @@ async function fetchFranceInseeEntities(q) {
       verifyUrl: siren ? `https://annuaire-entreprises.data.gouv.fr/entreprise/${encodeURIComponent(siren)}` : "https://annuaire-entreprises.data.gouv.fr/"
     };
   });
+}
+
+async function fetchNorwayBrregEntities(q) {
+  const brregUrl = `https://data.brreg.no/enhetsregisteret/api/enheter?navn=${encodeURIComponent(q)}&size=12`;
+  const res = await fetch(brregUrl, {
+    headers: { Accept: "application/json", "User-Agent": "PrajnXport/1.0" },
+    signal: AbortSignal.timeout(6000)
+  });
+  if (!res.ok) return [];
+  const data = await res.json();
+  const rows = Array.isArray(data?._embedded?.enheter) ? data._embedded.enheter : [];
+  return rows
+    .filter((ent) => !ent?.konkurs && !ent?.underAvvikling)
+    .map((ent) => {
+      const addr = ent?.forretningsadresse || {};
+      const orgNr = ent?.organisasjonsnummer || "";
+      const nace = ent?.naeringskode1;
+      return {
+        name: ent?.navn || "Norwegian Company",
+        registry: "Norway Brønnøysund Register",
+        regId: orgNr ? `ORG ${orgNr}` : "",
+        country: "NO",
+        city: addr?.poststed || addr?.kommune || "",
+        region: addr?.land || "Norway",
+        postal: addr?.postnummer || "",
+        status: "ACTIVE",
+        category: nace?.kode ? `NACE ${nace.kode}` : "ACTIVE",
+        verifyUrl: orgNr
+          ? `https://virksomhet.brreg.no/nb/oppslag/enheter/${encodeURIComponent(orgNr)}`
+          : "https://www.brreg.no/"
+      };
+    });
+}
+
+async function fetchOpenFdaEntities(q) {
+  const safeQ = q.replace(/["'()]/g, " ").trim();
+  if (safeQ.length < 2) return [];
+  const expr = encodeURIComponent(`(labeler_name:"${safeQ}" OR brand_name:"${safeQ}" OR generic_name:"${safeQ}")`);
+  const fdaUrl = `https://api.fda.gov/drug/ndc.json?search=${expr}&limit=12`;
+  const res = await fetch(fdaUrl, {
+    headers: { Accept: "application/json", "User-Agent": "PrajnXport/1.0" },
+    signal: AbortSignal.timeout(6000)
+  });
+  if (!res.ok) return [];
+  const data = await res.json();
+  const rows = Array.isArray(data?.results) ? data.results : [];
+  const seen = new Set();
+  const items = [];
+  for (const r of rows) {
+    const labeler = String(r?.labeler_name || "").trim();
+    if (!labeler) continue;
+    const key = labeler.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const ndc = r?.product_ndc || "";
+    items.push({
+      name: labeler,
+      registry: "US FDA NDC Registry",
+      regId: ndc ? `NDC ${ndc}` : "FDA",
+      country: "US",
+      city: "",
+      region: "United States",
+      postal: "",
+      status: "ACTIVE",
+      category: r?.marketing_category || "PHARMA / OTC",
+      verifyUrl: ndc
+        ? `https://dps.fda.gov/ndc/search?ndc=${encodeURIComponent(ndc)}`
+        : "https://dps.fda.gov/ndc"
+    });
+  }
+  return items;
 }
 
 function buildForeignQueryParts(q, hs, matchedHs4) {
@@ -752,6 +824,12 @@ async function handleBusinesses(url, request, env, ctx) {
     if (country === "ALL" || country === "FR") {
       tasks.push(fetchFranceInseeEntities(q));
     }
+    if (country === "ALL" || country === "NO") {
+      tasks.push(fetchNorwayBrregEntities(q));
+    }
+    if (country === "ALL" || country === "US") {
+      tasks.push(fetchOpenFdaEntities(q));
+    }
     const settled = await Promise.allSettled(tasks);
     const items = [];
     for (const s of settled) {
@@ -767,7 +845,7 @@ async function handleBusinesses(url, request, env, ctx) {
         country,
         total: items.length,
         items,
-        source: "Live Registry Proxy · GLEIF (Global) & France INSEE Annuaire"
+        source: "Live Registry Proxy · GLEIF (Global), France INSEE, Norway Brønnøysund & US FDA NDC"
       },
       200,
       DIRECTORY_CACHE_SECONDS

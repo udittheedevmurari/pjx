@@ -19,6 +19,7 @@
     NL: "Netherlands",
     JP: "Japan",
     AU: "Australia",
+    NO: "Norway",
     IN: "India"
   };
 
@@ -97,7 +98,7 @@
     if (clearBtn) clearBtn.hidden = isLive;
     if (noteEl) {
       noteEl.textContent = isLive
-        ? "Real-time lookup against the Global Legal Entity Identifier (GLEIF) and France INSEE active company registers. Confirm legal standing before exporting."
+        ? "Real-time lookup against GLEIF (Global LEI), France INSEE, Norway Brønnøysund, and US FDA NDC official company registers. Confirm legal standing before exporting."
         : "Real companies recorded importing this HS category in 2024 (Govt of Canada ISED Importers Directory), with an instant filter for buyers who already source from India.";
     }
     if (isLive) {
@@ -269,11 +270,12 @@
           <div class="dir-field">
             <label for="dir-live-country">Target Country</label>
             <select id="dir-live-country" class="dir-select">
-              <option value="ALL">All Countries (GLEIF Global + France INSEE)</option>
-              <option value="US">United States (US)</option>
+              <option value="ALL">All Countries (GLEIF + INSEE + Norway + US FDA)</option>
+              <option value="US">United States (US · GLEIF + FDA NDC)</option>
               <option value="GB">United Kingdom (GB)</option>
               <option value="DE">Germany (DE)</option>
               <option value="FR">France (FR · Official INSEE + LEI)</option>
+              <option value="NO">Norway (NO · Official Brønnøysund + LEI)</option>
               <option value="AE">United Arab Emirates (AE)</option>
               <option value="SG">Singapore (SG)</option>
               <option value="CA">Canada (CA)</option>

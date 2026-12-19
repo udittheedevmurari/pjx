@@ -473,6 +473,8 @@
           const loc = [item.city, item.region, item.postal].filter(Boolean).join(", ");
           const hsLabel = item.hsDesc ? `${item.hs6 || item.hs4} · ${item.hsDesc}` : `${item.hs6 || item.hs4}`;
           const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(item.company + " " + (item.city || "") + " importer")}`;
+          const linkedinUrl = `https://www.google.com/search?q=${encodeURIComponent(`site:linkedin.com/in "${item.company}" (procurement OR buyer OR sourcing OR import)`)}`;
+          const manifestUrl = `https://www.importinfo.com/search?q=${encodeURIComponent(item.company)}`;
           return `
             <div class="dir-card">
               <div>
@@ -486,8 +488,10 @@
                 <p class="dir-card-sub"><strong>Origins:</strong> ${esc(item.origin || "Reported Importer")}</p>
               </div>
               <div class="dir-card-actions">
-                <a class="dir-contact-link" href="${searchUrl}" target="_blank" rel="noopener noreferrer">Find Website / Contact ↗</a>
-                <button type="button" class="dir-contact-link dir-pin-btn" data-pin-buyer="${esc(item.company)}" data-pin-loc="${esc(loc || "Canada")}">Pin Buyer +</button>
+                <a class="dir-contact-link" href="${searchUrl}" target="_blank" rel="noopener noreferrer">Website ↗</a>
+                <a class="dir-contact-link" href="${linkedinUrl}" target="_blank" rel="noopener noreferrer">Buyer LinkedIn ↗</a>
+                <a class="dir-contact-link" href="${manifestUrl}" target="_blank" rel="noopener noreferrer">US B/L ↗</a>
+                <button type="button" class="dir-contact-link dir-pin-btn" data-pin-buyer="${esc(item.company)}" data-pin-loc="${esc(loc || "Canada")}">Pin +</button>
               </div>
             </div>
           `;
@@ -524,7 +528,7 @@
       return;
     }
 
-    summary.textContent = "Querying GLEIF & France INSEE official registries…";
+    summary.textContent = "Querying GLEIF, France INSEE, Norway Brønnøysund & US FDA NDC…";
     grid.innerHTML = `<div class="dir-empty">Checking live global company records…</div>`;
 
     try {
@@ -542,6 +546,8 @@
       grid.innerHTML = data.items
         .map((ent) => {
           const loc = [ent.city, ent.region, COUNTRY_LABELS[ent.country] || ent.country].filter(Boolean).join(", ");
+          const linkedinUrl = `https://www.google.com/search?q=${encodeURIComponent(`site:linkedin.com/in "${ent.name}" (procurement OR buyer OR sourcing OR import)`)}`;
+          const manifestUrl = `https://www.importinfo.com/search?q=${encodeURIComponent(ent.name)}`;
           return `
             <div class="dir-card">
               <div>
@@ -552,10 +558,13 @@
                 <h4 class="dir-card-title">${esc(ent.name)}</h4>
                 <p class="dir-card-sub"><strong>ID:</strong> ${esc(ent.regId || "Registered")}</p>
                 <p class="dir-card-sub"><strong>HQ:</strong> ${esc(loc || "Global")}</p>
+                ${ent.category ? `<p class="dir-card-sub"><strong>Classification:</strong> ${esc(ent.category)}</p>` : ""}
               </div>
               <div class="dir-card-actions">
                 <a class="dir-contact-link" href="${esc(ent.verifyUrl)}" target="_blank" rel="noopener noreferrer">Official Record ↗</a>
-                <button type="button" class="dir-contact-link dir-pin-btn" data-pin-buyer="${esc(ent.name)}" data-pin-loc="${esc(loc || "Global")}">Pin Buyer +</button>
+                <a class="dir-contact-link" href="${linkedinUrl}" target="_blank" rel="noopener noreferrer">Buyer LinkedIn ↗</a>
+                <a class="dir-contact-link" href="${manifestUrl}" target="_blank" rel="noopener noreferrer">US B/L ↗</a>
+                <button type="button" class="dir-contact-link dir-pin-btn" data-pin-buyer="${esc(ent.name)}" data-pin-loc="${esc(loc || "Global")}">Pin +</button>
               </div>
             </div>
           `;

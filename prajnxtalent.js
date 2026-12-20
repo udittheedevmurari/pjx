@@ -280,6 +280,8 @@
     localStorage.setItem(STORAGE_KEYS.theme, state.theme);
     const btn = getEl("theme-toggle");
     if (btn) btn.textContent = state.theme === "dark" ? "☀ Light" : "☾ Dark";
+    if (getEl("chart-benchmarks")) renderBenchmarks();
+    if (getEl("chart-calc-bar")) updateCalculator();
   }
 
   function applyCurrency(curr) {
@@ -289,6 +291,7 @@
       btn.classList.toggle("is-active", btn.getAttribute("data-currency") === state.currency);
     });
     renderBenchmarks();
+    renderOpportunities();
     updateCalculator();
   }
 
@@ -433,6 +436,8 @@
         ? ROLE_BENCHMARKS
         : ROLE_BENCHMARKS.filter((r) => r.track === state.trackFilter);
 
+    renderBenchmarkChart(rows);
+
     body.innerHTML = rows
       .map((r) => {
         const indiaAnnual = r.indiaMonthlyUsd * 12;
@@ -449,7 +454,12 @@
             <td class="t-num">${formatMoney(r.indiaMonthlyUsd)}/mo</td>
             <td class="t-num">${formatCompactAnnual(r.usAnnualUsd)}/yr</td>
             <td class="t-num">${formatCompactAnnual(r.euAnnualUsd)}/yr</td>
-            <td class="t-num" style="color: var(--t-emerald);">~${savingsPct}% vs US</td>
+            <td class="t-num" style="color: var(--t-emerald);">
+              <div class="t-delta-bar-wrap">
+                <div class="t-delta-mini"><div class="t-delta-mini-fill" style="width:${Math.max(0, Math.min(100, savingsPct))}%;"></div></div>
+                <span>~${savingsPct}%</span>
+              </div>
+            </td>
             <td><span class="t-badge ${demandBadge}">${escapeHtml(r.demand)}</span></td>
           </tr>
         `;
@@ -508,6 +518,272 @@
     return parts.map((p) => p[0] || "").join("").toUpperCase() || "PX";
   }
 
+  function buildRingSvg(pct, size = 104, stroke = 10, color = "#0b5ed7", centerText = null) {
+    const safePct = Math.max(0, Math.min(100, Math.round(pct)));
+    const r = (size - stroke) / 2;
+    const circ = 2 * Math.PI * r;
+    const offset = circ * (1 - safePct / 100);
+    const label = centerText !== null ? centerText : `${safePct}%`;
+    return `
+      <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${safePct} percent">
+        <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--t-bar-bg)" stroke-width="${stroke}" />
+        <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}"
+          stroke-linecap="round" stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"
+          transform="rotate(-90 ${size / 2} ${size / 2})" style="transition: stroke-dashoffset 0.35s ease;" />
+        <text x="50%" y="50%" dominant-baseline="central" text-anchor="middle"
+          fill="var(--t-text)" font-size="${size < 70 ? 13 : 19}" font-weight="600"
+          font-family="JetBrains Mono, monospace">${escapeHtml(label)}</text>
+      </svg>
+    `;
+  }
+
+  function renderBenchmarkChart(rows) {
+    const mount = getEl("chart-benchmarks");
+    if (!mount) return;
+    const maxAnnual = Math.max(...rows.map((r) => r.usAnnualUsd), 1);
+    const usBarColor = state.theme === "dark" ? "#94a3b8" : "#0c1829";
+    mount.innerHTML = `<div class="t-hbar-list">${rows
+      .map((r) => {
+        const indiaAnn = r.indiaMonthlyUsd * 12;
+        const pctIn = Math.max(3, (indiaAnn / maxAnnual) * 100);
+        const pctEu = Math.max(3, (r.euAnnualUsd / maxAnnual) * 100);
+        const pctUs = Math.max(3, (r.usAnnualUsd / maxAnnual) * 100);
+        return `
+          <div class="t-grouped-row ${r.id === state.selectedRoleId ? "is-selected" : ""}" data-chart-role="${escapeHtml(r.id)}">
+            <div class="t-grouped-title">
+              <span>${escapeHtml(r.title)}</span>
+              <span class="t-mono" style="color: var(--t-emerald);">India ~${Math.round(((r.usAnnualUsd - indiaAnn) / r.usAnnualUsd) * 100)}% lower</span>
+            </div>
+            <div class="t-grouped-bars">
+              <div class="t-g-line"><div class="t-g-track"><div class="t-g-fill" style="width:${pctIn.toFixed(1)}%;background:#0a7b52;"></div></div><span class="t-g-val">${formatCompactAnnual(indiaAnn)}</span></div>
+              <div class="t-g-line"><div class="t-g-track"><div class="t-g-fill" style="width:${pctEu.toFixed(1)}%;background:#3b82f6;"></div></div><span class="t-g-val">${formatCompactAnnual(r.euAnnualUsd)}</span></div>
+              <div class="t-g-line"><div class="t-g-track"><div class="t-g-fill" style="width:${pctUs.toFixed(1)}%;background:${usBarColor};"></div></div><span class="t-g-val">${formatCompactAnnual(r.usAnnualUsd)}</span></div>
+            </div>
+          </div>
+        `;
+      })
+      .join("")}</div>`;
+
+    mount.querySelectorAll("[data-chart-role]").forEach((el) => {
+      el.addEventListener("click", () => {
+        const id = el.getAttribute("data-chart-role");
+        const role = ROLE_BENCHMARKS.find((item) => item.id === id);
+        if (!role) return;
+        state.selectedRoleId = id;
+        if (getEl("calc-role")) getEl("calc-role").value = id;
+        if (getEl("calc-monthly-usd")) getEl("calc-monthly-usd").value = String(role.indiaMonthlyUsd);
+        if (getEl("calc-local-usd")) getEl("calc-local-usd").value = String(role.usAnnualUsd);
+        renderBenchmarks();
+        updateCalculator();
+      });
+    });
+  }
+
+  function renderLiveAnalytics(filtered) {
+    const trackEl = getEl("chart-tracks-donut");
+    const regionEl = getEl("chart-regions-bar");
+    const indiaEl = getEl("chart-india-gauge");
+    const srcEl = getEl("chart-sources-bar");
+    if (!trackEl || !regionEl || !indiaEl || !srcEl) return;
+
+    const dataset = filtered.length ? filtered : state.liveJobs;
+    const total = dataset.length;
+
+    // 1. Track Donut
+    const trackCounts = new Map();
+    for (const j of dataset) {
+      const k = j.track || "Operations & Other";
+      trackCounts.set(k, (trackCounts.get(k) || 0) + 1);
+    }
+    const trackEntries = Array.from(trackCounts.entries()).sort((a, b) => b[1] - a[1]);
+    const palette = ["#0b5ed7", "#0a7b52", "#6366f1", "#d97706", "#0891b2", "#64748b"];
+    if (!total) {
+      trackEl.innerHTML = `<p class="t-role-sub">Waiting for live job sync…</p>`;
+    } else {
+      const size = 128;
+      const stroke = 20;
+      const r = (size - stroke) / 2;
+      const circ = 2 * Math.PI * r;
+      let offsetAcc = 0;
+      const slices = trackEntries
+        .map(([name, cnt], idx) => {
+          const frac = cnt / total;
+          const dash = frac * circ;
+          const color = palette[idx % palette.length];
+          const svg = `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}" stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-offsetAcc).toFixed(2)}" transform="rotate(-90 ${size / 2} ${size / 2})" />`;
+          offsetAcc += dash;
+          return { name, cnt, pct: Math.round(frac * 100), color, svg };
+        });
+      trackEl.innerHTML = `
+        <div class="t-donut-wrap">
+          <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="Openings by track">
+            <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--t-bar-bg)" stroke-width="${stroke}" />
+            ${slices.map((s) => s.svg).join("")}
+            <text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" fill="var(--t-text)" font-size="18" font-weight="600" font-family="JetBrains Mono, monospace">${total}</text>
+          </svg>
+          <div class="t-donut-legend">
+            ${slices
+              .map(
+                (s) => `
+              <div class="t-donut-leg-row">
+                <span class="t-leg-item"><span class="t-leg-dot" style="background:${s.color};"></span>${escapeHtml(s.name)}</span>
+                <span class="t-mono" style="color:var(--t-text-secondary);">${s.cnt} (${s.pct}%)</span>
+              </div>`
+              )
+              .join("")}
+          </div>
+        </div>`;
+    }
+
+    // 2. Regions Bar
+    const regCounts = new Map();
+    for (const j of dataset) {
+      const k = j.region || "Global";
+      regCounts.set(k, (regCounts.get(k) || 0) + 1);
+    }
+    const regEntries = Array.from(regCounts.entries()).sort((a, b) => b[1] - a[1]);
+    const maxReg = Math.max(...regEntries.map((x) => x[1]), 1);
+    const regColors = { Global: "#0a7b52", US: "#0b5ed7", Europe: "#6366f1", UK: "#0891b2" };
+    regionEl.innerHTML = !total
+      ? `<p class="t-role-sub">Waiting for live job sync…</p>`
+      : `<div class="t-hbar-list">${regEntries
+          .map(([reg, cnt]) => {
+            const pct = (cnt / maxReg) * 100;
+            return `
+              <div class="t-hbar-row">
+                <div class="t-hbar-meta"><span class="t-hbar-label">${escapeHtml(reg)}</span><span class="t-hbar-val">${cnt} (${Math.round((cnt / total) * 100)}%)</span></div>
+                <div class="t-hbar-track"><div class="t-hbar-fill" style="width:${pct.toFixed(1)}%;background:${regColors[reg] || "#64748b"};"></div></div>
+              </div>`;
+          })
+          .join("")}</div>`;
+
+    // 3. India-Eligible Gauge
+    const indiaCnt = dataset.filter((j) => j.indiaEligible).length;
+    const indiaPct = total ? Math.round((indiaCnt / total) * 100) : 0;
+    indiaEl.innerHTML = `
+      <div class="t-gauge-wrap">
+        ${buildRingSvg(indiaPct, 112, 12, "#0a7b52")}
+        <div class="t-gauge-copy">
+          <span class="t-gauge-big">${indiaCnt} / ${total}</span>
+          openings explicitly marked <strong>Worldwide, Global, APAC, or India-eligible</strong> in the current view.
+        </div>
+      </div>`;
+
+    // 4. Live Sources Bar
+    if (!state.sources.length) {
+      srcEl.innerHTML = `<p class="t-role-sub">Source metrics appear after live sync completes.</p>`;
+    } else {
+      const maxSrc = Math.max(...state.sources.map((s) => s.count || 0), 1);
+      srcEl.innerHTML = `<div class="t-hbar-list">${state.sources
+        .map((s) => {
+          const pct = s.ok ? Math.max(4, (s.count / maxSrc) * 100) : 0;
+          return `
+            <div class="t-hbar-row">
+              <div class="t-hbar-meta">
+                <span class="t-hbar-label">${escapeHtml(s.name)}</span>
+                <span class="t-hbar-val" style="color:${s.ok ? "var(--t-emerald)" : "var(--t-amber)"};">${s.ok ? `${s.count} live` : "offline"}</span>
+              </div>
+              <div class="t-hbar-track"><div class="t-hbar-fill" style="width:${pct.toFixed(1)}%;background:${s.ok ? "#0b5ed7" : "#d97706"};"></div></div>
+            </div>`;
+        })
+        .join("")}</div>`;
+    }
+  }
+
+  function renderCalcCharts({ monthlyUsd, feeUsd, eorMonthlyUsd, netMonthlyUsd, localAnnualUsd, annualEmployerUsd }) {
+    const barMount = getEl("chart-calc-bar");
+    const areaMount = getEl("chart-calc-area");
+    const barTitle = getEl("chart-calc-bar-title");
+    const areaTitle = getEl("chart-calc-area-title");
+    if (!barMount || !areaMount) return;
+
+    if (state.audience === "employer") {
+      if (barTitle) barTitle.textContent = "Annual Cost vs. Local US/EU Benchmark";
+      if (areaTitle) areaTitle.textContent = "Cumulative 12-Month Cost Savings";
+      const maxCost = Math.max(localAnnualUsd, annualEmployerUsd, 1);
+      const indiaBase = monthlyUsd * 12;
+      const eorAnnual = eorMonthlyUsd * 12;
+      const savings = Math.max(0, localAnnualUsd - annualEmployerUsd);
+      barMount.innerHTML = `<div class="t-hbar-list">
+        <div class="t-hbar-row">
+          <div class="t-hbar-meta"><span class="t-hbar-label">Local US / EU Benchmark</span><span class="t-hbar-val">${formatMoney(localAnnualUsd)}/yr</span></div>
+          <div class="t-hbar-track"><div class="t-hbar-fill" style="width:${((localAnnualUsd / maxCost) * 100).toFixed(1)}%;background:${state.theme === "dark" ? "#94a3b8" : "#0c1829"};"></div></div>
+        </div>
+        <div class="t-hbar-row">
+          <div class="t-hbar-meta"><span class="t-hbar-label">Direct India Pay + EOR</span><span class="t-hbar-val">${formatMoney(annualEmployerUsd)}/yr</span></div>
+          <div class="t-hbar-track"><div class="t-hbar-fill" style="width:${((annualEmployerUsd / maxCost) * 100).toFixed(1)}%;background:#0b5ed7;"></div></div>
+        </div>
+        <div class="t-hbar-row">
+          <div class="t-hbar-meta"><span class="t-hbar-label">Estimated Annual Savings</span><span class="t-hbar-val" style="color:var(--t-emerald);">${formatMoney(savings)}/yr</span></div>
+          <div class="t-hbar-track"><div class="t-hbar-fill" style="width:${((savings / maxCost) * 100).toFixed(1)}%;background:#0a7b52;"></div></div>
+        </div>
+        <div class="t-role-sub" style="margin-top:0.2rem;">India Base: ${formatMoney(indiaBase)} · EOR Overhead: ${formatMoney(eorAnnual)}</div>
+      </div>`;
+      renderAreaLineChart(areaMount, Math.max(0, (localAnnualUsd - annualEmployerUsd) / 12), "#0a7b52", "Cumulative Savings");
+    } else {
+      if (barTitle) barTitle.textContent = "Monthly Contract Payout Breakdown";
+      if (areaTitle) areaTitle.textContent = "Cumulative 12-Month Net Receipts";
+      const maxVal = Math.max(monthlyUsd, 1);
+      barMount.innerHTML = `<div class="t-hbar-list">
+        <div class="t-hbar-row">
+          <div class="t-hbar-meta"><span class="t-hbar-label">Gross Contract Rate</span><span class="t-hbar-val">${formatMoney(monthlyUsd)}/mo</span></div>
+          <div class="t-hbar-track"><div class="t-hbar-fill" style="width:100%;background:#0b5ed7;"></div></div>
+        </div>
+        <div class="t-hbar-row">
+          <div class="t-hbar-meta"><span class="t-hbar-label">Net Take-Home (Pre-Tax)</span><span class="t-hbar-val" style="color:var(--t-emerald);">${formatMoney(netMonthlyUsd)}/mo</span></div>
+          <div class="t-hbar-track"><div class="t-hbar-fill" style="width:${((netMonthlyUsd / maxVal) * 100).toFixed(1)}%;background:#0a7b52;"></div></div>
+        </div>
+        <div class="t-hbar-row">
+          <div class="t-hbar-meta"><span class="t-hbar-label">FX / Wire / Platform Fee</span><span class="t-hbar-val" style="color:var(--t-amber);">${formatMoney(feeUsd)}/mo</span></div>
+          <div class="t-hbar-track"><div class="t-hbar-fill" style="width:${Math.max(1.5, (feeUsd / maxVal) * 100).toFixed(1)}%;background:#d97706;"></div></div>
+        </div>
+        <div class="t-role-sub" style="margin-top:0.2rem;">Export GST with LUT: <strong>0% Zero-Rated*</strong></div>
+      </div>`;
+      renderAreaLineChart(areaMount, netMonthlyUsd, "#0b5ed7", "Cumulative Net");
+    }
+  }
+
+  function renderAreaLineChart(mount, monthlyStepUsd, color, label) {
+    const w = 420;
+    const h = 150;
+    const padL = 14;
+    const padR = 14;
+    const padT = 18;
+    const padB = 26;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+    const maxY = Math.max(monthlyStepUsd * 12, 1);
+
+    const pts = Array.from({ length: 12 }, (_, idx) => {
+      const m = idx + 1;
+      const val = monthlyStepUsd * m;
+      const x = padL + (idx / 11) * plotW;
+      const y = padT + plotH - (val / maxY) * plotH;
+      return { m, val, x, y };
+    });
+
+    const linePath = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+    const areaPath = `${linePath} L${pts[11].x.toFixed(1)},${(padT + plotH).toFixed(1)} L${pts[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
+    const gridLines = [0, 0.5, 1]
+      .map((f) => {
+        const y = padT + plotH * (1 - f);
+        return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="var(--t-border)" stroke-dasharray="3 3" />`;
+      })
+      .join("");
+
+    mount.innerHTML = `
+      <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;" role="img" aria-label="${escapeHtml(label)}">
+        ${gridLines}
+        <path d="${areaPath}" fill="${color}" fill-opacity="0.14" />
+        <path d="${linePath}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+        ${pts.filter((_, i) => i === 0 || i === 5 || i === 11).map((p) => `
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="${color}" />
+          <text x="${p.x.toFixed(1)}" y="${(h - 7)}" text-anchor="${p.m === 1 ? "start" : p.m === 12 ? "end" : "middle"}" fill="var(--t-text-muted)" font-size="10" font-family="JetBrains Mono, monospace">M${p.m}</text>
+        `).join("")}
+        <text x="${w - padR}" y="12" text-anchor="end" fill="var(--t-text)" font-size="11" font-weight="600" font-family="JetBrains Mono, monospace">${escapeHtml(formatCompactAnnual(maxY))}</text>
+      </svg>`;
+  }
+
   function renderOpportunities() {
     const grid = getEl("opp-grid");
     const countEl = getEl("opp-count");
@@ -517,6 +793,7 @@
 
     const filtered = getFilteredOpportunities();
     const slice = filtered.slice(0, state.visibleLimit);
+    renderLiveAnalytics(filtered);
 
     if (countEl) {
       countEl.textContent = `${filtered.length} live ${filtered.length === 1 ? "role" : "roles"} matched`;
@@ -682,6 +959,8 @@
         `;
       }
     }
+
+    renderCalcCharts({ monthlyUsd, feeUsd, eorMonthlyUsd, netMonthlyUsd, localAnnualUsd, annualEmployerUsd });
   }
 
   function buildOfferSummary() {
@@ -703,11 +982,11 @@
   }
 
   function renderChecklists() {
-    renderChecklistGroup("talent-checklist", "talent-progress", "talent-progress-bar", TALENT_CHECKS);
-    renderChecklistGroup("employer-checklist", "employer-progress", "employer-progress-bar", EMPLOYER_CHECKS);
+    renderChecklistGroup("talent-checklist", "talent-progress", "talent-progress-bar", "talent-ring", TALENT_CHECKS, "#0a7b52");
+    renderChecklistGroup("employer-checklist", "employer-progress", "employer-progress-bar", "employer-ring", EMPLOYER_CHECKS, "#0b5ed7");
   }
 
-  function renderChecklistGroup(listId, countId, barId, items) {
+  function renderChecklistGroup(listId, countId, barId, ringId, items, ringColor) {
     const ul = getEl(listId);
     if (!ul) return;
     let done = 0;
@@ -729,10 +1008,13 @@
       })
       .join("");
 
+    const pct = Math.round((done / items.length) * 100);
     const countEl = getEl(countId);
     if (countEl) countEl.textContent = `${done} / ${items.length} completed`;
     const barEl = getEl(barId);
-    if (barEl) barEl.style.width = `${Math.round((done / items.length) * 100)}%`;
+    if (barEl) barEl.style.width = `${pct}%`;
+    const ringEl = getEl(ringId);
+    if (ringEl) ringEl.innerHTML = buildRingSvg(pct, 58, 6, ringColor);
 
     ul.querySelectorAll("input[data-check-id]").forEach((input) => {
       input.addEventListener("change", () => {

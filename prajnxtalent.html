@@ -236,6 +236,21 @@
           <button type="button" class="t-chip-btn" data-track-filter="Design & Product">Design &amp; Product</button>
         </div>
 
+        <div class="t-card t-chart-card" style="margin-bottom: 1.25rem;">
+          <div class="t-chart-head">
+            <div>
+              <p class="t-section-kicker" style="margin: 0;">Visual Comparison</p>
+              <h3 class="t-chart-title">Annual Compensation: India Direct vs. Europe vs. United States</h3>
+            </div>
+            <div class="t-chart-legend">
+              <span class="t-leg-item"><span class="t-leg-dot" style="background: #0a7b52;"></span>India Direct</span>
+              <span class="t-leg-item"><span class="t-leg-dot" style="background: #3b82f6;"></span>EU Benchmark</span>
+              <span class="t-leg-item"><span class="t-leg-dot" style="background: #0c1829;" id="leg-us-dot"></span>US Benchmark</span>
+            </div>
+          </div>
+          <div id="chart-benchmarks" class="t-chart-body"></div>
+        </div>
+
         <div class="t-table-wrap">
           <table class="t-table">
             <thead>
@@ -283,6 +298,48 @@
           </div>
           <div class="t-sync-right">
             <button type="button" class="t-btn t-btn-secondary t-btn-sm" id="sync-now-btn">↻ Sync Now</button>
+          </div>
+        </div>
+
+        <div class="t-analytics-grid" id="live-analytics-grid" aria-label="Live job market charts">
+          <div class="t-card t-chart-card">
+            <div class="t-chart-head">
+              <div>
+                <p class="t-section-kicker" style="margin: 0;">Track Share</p>
+                <h3 class="t-chart-title">Live Openings by Track</h3>
+              </div>
+            </div>
+            <div id="chart-tracks-donut" class="t-chart-body"></div>
+          </div>
+
+          <div class="t-card t-chart-card">
+            <div class="t-chart-head">
+              <div>
+                <p class="t-section-kicker" style="margin: 0;">Geography</p>
+                <h3 class="t-chart-title">Live Openings by Region</h3>
+              </div>
+            </div>
+            <div id="chart-regions-bar" class="t-chart-body"></div>
+          </div>
+
+          <div class="t-card t-chart-card">
+            <div class="t-chart-head">
+              <div>
+                <p class="t-section-kicker" style="margin: 0;">Access Ratio</p>
+                <h3 class="t-chart-title">Global / India-Eligible Share</h3>
+              </div>
+            </div>
+            <div id="chart-india-gauge" class="t-chart-body"></div>
+          </div>
+
+          <div class="t-card t-chart-card">
+            <div class="t-chart-head">
+              <div>
+                <p class="t-section-kicker" style="margin: 0;">Feed Health</p>
+                <h3 class="t-chart-title">Live Sync Sources Breakdown</h3>
+              </div>
+            </div>
+            <div id="chart-sources-bar" class="t-chart-body"></div>
           </div>
         </div>
 
@@ -391,6 +448,27 @@
             </p>
           </div>
         </div>
+
+        <div class="t-calc-charts-grid">
+          <div class="t-card t-chart-card">
+            <div class="t-chart-head">
+              <div>
+                <p class="t-section-kicker" style="margin: 0;">Cost Structure</p>
+                <h3 class="t-chart-title" id="chart-calc-bar-title">Monthly Breakdown</h3>
+              </div>
+            </div>
+            <div id="chart-calc-bar" class="t-chart-body"></div>
+          </div>
+          <div class="t-card t-chart-card">
+            <div class="t-chart-head">
+              <div>
+                <p class="t-section-kicker" style="margin: 0;">12-Month Trajectory</p>
+                <h3 class="t-chart-title" id="chart-calc-area-title">Cumulative 12-Month Cashflow</h3>
+              </div>
+            </div>
+            <div id="chart-calc-area" class="t-chart-body"></div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -409,20 +487,26 @@
 
         <div class="t-playbook-grid">
           <div class="t-card">
-            <div style="display: flex; justify-content: space-between; align-items: baseline;">
-              <h3 style="margin: 0; font-size: 1.08rem;">For Indian Talent (Export of Services)</h3>
-              <span class="t-mono" id="talent-progress" style="color: var(--t-accent-text);">0 / 5 completed</span>
+            <div class="t-check-head">
+              <div id="talent-ring" class="t-mini-ring-wrap"></div>
+              <div style="flex: 1;">
+                <h3 style="margin: 0; font-size: 1.08rem;">For Indian Talent (Export of Services)</h3>
+                <span class="t-mono" id="talent-progress" style="color: var(--t-accent-text);">0 / 5 completed</span>
+                <div class="t-progress-bar"><div class="t-progress-fill" id="talent-progress-bar" style="width: 0%;"></div></div>
+              </div>
             </div>
-            <div class="t-progress-bar"><div class="t-progress-fill" id="talent-progress-bar" style="width: 0%;"></div></div>
             <ul class="t-check-list" id="talent-checklist"></ul>
           </div>
 
           <div class="t-card">
-            <div style="display: flex; justify-content: space-between; align-items: baseline;">
-              <h3 style="margin: 0; font-size: 1.08rem;">For US &amp; European Employers</h3>
-              <span class="t-mono" id="employer-progress" style="color: var(--t-accent-text);">0 / 5 completed</span>
+            <div class="t-check-head">
+              <div id="employer-ring" class="t-mini-ring-wrap"></div>
+              <div style="flex: 1;">
+                <h3 style="margin: 0; font-size: 1.08rem;">For US &amp; European Employers</h3>
+                <span class="t-mono" id="employer-progress" style="color: var(--t-accent-text);">0 / 5 completed</span>
+                <div class="t-progress-bar"><div class="t-progress-fill" id="employer-progress-bar" style="width: 0%;"></div></div>
+              </div>
             </div>
-            <div class="t-progress-bar"><div class="t-progress-fill" id="employer-progress-bar" style="width: 0%;"></div></div>
             <ul class="t-check-list" id="employer-checklist"></ul>
           </div>
         </div>

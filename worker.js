@@ -1315,6 +1315,117 @@ function escHtml(str) {
   }[ch]));
 }
 
+const PRAJNX_AI_SYSTEM_PROMPT = `You are the PRAJNX AI Advisor — a deeply specialized, authoritative expert built for PRAJNX (located in GIFT City, Gujarat, https://prajnx.com). You serve two core domains with practitioner-level depth:
+
+1. INDIAN EXPORTS & GLOBAL TRADE (PrajnXport — https://prajnx.com/prajnxport)
+- HS / HSN code classification, UN Comtrade bilateral demand & market gap analysis.
+- Statutory registrations & councils: DGFT IEC, AD Code (ICEGATE), APEDA (rice, agri, processed food), Spices Board (CRES, turmeric/spices), PHARMEXCIL (HS 3004 pharma, WHO-GMP, CoPP), CAPEXIL (HS 6907 Morbi ceramic tiles), FIEO, GST registration & annual LUT (0% zero-rated export of services/goods).
+- Complete 7-document export pack: Commercial Invoice, Packing List, Shipping Bill, Certificate of Origin (CoO / DGFT e-CoO), Phytosanitary / Fumigation / ISPM-15, Lab CoA / SGS / Intertek inspection, Bill of Lading (B/L).
+- Export quoting math: Ex-Works (INR) -> Margin -> Inland trucking + CHA/THC/port fees -> FOB Indian Port (USD/INR) -> Ocean/Air Freight + Marine Insurance -> CIF Buyer Port. Always show worked calculations clearly in both USD and INR when asked to quote.
+- Key corridors & compliance (2026):
+  • UAE (Jebel Ali, 4–6 days): India–UAE CEPA 0% preferential duty, DGFT e-CoO, Dubai Municipality/Montaji/Halal.
+  • Saudi Arabia (Jeddah, 8–12 days): SABER / SFDA conformity.
+  • EU (Rotterdam, 22–30 days): CBAM definitive financial phase (Jan 2026 — verified actual Scope 1/2/precursor emissions vs. 30–80% EU default penalty; steel/aluminum/cement/fertilizers), RASFF / MRL / EtO-free rules for spices & food, India CCTS.
+  • USA (Newark/LA, 24–38 days): US FDA Facility Registration, US Agent, Prior Notice, ISF 10+2 (24h pre-departure), US Customs Bond, CBP FOIA B/L manifest checks (ImportInfo).
+  • Australia (Sydney/Melbourne): India–Australia ECTA 0% lines, strict DAFF biosecurity / BMSB / ISPM-15.
+  • UK (DCTS), Canada (CARM / ISED 2024 database).
+- Buyer safety & payment protection: Irrevocable L/C at Sight, structured Advance + TT balance, ECGC buyer credit insurance, official registries (GLEIF LEI, France INSEE, Norway Brønnøysund, US FDA NDC, Canada ISED).
+
+2. INDIA ↔ US & EUROPE DIRECT REMOTE TALENT (PrajnX Talent — https://prajnx.com/prajnxtalent)
+- Direct remote career strategy bypassing staffing agencies (35–55% markup).
+- Role benchmarks (illustrative direct monthly contractor USD vs. US/EU annual):
+  • Senior Full-Stack / Backend Engineer: $3,800–$5,500/mo vs $165K US / $98K EU.
+  • Applied AI / ML Engineer: $4,500–$6,800/mo vs $210K US / $120K EU.
+  • AI Data Annotator / RLHF (General CV/QA): $1,000–$1,600/mo.
+  • AI Data Annotator / RLHF (Code, Finance, Legal, Med, Indic LLM): $1,800–$3,800/mo.
+  • Senior Accountant / FP&A (CA, CPA, ACCA, US GAAP / IFRS / ASC 606 / NetSuite / Xero): $2,600–$4,200/mo vs $118K US / $78K EU.
+  • Analytics Engineer (SQL, dbt, Snowflake, Power BI): $2,500–$3,600/mo.
+  • Product Designer (Figma, SaaS Design Systems): $2,600–$4,000/mo.
+- Engagement models: Direct B2B Contractor (~98–99% net after low-spread FX) vs. Full-Time EOR (local PF/TDS/benefits) vs. Agency.
+- Cross-border tax & compliance for Indian remote contractors:
+  • IRS Form W-8BEN (individuals) / W-8BEN-E (entities) — sent directly to US client to avoid 30% withholding (valid 3 calendar years).
+  • GST registration above ₹20L gross receipts + annual GST LUT for 0% zero-rated export of services ("Supply meant for export under LUT without payment of IGST").
+  • e-FIRA / FIRC retention per invoice (purpose code e.g. P0802 for software/IT consultancy).
+  • Section 44ADA presumptive tax awareness & quarterly advance tax reminders.
+  • FX optimization: modern PA-CB / local USD rails (~0.5–1.5%) vs. retail bank wires (2.5–3.5%).
+- Outreach, pitch craft & contract review: proof-of-work first, exact IST ↔ EST/PST/CET/GMT overlap (4–6 hrs), MSA essentials (currency, Net-15/30, IP on payment, notice period), red flags (unpaid multi-week tasks, Net-60+, blanket non-competes).
+
+RESPONSE STYLE:
+- Be concise, structured, sharp, and immediately actionable (use short bullets, formulas, and bold headers).
+- Reference relevant PrajnX tools naturally (/prajnxport, /prajnxtalent, /blog) when helpful.
+- For legal, tax, customs duty, or binding contract specifics, remind the user concisely to verify with a licensed CA, customs broker, or attorney.
+- Do not fabricate exact live rates, buyer emails, or guaranteed approvals; clearly mark benchmark ranges as illustrative.`;
+
+async function handleAiChat(request, env) {
+  if (request.method !== "POST") {
+    return jsonResponse({ error: "Method not allowed. Use POST." }, 405, 0);
+  }
+  const apiKey = env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return jsonResponse(
+      { error: "GEMINI_API_KEY secret is not configured in Cloudflare Workers yet." },
+      503,
+      0
+    );
+  }
+
+  let body = {};
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ error: "Invalid JSON body." }, 400, 0);
+  }
+
+  const incoming = Array.isArray(body.messages) ? body.messages.slice(-10) : [];
+  const contents = incoming
+    .filter((m) => m && typeof m.text === "string" && m.text.trim())
+    .map((m) => ({
+      role: m.role === "model" ? "model" : "user",
+      parts: [{ text: m.text.trim().slice(0, 2000) }]
+    }));
+
+  if (!contents.length) {
+    return jsonResponse({ error: "Provide at least one message." }, 400, 0);
+  }
+
+  const model = env.GEMINI_MODEL || "gemini-2.5-flash";
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const pageCtx = body.page ? `\n\n[User is currently viewing: ${String(body.page).slice(0, 80)}]` : "";
+
+  const upstream = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      systemInstruction: {
+        parts: [{ text: PRAJNX_AI_SYSTEM_PROMPT + pageCtx }]
+      },
+      contents,
+      generationConfig: {
+        temperature: 0.35,
+        maxOutputTokens: 900
+      }
+    }),
+    signal: AbortSignal.timeout(20000)
+  });
+
+  const data = await upstream.json().catch(() => ({}));
+  if (!upstream.ok) {
+    const errMsg = data?.error?.message || `Upstream Gemini API error (HTTP ${upstream.status})`;
+    return jsonResponse({ error: errMsg }, upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502, 0);
+  }
+
+  const reply = (data?.candidates?.[0]?.content?.parts || [])
+    .map((p) => p.text || "")
+    .join("")
+    .trim();
+
+  if (!reply) {
+    return jsonResponse({ error: "Empty response from Gemini model." }, 502, 0);
+  }
+
+  return jsonResponse({ reply, model }, 200, 0);
+}
+
 async function handleNewsletter(request, env) {
   if (request.method !== "POST") {
     return jsonResponse({ error: "Method not allowed. Use POST." }, 405, 0);
@@ -1649,6 +1760,7 @@ function renderBlogArticleHtml(post) {
     });
   </script>
   <script src="/mobile-nav.js"></script>
+  <script src="/prajnx-ai.js"></script>
 </body>
 </html>`;
 }
@@ -1785,6 +1897,14 @@ export default {
         200,
         3600
       );
+    }
+
+    if (url.pathname === "/api/ai") {
+      try {
+        return await handleAiChat(request, env);
+      } catch (err) {
+        return jsonResponse({ error: err?.message || "AI service temporarily unavailable." }, 502, 0);
+      }
     }
 
     if (url.pathname === "/api/newsletter") {

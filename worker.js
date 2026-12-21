@@ -1424,6 +1424,53 @@ function renderBlogArticleHtml(post) {
     )
     .join("");
 
+  const calloutHtml = post.callout
+    ? `<aside class="b-callout ${post.callout.tone === "green" ? "b-callout--green" : ""}"><strong>${escHtml(post.callout.label || "KEY TAKEAWAY")}</strong>${escHtml(post.callout.text)}</aside>`
+    : "";
+
+  const chartsHtml = (post.charts || [])
+    .map((chart) => {
+      if (chart.type === "stack") {
+        const total = (chart.items || []).reduce((acc, i) => acc + Number(i.value || 0), 0) || 1;
+        return `<figure class="b-chart-box">
+          <figcaption class="b-chart-title">${escHtml(chart.title)}</figcaption>
+          ${chart.subtitle ? `<p class="b-chart-sub">${escHtml(chart.subtitle)}</p>` : ""}
+          <div class="b-stack">${(chart.items || [])
+            .map((i) => `<div style="width:${((Number(i.value) / total) * 100).toFixed(1)}%;background:${escHtml(i.color || "#0b5ed7")};" title="${escHtml(i.label)}: ${escHtml(i.display || i.value)}"></div>`)
+            .join("")}</div>
+          <div class="b-stack-legend">${(chart.items || [])
+            .map((i) => `<span class="b-leg-item"><span class="b-leg-dot" style="background:${escHtml(i.color || "#0b5ed7")};"></span>${escHtml(i.label)}: <strong>${escHtml(i.display || i.value)}</strong></span>`)
+            .join("")}</div>
+        </figure>`;
+      }
+      const maxVal = Math.max(...(chart.items || []).map((i) => Number(i.value || 0)), 1);
+      return `<figure class="b-chart-box">
+        <figcaption class="b-chart-title">${escHtml(chart.title)}</figcaption>
+        ${chart.subtitle ? `<p class="b-chart-sub">${escHtml(chart.subtitle)}</p>` : ""}
+        <div class="b-bar-list">${(chart.items || [])
+          .map((i) => {
+            const pct = Math.max(3, (Number(i.value) / maxVal) * 100);
+            return `<div>
+              <div class="b-bar-meta"><span class="b-bar-lbl">${escHtml(i.label)}</span><span class="b-bar-val">${escHtml(i.display || i.value)}</span></div>
+              <div class="b-bar-track"><div class="b-bar-fill" style="width:${pct.toFixed(1)}%;background:${escHtml(i.color || "#0b5ed7")};"></div></div>
+            </div>`;
+          })
+          .join("")}</div>
+      </figure>`;
+    })
+    .join("");
+
+  const tableHtml = post.comparisonTable
+    ? `<div class="b-table-wrap">
+        <table class="b-table">
+          <thead><tr>${(post.comparisonTable.headers || []).map((h) => `<th>${escHtml(h)}</th>`).join("")}</tr></thead>
+          <tbody>${(post.comparisonTable.rows || [])
+            .map((row) => `<tr>${row.map((cell, idx) => `<td>${idx === 0 ? `<strong>${escHtml(cell)}</strong>` : escHtml(cell)}</td>`).join("")}</tr>`)
+            .join("")}</tbody>
+        </table>
+      </div>`
+    : "";
+
   const faqsHtml = (post.faqs || []).length
     ? `<section class="b-faq"><h2 style="font-size:1.15rem;margin:0 0 0.85rem;">Frequently Asked Questions</h2>${post.faqs
         .map((f) => `<details><summary>${escHtml(f.q)}</summary><p>${escHtml(f.a)}</p></details>`)
@@ -1496,6 +1543,9 @@ function renderBlogArticleHtml(post) {
         <p style="margin:0;font-size:1.02rem;color:var(--b-text-sec);">${escHtml(post.description)}</p>
 
         <div class="b-highlights">${highlightsHtml}</div>
+        ${calloutHtml}
+        ${chartsHtml}
+        ${tableHtml}
         ${sectionsHtml}
 
         <div class="b-cta-box">

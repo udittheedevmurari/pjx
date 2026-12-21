@@ -22,6 +22,34 @@ export const BLOG_POSTS = [
       { label: "Top Ports", value: "Mundra, Nhava Sheva, Kandla" },
       { label: "Key Body", value: "APEDA" }
     ],
+    callout: {
+      tone: "green",
+      label: "DECISION RULE FOR FIRST-TIME SHIPPERS",
+      text: "Quote FOB Mundra or Nhava Sheva for your first 2–3 orders while locking payment with 30% advance + 70% irrevocable L/C or ECGC-backed TT before releasing the original Bill of Lading."
+    },
+    charts: [
+      {
+        type: "stack",
+        title: "Illustrative 20ft FCL Basmati Rice CIF Cost Anatomy (~24 MT)",
+        subtitle: "Indicative cost share per $1,000 of delivered CIF value — verify live rates in PrajnXport Step 3.",
+        items: [
+          { label: "Ex-Works Mill", value: 72, display: "72%", color: "#0c1829" },
+          { label: "Exporter Margin", value: 11, display: "11%", color: "#0a7b52" },
+          { label: "Inland + CHA + Fumigation", value: 6, display: "6%", color: "#6366f1" },
+          { label: "Ocean Freight", value: 10, display: "10%", color: "#0b5ed7" },
+          { label: "Cargo Insurance", value: 1, display: "1%", color: "#d97706" }
+        ]
+      }
+    ],
+    comparisonTable: {
+      headers: ["Corridor", "Primary Port", "Transit (Sea)", "Key Compliance", "Duty Edge"],
+      rows: [
+        ["UAE", "Jebel Ali", "4–6 days", "Dubai Municipality + CoO", "CEPA Preferential"],
+        ["Saudi Arabia", "Jeddah", "8–12 days", "SFDA / SABER", "Standard MFN"],
+        ["UK", "Felixstowe", "22–28 days", "DCTS + Phytosanitary", "Preferential Lines"],
+        ["USA", "Newark / LA", "28–38 days", "US FDA Prior Notice", "Standard MFN"]
+      ]
+    },
     sections: [
       {
         heading: "1. Market Demand & Top Destination Corridors",
@@ -106,6 +134,34 @@ export const BLOG_POSTS = [
       { label: "Transit Time", value: "4–6 days (West Coast)" },
       { label: "Key Benefit", value: "Up to 0% Duty Access" }
     ],
+    callout: {
+      tone: "green",
+      label: "WHY UAE IS CORRIDOR #1",
+      text: "With 4–6 day sailings from Mundra/Nhava Sheva and rapid CEPA customs clearance, exporters can complete a full cash conversion cycle 3–5× faster than US or EU shipments."
+    },
+    charts: [
+      {
+        type: "bars",
+        title: "Typical Ocean Transit Time from West Coast India (Days)",
+        subtitle: "Approximate port-to-port sailing days (Mundra / Nhava Sheva origin).",
+        items: [
+          { label: "UAE (Jebel Ali)", value: 5, display: "4–6 days", color: "#0a7b52" },
+          { label: "Saudi Arabia (Jeddah)", value: 10, display: "8–12 days", color: "#0891b2" },
+          { label: "Singapore (PSA)", value: 12, display: "10–14 days", color: "#6366f1" },
+          { label: "EU (Rotterdam)", value: 26, display: "22–30 days", color: "#0b5ed7" },
+          { label: "USA (Newark / NY)", value: 33, display: "28–38 days", color: "#0c1829" }
+        ]
+      }
+    ],
+    comparisonTable: {
+      headers: ["Dimension", "UAE (CEPA)", "EU (Rotterdam)", "USA (Newark/LA)"],
+      rows: [
+        ["First-Shipment Ease", "High — fast turnaround", "Medium — strict MRL/CBAM", "Medium — FDA & bonds"],
+        ["Standard Duty", "0% on CEPA lines", "MFN / GSP", "MFN"],
+        ["Origin Proof", "DGFT e-CoO (CEPA)", "REX / CoO", "Commercial CoO"],
+        ["Re-export Hub Value", "GCC + East Africa", "Single EU Market", "Direct Retail / B2B"]
+      ]
+    },
     sections: [
       {
         heading: "1. Why UAE Is India's Fastest First-Export Corridor",
@@ -148,6 +204,31 @@ export const BLOG_POSTS = [
       { label: "Primary Hub", value: "Rotterdam (NLRTM)" },
       { label: "Risk", value: "30–80% Default Penalty" }
     ],
+    callout: {
+      label: "MARGIN IMPACT ALERT (2026)",
+      text: "Exporters who hand EU buyers verified plant-level emission reports avoid punitive EU default values — preserving pricing competitiveness on long-term supply contracts."
+    },
+    charts: [
+      {
+        type: "bars",
+        title: "Illustrative Carbon Liability Penalty: Actual vs. EU Default Values",
+        subtitle: "Relative indexed CBAM cost burden (100 = verified actual emissions baseline).",
+        items: [
+          { label: "Renewable-Powered EAF (Verified)", value: 62, display: "62 index", color: "#0a7b52" },
+          { label: "Conventional Plant (Verified Actual)", value: 100, display: "100 baseline", color: "#0b5ed7" },
+          { label: "No Data — EU Default Estimate (Low)", value: 135, display: "135 (+35%)", color: "#d97706" },
+          { label: "No Data — EU Default Estimate (High)", value: 175, display: "175 (+75%)", color: "#dc2626" }
+        ]
+      }
+    ],
+    comparisonTable: {
+      headers: ["Approach", "Data Effort", "CBAM Certificate Cost", "EU Buyer Preference"],
+      rows: [
+        ["No Verified Emissions", "Minimal", "Highest (+30–80% penalty)", "Low (avoided in RFQs)"],
+        ["Verified Actual (Grid Mix)", "Medium (monthly metering)", "Moderate (fair market)", "High"],
+        ["Verified Actual + Solar/Wind PPA", "Medium–High", "Lowest (competitive edge)", "Preferred Supplier"]
+      ]
+    },
     sections: [
       {
         heading: "1. What Changed in January 2026",
@@ -334,6 +415,33 @@ export const BLOG_POSTS = [
       { label: "Overlap", value: "4–6h EST / CET" },
       { label: "Models", value: "Direct B2B or EOR" }
     ],
+    callout: {
+      tone: "green",
+      label: "THE AGENCY MARGIN GAP",
+      text: "Switching from a staffing intermediary to a direct B2B contractor or transparent EOR lets the engineer earn 30–50% more while the US/EU employer still saves 55–65% vs. domestic hiring."
+    },
+    charts: [
+      {
+        type: "bars",
+        title: "Annual Senior Engineer Cost Comparison (USD)",
+        subtitle: "Loaded annual employer benchmark across hiring models (excl. equity).",
+        items: [
+          { label: "India Direct Contractor (Senior)", value: 50400, display: "$50,400 / yr", color: "#0a7b52" },
+          { label: "India Full-Time via EOR", value: 55200, display: "$55,200 / yr", color: "#0891b2" },
+          { label: "Staffing Agency (35–45% markup)", value: 84000, display: "~$84,000 / yr", color: "#d97706" },
+          { label: "Europe Domestic Hire", value: 98000, display: "$98,000 / yr", color: "#6366f1" },
+          { label: "US Domestic Hire", value: 165000, display: "$165,000 / yr", color: "#0c1829" }
+        ]
+      }
+    ],
+    comparisonTable: {
+      headers: ["Engagement Model", "Talent Net Share", "Setup Speed", "Compliance Owner", "Best For"],
+      rows: [
+        ["Direct B2B Contractor", "~98–99% (after FX)", "2–5 days", "Talent (W-8BEN / LUT)", "Senior engineers & startups"],
+        ["Full-Time EOR", "Salary + Indian benefits", "1–2 weeks", "EOR Platform (PF/TDS)", "Long-term core hires"],
+        ["Traditional Agency", "~45–65%", "2–6 weeks", "Agency", "Short-term staff aug only"]
+      ]
+    },
     sections: [
       {
         heading: "1. Direct Contracting Beats Staffing Agencies",
@@ -372,6 +480,28 @@ export const BLOG_POSTS = [
       { label: "High Demand", value: "Code, Finance, Indic LLM" },
       { label: "Schedule", value: "Mostly Async" }
     ],
+    charts: [
+      {
+        type: "bars",
+        title: "Monthly Direct Remote Pay Bands by AI Data Specialization (USD)",
+        subtitle: "Indicative full-time-equivalent contractor rates from US & EU AI labs.",
+        items: [
+          { label: "Image / Bounding Box QA", value: 1250, display: "$1,000–$1,500", color: "#64748b" },
+          { label: "Multilingual Indic-EN Evaluation", value: 1700, display: "$1,400–$2,000", color: "#0891b2" },
+          { label: "Domain RLHF (Finance / Legal / Med)", value: 2400, display: "$1,800–$3,000", color: "#0b5ed7" },
+          { label: "Code & Reasoning Evals (Python/SQL)", value: 3100, display: "$2,400–$3,800", color: "#0a7b52" }
+        ]
+      }
+    ],
+    comparisonTable: {
+      headers: ["Track", "Barrier to Entry", "Pay Ceiling", "Schedule"],
+      rows: [
+        ["General Labeling / CV QA", "Low–Moderate", "$1,600 / mo", "Async"],
+        ["Indic Language RLHF", "Fluent Bilingual + Writing", "$2,200 / mo", "Async"],
+        ["Finance / Legal / Medical Evals", "CA / CFA / Degree", "$3,200+ / mo", "Async + 1–2h sync"],
+        ["Code / Math Reasoning", "Strong Python / SQL / STEM", "$4,000+ / mo", "Async + rubric QA"]
+      ]
+    },
     sections: [
       {
         heading: "1. Shift From Simple Labeling to Domain Reasoning",
@@ -406,6 +536,27 @@ export const BLOG_POSTS = [
       { label: "Tools", value: "NetSuite, Xero, QuickBooks" },
       { label: "Overlap", value: "4–6h EST / GMT / CET" }
     ],
+    charts: [
+      {
+        type: "bars",
+        title: "Annual Senior Finance & Accounting Cost Comparison (USD)",
+        subtitle: "US GAAP / IFRS close, FP&A & reporting benchmark.",
+        items: [
+          { label: "India Direct (CA / CPA / ACCA)", value: 37200, display: "$37,200 / yr", color: "#0a7b52" },
+          { label: "India Full-Time via EOR", value: 42000, display: "$42,000 / yr", color: "#0891b2" },
+          { label: "UK / EU Domestic Hire", value: 78000, display: "$78,000 / yr", color: "#6366f1" },
+          { label: "US Domestic Hire", value: 118000, display: "$118,000 / yr", color: "#0c1829" }
+        ]
+      }
+    ],
+    comparisonTable: {
+      headers: ["Role Focus", "Core Stack", "India Direct / mo", "US Annual Bench"],
+      rows: [
+        ["Bookkeeping & AP/AR", "QuickBooks / Xero", "$1,400 – $2,100", "$62,000"],
+        ["US Tax & Audit Prep", "UltraTax / Workpapers", "$2,000 – $2,900", "$82,000"],
+        ["Senior GAAP / FP&A", "NetSuite / Excel / SQL", "$2,800 – $4,200", "$118,000"]
+      ]
+    },
     sections: [
       {
         heading: "1. Why US & UK Firms Hire Indian Finance Talent Directly",

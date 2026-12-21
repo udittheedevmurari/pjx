@@ -9,6 +9,7 @@ PrajnX focuses on the intersection of intelligence, technology, and real-world i
 - [PRAJNX Homepage](https://prajnx.com/): Overview of the PrajnX independent technology group, approach, philosophy, active venture (PrajnXport), and ventures in development (PrajnX Intelligence, PrajnX Industrial).
 - [PRAJNXPORT Export Portal](https://prajnx.com/prajnxport): Free 5-step export planning web application for Indian exporters — search HS codes or product names, analyze UN Comtrade bilateral export flows and market gaps, browse 20,409 foreign importer records and 6,909 Indian ODOP suppliers, calculate FOB/CIF quotes in INR or USD, generate printable proforma invoices and WhatsApp quotes, and explore 1,243 Indian sourcing hubs.
 - [PRAJNX TALENT Portal](https://prajnx.com/prajnxtalent): Direct cross-border talent portal connecting Indian engineers, AI data annotators, finance professionals, and analysts directly with US and European employers — with compensation benchmarks, net take-home / employer cost calculator, and export-of-services compliance checklist.
+- [PRAJNX Insights & Newsletter](https://prajnx.com/blog): Programmatic SEO library of HS code export guides, FTA corridor checklists (UAE CEPA, EU CBAM, US FDA, Australia ECTA), direct US/EU remote career playbooks, and the weekly PrajnX Brief newsletter.
 
 ## Group Structure & Ventures
 

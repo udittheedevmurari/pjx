@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>PRAJNX Insights — Export Guides, Trade Corridors &amp; Global Talent Playbooks</title>
+  <link rel="canonical" href="https://prajnx.com/blog" />
+  <link rel="alternate" type="text/plain" href="https://prajnx.com/llms.txt" title="LLMs Context" />
+  <link rel="icon" type="image/png" href="assets/prajnx-favicon.png" />
+  <meta name="theme-color" content="#071321" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <meta
+    name="description"
+    content="Actionable HS code export guides, country corridor checklists (UAE CEPA, EU CBAM, US FDA, Australia ECTA), and direct US/EU remote career playbooks from PrajnX."
+  />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://prajnx.com/blog" />
+  <meta property="og:title" content="PRAJNX Insights — Export Guides &amp; Global Talent Playbooks" />
+  <meta
+    property="og:description"
+    content="Read practical pSEO guides on Indian exports, buyer verification, CBAM compliance, AI data annotation, and direct US/EU remote careers. Subscribe to the PrajnX brief."
+  />
+  <meta property="og:image" content="https://prajnx.com/assets/earth-horizon.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/blog.css" />
+</head>
+<body class="blog-body">
+  <header class="b-header">
+    <div class="b-container b-header-inner">
+      <a class="b-brand" href="/">
+        <img src="/assets/prajnx-logo.png" alt="PRAJNX" width="666" height="93" />
+        <span class="b-brand-sep" aria-hidden="true">/</span>
+        <span class="b-brand-tag">INSIGHTS</span>
+      </a>
+      <nav class="b-nav" aria-label="Primary">
+        <a href="/">Group Home</a>
+        <a href="/prajnxport">Export Portal ↗</a>
+        <a href="/prajnxtalent">Talent Portal ↗</a>
+        <a href="#newsletter">Newsletter</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="b-hero">
+    <div class="b-container">
+      <p class="b-kicker">PRAJNX RESEARCH · GUIDES &amp; BRIEFINGS</p>
+      <h1>Playbooks for global trade &amp; cross-border talent.</h1>
+      <p>
+        Deep, structured guides covering Indian HS code exports, FTA corridors (UAE CEPA, EU CBAM, US FDA, Australia ECTA), and direct India ↔ US/Europe careers in engineering, AI annotation, and finance.
+      </p>
+    </div>
+  </section>
+
+  <main class="b-main">
+    <div class="b-container">
+      <div class="b-toolbar">
+        <div class="b-chips" role="group" aria-label="Filter articles">
+          <button type="button" class="b-chip is-active" data-cat="All">All Guides</button>
+          <button type="button" class="b-chip" data-cat="Trade & Exports">Trade &amp; Exports</button>
+          <button type="button" class="b-chip" data-cat="Global Talent">Global Talent</button>
+        </div>
+        <input type="search" id="blog-search" class="b-search" placeholder="Search HS 1006, CBAM, RLHF, W-8BEN…" aria-label="Search guides" />
+      </div>
+
+      <div class="b-grid" id="blog-grid">
+        <p style="color: var(--b-text-muted);">Loading guides…</p>
+      </div>
+
+      <section class="b-newsletter" id="newsletter" aria-labelledby="nl-heading">
+        <div>
+          <p class="b-kicker" style="margin-bottom: 0.35rem;">WEEKLY DISPATCH</p>
+          <h2 id="nl-heading">Get the PrajnX Brief.</h2>
+          <p>
+            One crisp weekly note covering new Indian export corridors, CBAM/FTA shifts, and live direct US/EU remote openings — zero spam.
+          </p>
+        </div>
+        <form class="b-nl-form" id="newsletter-form">
+          <div class="b-nl-row">
+            <input type="email" id="nl-email" class="b-nl-input" required placeholder="you@company.com" aria-label="Email address" />
+            <select id="nl-topic" class="b-nl-select" aria-label="Topic preference" style="max-width: 170px;">
+              <option value="both">Trade + Talent</option>
+              <option value="trade">Trade &amp; Exports</option>
+              <option value="talent">Global Talent</option>
+            </select>
+          </div>
+          <div class="b-nl-row">
+            <button type="submit" class="b-nl-btn" id="nl-submit">Subscribe Free →</button>
+          </div>
+          <div class="b-nl-msg" id="nl-msg" role="status" aria-live="polite"></div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <footer class="b-footer">
+    <div class="b-container b-footer-inner">
+      <div><strong style="color:#fff;">PRAJNX</strong> · Insights &amp; Playbooks · India</div>
+      <div style="display:flex;gap:1.1rem;flex-wrap:wrap;">
+        <a href="/">Home</a>
+        <a href="/prajnxport">PrajnXport</a>
+        <a href="/prajnxtalent">PrajnX Talent</a>
+        <a href="/sitemap.xml">Sitemap</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      let posts = [];
+      let activeCat = "All";
+      let query = "";
+
+      function esc(s) {
+        return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      }
+
+      function render() {
+        const grid = document.getElementById("blog-grid");
+        if (!grid) return;
+        const q = query.trim().toLowerCase();
+        const filtered = posts.filter((p) => {
+          if (activeCat !== "All" && p.category !== activeCat) return false;
+          if (q) {
+            const hay = (p.title + " " + p.description + " " + p.tag + " " + p.cluster + " " + p.category).toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        if (!filtered.length) {
+          grid.innerHTML = '<p style="color:var(--b-text-muted);">No guides matched your search. Clear filters to browse all playbooks.</p>';
+          return;
+        }
+
+        grid.innerHTML = filtered.map((p) => `
+          <a class="b-card" href="/blog/${esc(p.slug)}">
+            <div class="b-meta">
+              <span class="b-badge">${esc(p.tag)}</span>
+              <span class="b-badge ${p.category === "Global Talent" ? "b-badge-green" : ""}">${esc(p.category)}</span>
+            </div>
+            <h2>${esc(p.title)}</h2>
+            <p>${esc(p.description)}</p>
+            <div class="b-card-foot">
+              <span>${esc(p.readTime)}</span>
+              <span class="b-read-link">Read Guide →</span>
+            </div>
+          </a>
+        `).join("");
+      }
+
+      document.querySelectorAll("[data-cat]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeCat = btn.getAttribute("data-cat");
+          document.querySelectorAll("[data-cat]").forEach((b) => b.classList.toggle("is-active", b === btn));
+          render();
+        });
+      });
+
+      document.getElementById("blog-search").addEventListener("input", (e) => {
+        query = e.target.value;
+        render();
+      });
+
+      fetch("/api/blog")
+        .then((r) => r.json())
+        .then((d) => {
+          posts = Array.isArray(d.posts) ? d.posts : [];
+          render();
+        })
+        .catch(() => {
+          document.getElementById("blog-grid").innerHTML = '<p style="color:var(--b-text-muted);">Unable to load guides right now. Refresh to retry.</p>';
+        });
+
+      document.getElementById("newsletter-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const email = document.getElementById("nl-email").value.trim();
+        const topic = document.getElementById("nl-topic").value;
+        const msg = document.getElementById("nl-msg");
+        const btn = document.getElementById("nl-submit");
+        btn.disabled = true;
+        msg.textContent = "Subscribing…";
+        try {
+          const res = await fetch("/api/newsletter", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, topic, source: "blog-hub" })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Subscription failed");
+          msg.style.color = "#6ee7b7";
+          msg.textContent = data.message || "Subscribed! Welcome to the PrajnX Brief.";
+          e.target.reset();
+        } catch (err) {
+          msg.style.color = "#fca5a5";
+          msg.textContent = err.message || "Could not subscribe right now.";
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

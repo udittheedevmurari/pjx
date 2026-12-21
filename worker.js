@@ -8,6 +8,8 @@
  * - Serves Indian Suppliers, Foreign Importers (D1), & Live Global Registries (/api/businesses)
  */
 
+import { BLOG_POSTS, getBlogPost, getRelatedPosts } from "./blog-data.js";
+
 const COMTRADE_BASE = "https://comtradeapi.un.org/public/v1/preview/C/A/HS";
 const TARGET_IMPORTERS = "842,826,276,784,682,702,528,124,392,36";
 const CACHE_TTL_SECONDS = 86400; // 24h edge cache for UN Comtrade
@@ -1303,6 +1305,280 @@ async function handleJobs(url, request, ctx) {
   return response;
 }
 
+function escHtml(str) {
+  return String(str ?? "").replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[ch]));
+}
+
+async function handleNewsletter(request, env) {
+  if (request.method !== "POST") {
+    return jsonResponse({ error: "Method not allowed. Use POST." }, 405, 0);
+  }
+  let payload = {};
+  try {
+    payload = await request.json();
+  } catch {
+    return jsonResponse({ error: "Invalid JSON payload." }, 400, 0);
+  }
+
+  const email = String(payload.email || "").trim().toLowerCase();
+  const topic = ["trade", "talent", "both"].includes(payload.topic) ? payload.topic : "both";
+  const source = String(payload.source || "web").slice(0, 64);
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    return jsonResponse({ error: "Please enter a valid email address." }, 400, 0);
+  }
+
+  if (!env.DB) {
+    return jsonResponse({ ok: true, message: "Subscribed! (Database pending setup)" }, 200, 0);
+  }
+
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS newsletter_subscribers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      email TEXT NOT NULL UNIQUE,
+      topic TEXT NOT NULL DEFAULT 'both',
+      source TEXT NOT NULL DEFAULT 'web',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )`
+  ).run();
+
+  const existing = await env.DB.prepare("SELECT email FROM newsletter_subscribers WHERE email = ?")
+    .bind(email)
+    .first();
+
+  if (existing) {
+    await env.DB.prepare("UPDATE newsletter_subscribers SET topic = ? WHERE email = ?")
+      .bind(topic, email)
+      .run();
+    return jsonResponse({ ok: true, already: true, message: "You're already subscribed — preferences updated!" }, 200, 0);
+  }
+
+  await env.DB.prepare(
+    "INSERT INTO newsletter_subscribers (email, topic, source) VALUES (?, ?, ?)"
+  )
+    .bind(email, topic, source)
+    .run();
+
+  return jsonResponse({ ok: true, message: "Subscribed! Watch your inbox for the next PrajnX Brief." }, 200, 0);
+}
+
+function renderBlogArticleHtml(post) {
+  const related = getRelatedPosts(post, 3);
+  const canonicalUrl = `https://prajnx.com/blog/${post.slug}`;
+  const faqSchema = (post.faqs || []).length
+    ? {
+        "@type": "FAQPage",
+        mainEntity: post.faqs.map((f) => ({
+          "@type": "Question",
+          name: f.q,
+          acceptedAnswer: { "@type": "Answer", text: f.a }
+        }))
+      }
+    : null;
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        headline: post.title,
+        description: post.description,
+        datePublished: post.published,
+        dateModified: post.published,
+        mainEntityOfPage: canonicalUrl,
+        author: { "@type": "Organization", name: "PRAJNX", url: "https://prajnx.com/" },
+        publisher: {
+          "@type": "Organization",
+          name: "PRAJNX",
+          url: "https://prajnx.com/",
+          logo: { "@type": "ImageObject", url: "https://prajnx.com/assets/prajnx-logo.png" }
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "PRAJNX", item: "https://prajnx.com/" },
+          { "@type": "ListItem", position: 2, name: "Insights", item: "https://prajnx.com/blog" },
+          { "@type": "ListItem", position: 3, name: post.title, item: canonicalUrl }
+        ]
+      },
+      ...(faqSchema ? [faqSchema] : [])
+    ]
+  };
+
+  const highlightsHtml = (post.highlights || [])
+    .map(
+      (h) => `<div class="b-hl-box"><span class="b-hl-lbl">${escHtml(h.label)}</span><span class="b-hl-val">${escHtml(h.value)}</span></div>`
+    )
+    .join("");
+
+  const sectionsHtml = (post.sections || [])
+    .map(
+      (s) => `<section class="b-article-section"><h2>${escHtml(s.heading)}</h2><p>${escHtml(s.body)}</p></section>`
+    )
+    .join("");
+
+  const faqsHtml = (post.faqs || []).length
+    ? `<section class="b-faq"><h2 style="font-size:1.15rem;margin:0 0 0.85rem;">Frequently Asked Questions</h2>${post.faqs
+        .map((f) => `<details><summary>${escHtml(f.q)}</summary><p>${escHtml(f.a)}</p></details>`)
+        .join("")}</section>`
+    : "";
+
+  const relatedHtml = related
+    .map(
+      (r) => `<a class="b-card" href="/blog/${escHtml(r.slug)}">
+        <div class="b-meta"><span class="b-badge">${escHtml(r.tag)}</span></div>
+        <h2>${escHtml(r.title)}</h2>
+        <div class="b-card-foot"><span>${escHtml(r.readTime)}</span><span class="b-read-link">Read →</span></div>
+      </a>`
+    )
+    .join("");
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>${escHtml(post.title)} | PRAJNX Insights</title>
+  <link rel="canonical" href="${canonicalUrl}" />
+  <link rel="icon" type="image/png" href="/assets/prajnx-favicon.png" />
+  <meta name="theme-color" content="#071321" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <meta name="description" content="${escHtml(post.description)}" />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="${canonicalUrl}" />
+  <meta property="og:title" content="${escHtml(post.title)}" />
+  <meta property="og:description" content="${escHtml(post.description)}" />
+  <meta property="og:image" content="https://prajnx.com/assets/earth-horizon.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/blog.css" />
+</head>
+<body class="blog-body">
+  <header class="b-header">
+    <div class="b-container b-header-inner">
+      <a class="b-brand" href="/">
+        <img src="/assets/prajnx-logo.png" alt="PRAJNX" width="666" height="93" />
+        <span class="b-brand-sep" aria-hidden="true">/</span>
+        <span class="b-brand-tag">INSIGHTS</span>
+      </a>
+      <nav class="b-nav" aria-label="Primary">
+        <a href="/blog">All Guides</a>
+        <a href="/prajnxport">Export Portal ↗</a>
+        <a href="/prajnxtalent">Talent Portal ↗</a>
+        <a href="#newsletter">Newsletter</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="b-main">
+    <div class="b-container b-article-wrap">
+      <nav class="b-breadcrumb" aria-label="Breadcrumb">
+        <a href="/">PRAJNX</a> / <a href="/blog">Insights</a> / <span>${escHtml(post.tag)}</span>
+      </nav>
+
+      <article class="b-article-card">
+        <div class="b-meta" style="margin-bottom:0.85rem;">
+          <span class="b-badge">${escHtml(post.tag)}</span>
+          <span class="b-badge ${post.category === "Global Talent" ? "b-badge-green" : ""}">${escHtml(post.category)}</span>
+          <span style="font-size:0.8rem;color:var(--b-text-muted);">${escHtml(post.readTime)} · ${escHtml(post.published)}</span>
+        </div>
+        <h1 style="margin:0 0 0.7rem;font-size:clamp(1.65rem,3vw,2.2rem);line-height:1.18;letter-spacing:-0.02em;">${escHtml(post.title)}</h1>
+        <p style="margin:0;font-size:1.02rem;color:var(--b-text-sec);">${escHtml(post.description)}</p>
+
+        <div class="b-highlights">${highlightsHtml}</div>
+        ${sectionsHtml}
+
+        <div class="b-cta-box">
+          <div>
+            <strong style="display:block;font-size:0.96rem;">Run these numbers live</strong>
+            <span style="font-size:0.85rem;color:var(--b-text-sec);">Use the free PrajnX interactive portal — no sign-up required.</span>
+          </div>
+          <a class="b-cta-btn" href="${escHtml(post.ctaHref)}">${escHtml(post.ctaLabel)} ↗</a>
+        </div>
+
+        ${faqsHtml}
+      </article>
+
+      <section class="b-newsletter" id="newsletter">
+        <div>
+          <p class="b-kicker" style="margin-bottom:0.35rem;">WEEKLY DISPATCH</p>
+          <h2>Get the PrajnX Brief.</h2>
+          <p>Export corridor shifts, CBAM updates, and live direct US/EU remote jobs — once a week.</p>
+        </div>
+        <form class="b-nl-form" id="article-nl-form">
+          <div class="b-nl-row">
+            <input type="email" id="nl-email" class="b-nl-input" required placeholder="you@company.com" aria-label="Email address" />
+            <select id="nl-topic" class="b-nl-select" aria-label="Topic" style="max-width:155px;">
+              <option value="${post.category === "Global Talent" ? "talent" : "trade"}">${post.category === "Global Talent" ? "Global Talent" : "Trade & Exports"}</option>
+              <option value="both">Trade + Talent</option>
+            </select>
+          </div>
+          <div class="b-nl-row"><button type="submit" class="b-nl-btn" id="nl-submit">Subscribe Free →</button></div>
+          <div class="b-nl-msg" id="nl-msg" role="status" aria-live="polite"></div>
+        </form>
+      </section>
+
+      <section style="margin-top:2.25rem;">
+        <p class="b-kicker b-kicker--dark">RELATED PLAYBOOKS</p>
+        <div class="b-grid">${relatedHtml}</div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="b-footer">
+    <div class="b-container b-footer-inner">
+      <div><strong style="color:#fff;">PRAJNX</strong> · Insights &amp; Playbooks · India</div>
+      <div style="display:flex;gap:1.1rem;flex-wrap:wrap;">
+        <a href="/">Home</a>
+        <a href="/blog">All Guides</a>
+        <a href="/prajnxport">PrajnXport</a>
+        <a href="/prajnxtalent">PrajnX Talent</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById("article-nl-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const email = document.getElementById("nl-email").value.trim();
+      const topic = document.getElementById("nl-topic").value;
+      const msg = document.getElementById("nl-msg");
+      const btn = document.getElementById("nl-submit");
+      btn.disabled = true;
+      msg.textContent = "Subscribing…";
+      try {
+        const res = await fetch("/api/newsletter", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, topic, source: ${JSON.stringify(`blog:${post.slug}`)} })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed");
+        msg.style.color = "#6ee7b7";
+        msg.textContent = data.message || "Subscribed!";
+        e.target.reset();
+      } catch (err) {
+        msg.style.color = "#fca5a5";
+        msg.textContent = err.message || "Try again later.";
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>`;
+}
+
 function withSeoHeaders(response, pathname, isHtml = false) {
   const headers = new Headers(response.headers);
   headers.set("X-Content-Type-Options", "nosniff");
@@ -1346,6 +1622,9 @@ export default {
     }
     if (url.pathname === "/prajnxtalent/" || url.pathname === "/prajnxtalent.html") {
       return Response.redirect(new URL(`/prajnxtalent${url.search}`, url).toString(), 301);
+    }
+    if (url.pathname === "/blog/" || url.pathname === "/blog.html") {
+      return Response.redirect(new URL(`/blog${url.search}`, url).toString(), 301);
     }
 
     if (url.pathname === "/api/trade" || url.pathname === "/api/gap") {
@@ -1411,6 +1690,55 @@ export default {
           502,
           0
         );
+      }
+    }
+
+    if (url.pathname === "/api/blog") {
+      return jsonResponse(
+        {
+          total: BLOG_POSTS.length,
+          posts: BLOG_POSTS.map(({ slug, category, cluster, tag, title, description, readTime, published }) => ({
+            slug,
+            category,
+            cluster,
+            tag,
+            title,
+            description,
+            readTime,
+            published
+          }))
+        },
+        200,
+        3600
+      );
+    }
+
+    if (url.pathname === "/api/newsletter") {
+      try {
+        return await handleNewsletter(request, env);
+      } catch (err) {
+        return jsonResponse({ error: err?.message || "Newsletter service error." }, 500, 0);
+      }
+    }
+
+    if (url.pathname === "/blog") {
+      const blogUrl = new URL("/blog.html", url);
+      const res = await env.ASSETS.fetch(new Request(blogUrl.toString(), request));
+      return withSeoHeaders(res, url.pathname, true);
+    }
+
+    if (url.pathname.startsWith("/blog/")) {
+      const slug = url.pathname.slice("/blog/".length).replace(/\/+$/, "");
+      const post = getBlogPost(slug);
+      if (post) {
+        const htmlRes = new Response(renderBlogArticleHtml(post), {
+          status: 200,
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "public, max-age=3600"
+          }
+        });
+        return withSeoHeaders(htmlRes, url.pathname, true);
       }
     }
 

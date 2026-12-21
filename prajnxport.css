@@ -1565,3 +1565,106 @@ html[data-theme="dark"] .epc-box .btn-epc {
   line-height: 1.6;
   color: var(--p-text-secondary);
 }
+
+/* ==========================================================================
+   MOBILE WEB-APP POLISH (iOS / Android App Feel)
+   ========================================================================== */
+
+html,
+body.portal-body {
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.data-table-wrap,
+.module-tabs {
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 768px) {
+  .portal-header {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .portal-main {
+    padding-bottom: calc(2rem + env(safe-area-inset-bottom));
+  }
+
+  /* Prevent iOS Safari zoom on input focus */
+  .portal-body input[type="text"],
+  .portal-body input[type="search"],
+  .portal-body input[type="number"],
+  .portal-body input[type="email"],
+  .portal-body select,
+  .portal-body textarea {
+    font-size: 16px !important;
+  }
+
+  .module-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 0.45rem;
+    padding-bottom: 0.4rem;
+    scrollbar-width: none;
+  }
+
+  .module-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .module-tab {
+    flex: 0 0 auto;
+    min-width: 148px;
+    min-height: 52px;
+  }
+
+  .px-donut-wrap {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .px-legend {
+    width: 100%;
+    text-align: left;
+  }
+
+  .portal-card,
+  .dir-card,
+  .px-chart-card {
+    padding: 1rem;
+  }
+
+  .quote-actions {
+    flex-direction: column;
+  }
+
+  .quote-actions button {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .dir-card-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+
+  .dir-card-actions .dir-contact-link {
+    justify-content: center;
+    text-align: center;
+    min-height: 38px;
+  }
+}
+
+@media (max-width: 480px) {
+  .portal-footer {
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  }
+
+  .portal-grid-2 {
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
+}

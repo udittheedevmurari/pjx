@@ -20,6 +20,18 @@
       "short_name": "Export Portal",
       "description": "Free 5-step export planning portal for Indian exporters",
       "url": "/prajnxport"
+    },
+    {
+      "name": "PrajnX Talent Portal",
+      "short_name": "Talent Portal",
+      "description": "Live direct India to US & Europe remote jobs and benchmarks",
+      "url": "/prajnxtalent"
+    },
+    {
+      "name": "PrajnX Insights & Blog",
+      "short_name": "Insights",
+      "description": "Export corridor playbooks, CBAM guides, and remote career briefs",
+      "url": "/blog"
     }
   ]
 }

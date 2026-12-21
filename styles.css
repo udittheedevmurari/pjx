@@ -603,6 +603,26 @@ section[id] {
   gap: 1.75rem;
 }
 
+@media (max-width: 1080px) {
+  .frontiers-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .frontiers-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .site-header {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .site-footer {
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  }
+}
+
 .frontier-card {
   border: 1px solid var(--border-subtle);
   background-color: rgba(16, 36, 56, 0.35);

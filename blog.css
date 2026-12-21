@@ -408,16 +408,78 @@ body.blog-body {
 }
 
 .b-article-section h2 {
-  font-size: 1.25rem;
-  margin: 0 0 0.5rem;
+  font-size: 1.28rem;
+  margin: 1.65rem 0 0.65rem;
   color: var(--b-text);
+  scroll-margin-top: 84px;
 }
 
 .b-article-section p {
-  margin: 0;
+  margin: 0 0 0.85rem;
   color: var(--b-text-sec);
-  font-size: 0.98rem;
+  font-size: 0.99rem;
+  line-height: 1.75;
+}
+
+.b-article-list {
+  margin: 0.5rem 0 1.1rem;
+  padding-left: 1.25rem;
+  color: var(--b-text-sec);
+  font-size: 0.96rem;
   line-height: 1.7;
+}
+
+.b-article-list li {
+  margin-bottom: 0.45rem;
+}
+
+.b-article-list strong {
+  color: var(--b-text);
+}
+
+.b-toc {
+  background: var(--b-subtle);
+  border: 1px solid var(--b-border);
+  border-radius: 9px;
+  padding: 1rem 1.2rem;
+  margin: 1.25rem 0 1.5rem;
+}
+
+.b-toc-title {
+  margin: 0 0 0.5rem;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--b-text-muted);
+}
+
+.b-toc ol {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.3rem 1.2rem;
+  font-size: 0.87rem;
+}
+
+.b-toc a {
+  color: var(--b-accent);
+  text-decoration: none;
+}
+
+.b-toc a:hover {
+  text-decoration: underline;
+}
+
+.b-sec-tip {
+  margin: 0.75rem 0 1rem;
+  padding: 0.8rem 1rem;
+  background: #f8fafd;
+  border-left: 3px solid var(--b-accent);
+  border-radius: 0 6px 6px 0;
+  font-size: 0.9rem;
+  color: var(--b-text-sec);
 }
 
 .b-cta-box {

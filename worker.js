@@ -1418,10 +1418,32 @@ function renderBlogArticleHtml(post) {
     )
     .join("");
 
+  const tocHtml =
+    (post.sections || []).length >= 3
+      ? `<nav class="b-toc" aria-label="On this page"><p class="b-toc-title">On This Page</p><ol>${(post.sections || [])
+          .map((s, idx) => `<li><a href="#sec-${idx + 1}">${escHtml(s.heading)}</a></li>`)
+          .join("")}</ol></nav>`
+      : "";
+
   const sectionsHtml = (post.sections || [])
-    .map(
-      (s) => `<section class="b-article-section"><h2>${escHtml(s.heading)}</h2><p>${escHtml(s.body)}</p></section>`
-    )
+    .map((s, idx) => {
+      const paras = Array.isArray(s.paragraphs) && s.paragraphs.length
+        ? s.paragraphs.map((p) => `<p>${escHtml(p)}</p>`).join("")
+        : s.body
+          ? `<p>${escHtml(s.body)}</p>`
+          : "";
+      const bullets = Array.isArray(s.bullets) && s.bullets.length
+        ? `<ul class="b-article-list">${s.bullets
+            .map((b) =>
+              typeof b === "string"
+                ? `<li>${escHtml(b)}</li>`
+                : `<li><strong>${escHtml(b.label)}:</strong> ${escHtml(b.text)}</li>`
+            )
+            .join("")}</ul>`
+        : "";
+      const tip = s.tip ? `<div class="b-sec-tip">${escHtml(s.tip)}</div>` : "";
+      return `<section class="b-article-section" id="sec-${idx + 1}"><h2>${escHtml(s.heading)}</h2>${paras}${bullets}${tip}</section>`;
+    })
     .join("");
 
   const calloutHtml = post.callout
@@ -1544,6 +1566,7 @@ function renderBlogArticleHtml(post) {
 
         <div class="b-highlights">${highlightsHtml}</div>
         ${calloutHtml}
+        ${tocHtml}
         ${chartsHtml}
         ${tableHtml}
         ${sectionsHtml}

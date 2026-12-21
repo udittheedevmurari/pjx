@@ -12,7 +12,7 @@ export const BLOG_POSTS = [
     tag: "HS 1006",
     title: "How to Export Basmati & Non-Basmati Rice from India (2026 Guide)",
     description: "Step-by-step guide to exporting HS 1006 rice from India: APEDA registration, top importing countries, FOB/CIF pricing, sourcing clusters, and buyer verification.",
-    readTime: "6 min read",
+    readTime: "11 min read",
     published: "2026-12-20",
     ctaLabel: "Open HS 1006 in PrajnXport",
     ctaHref: "/prajnxport?q=1006",
@@ -52,16 +52,51 @@ export const BLOG_POSTS = [
     },
     sections: [
       {
-        heading: "1. Market Demand & Top Destination Corridors",
-        body: "India remains the world's largest rice exporter, led by aromatic Basmati varieties from Punjab and Haryana alongside non-Basmati shipments from Andhra Pradesh, Telangana, and Chhattisgarh. Gulf nations (Saudi Arabia, UAE, Iraq) anchor Basmati demand, while West Africa, EU, UK, and North America present high-margin packaged retail corridors."
+        heading: "1. Market Demand, Variety Selection & Top Corridors",
+        paragraphs: [
+          "India anchors global rice trade across two distinct segments: aromatic Basmati (grown primarily in the GI-tagged Indo-Gangetic belt of Punjab, Haryana, Himachal Pradesh, Uttarakhand, Delhi, and western Uttar Pradesh) and non-Basmati varieties led by Andhra Pradesh, Telangana, Chhattisgarh, and West Bengal. Understanding which segment matches your target buyer is the single most important decision before requesting mill quotes.",
+          "Middle East buyers (Saudi Arabia, UAE, Iraq, Kuwait) prioritize long-grain 1121 Steam, Golden Sella, and White Sella Basmati in 5 kg, 10 kg, and 40 kg non-woven or BOPP bags. European Union, UK, and North American buyers increasingly favor private-label retail packs, aged Pusa/Traditional Basmati, and pesticide-compliant lots meeting strict MRL limits."
+        ],
+        bullets: [
+          { label: "1121 Steam / Sella", text: "Extra-long grain (8.3+ mm average), highest volume in Gulf and US ethnic grocery channels." },
+          { label: "1509 Basmati", text: "Slightly more price-competitive than 1121; strong fit for foodservice, HORECA, and institutional buyers." },
+          { label: "Sona Masoori & IR-64", text: "High-demand non-Basmati staples for West Africa, Singapore, US South Asian retail, and bulk trading." }
+        ],
+        tip: "Always lock moisture (≤12.5%–13.5%), broken-grain percentage (≤1%–2% for premium Basmati), and average grain length in writing inside your Proforma Invoice before stuffing."
       },
       {
-        heading: "2. Mandatory Registrations & Export Paperwork",
-        body: "Before shipping a 20ft container, secure an Importer-Exporter Code (IEC) from DGFT, register with APEDA (RCMC), obtain GST LUT for zero-rated exports, and confirm the current DGFT export policy notifications for non-Basmati varieties. Every consignment requires a Phytosanitary Certificate, Certificate of Origin, Packing List, Commercial Invoice, and Bill of Lading."
+        heading: "2. Mandatory Registrations & Complete 7-Document Export Pack",
+        paragraphs: [
+          "First-time exporters often delay shipment by two weeks because one certificate is missing after the mill finishes packing. Set up your statutory registrations once, then reuse a standardized 7-document pack on every container leaving Mundra, Kandla, or Nhava Sheva."
+        ],
+        bullets: [
+          { label: "DGFT IEC & AD Code", text: "Importer-Exporter Code linked with your bank's Authorized Dealer (AD) Code registered at each customs port (ICEGATE)." },
+          { label: "APEDA RCMC", text: "Mandatory Registration-Cum-Membership Certificate for scheduled agricultural products including rice." },
+          { label: "GST Registration + Annual LUT", text: "Enables 0% zero-rated export billing without locking working capital in IGST refunds." },
+          { label: "Commercial Invoice & Packing List", text: "Itemized HS code (1006.30 for Basmati), net/gross weights, bag counts, lot numbers, and Incoterm (FOB/CIF)." },
+          { label: "Phytosanitary & Fumigation Certificates", text: "Mandatory for almost every importing country; methyl bromide or aluminium phosphide treatment per buyer rules." },
+          { label: "Certificate of Origin (CoO)", text: "Issued via DGFT Common Digital Platform — required to unlock preferential duty under UAE CEPA or Australia ECTA." },
+          { label: "Bill of Lading (B/L)", text: "Title document issued by the shipping line once loaded on board. Never release the original B/L before payment terms are satisfied." }
+        ]
       },
       {
-        heading: "3. Quoting FOB vs. CIF & Protecting Payment",
-        body: "Calculate Ex-Works mill price, inland trucking to Mundra or Nhava Sheva, CHA port handling, fumigation, and ocean freight before quoting. Always confirm payment via Irrevocable L/C at Sight or structured advance + TT balance backed by ECGC export credit cover, and run independent pre-shipment inspection (SGS / Intertek) for moisture and broken-grain percentage."
+        heading: "3. Worked Example: Pricing a 20ft FCL Container (24 Metric Tons)",
+        paragraphs: [
+          "Suppose you buy 24,000 kg (24 MT) of 1121 Steam Basmati ex-mill in Karnal at ₹82/kg (₹19,68,000 ex-works). Adding a 10% exporter margin (₹1,96,800), inland trucking to Mundra port (₹62,000), CHA customs clearance, fumigation, phytosanitary, and THC port handling (₹38,000) brings total FOB Indian Port value to ₹22,64,800 — approximately $26,645 at ₹85/USD (~$1.11/kg FOB).",
+          "If the buyer asks for CIF Jebel Ali (UAE), add ocean freight (~$950 for a 20ft FCL), marine cargo insurance (~0.35% of 110% CIF ≈ $105), bringing total CIF value to roughly $27,700 (~$1.15/kg CIF). For long-haul Newark/LA shipments where freight can reach $2,400–$3,200, your unit CIF climbs noticeably — always test live freight rates inside PrajnXport Step 3 before emailing a binding quote."
+        ],
+        tip: "Add a 7-day quote validity clause to every Proforma Invoice so ocean freight surges or USD/INR volatility cannot wipe out your margin."
+      },
+      {
+        heading: "4. Buyer Verification, Payment Security & Common Mistakes",
+        paragraphs: [
+          "The most expensive mistake new rice exporters make is shipping on loose 'Documents Against Acceptance (DA)' or unverified open-account terms to win a first order. Even one rejected or unpaid 20ft container can erase the profit of ten successful shipments."
+        ],
+        bullets: [
+          { label: "Verify Company Standing", text: "Check active registration via GLEIF, Canada ISED, France INSEE, Norway Brreg, or local DED registries in PrajnXport Step 2." },
+          { label: "Lock Payment Structure", text: "Use 100% Irrevocable L/C at Sight or 30%–50% advance TT + balance against scanned B/L copy backed by ECGC policy limits." },
+          { label: "Mandate Third-Party Inspection", text: "Book SGS, Intertek, or Bureau Veritas for pre-shipment sampling and container-loading photo seals to prevent post-arrival quality claims." }
+        ]
       }
     ],
     faqs: [
@@ -72,6 +107,10 @@ export const BLOG_POSTS = [
       {
         q: "Is APEDA registration mandatory for rice exporters?",
         a: "Yes. Rice falls under scheduled products requiring APEDA Registration-Cum-Membership Certificate (RCMC)."
+      },
+      {
+        q: "How many metric tons fit in a 20ft container of Basmati rice?",
+        a: "Typically 22 to 25 metric tons depending on bag size (5 kg, 10 kg, 20 kg, or 40 kg) and whether shipments are palletized or floor-loaded."
       }
     ]
   },
@@ -405,7 +444,7 @@ export const BLOG_POSTS = [
     tag: "Engineering & AI",
     title: "How Indian Software & AI Engineers Land Direct US & Europe Remote Jobs",
     description: "Practical guide to bypassing staffing agencies and landing direct US/EU remote engineering contracts: pay bands, timezone overlap, and outreach strategy.",
-    readTime: "6 min read",
+    readTime: "10 min read",
     published: "2026-12-20",
     ctaLabel: "Browse Live Engineering Roles",
     ctaHref: "/prajnxtalent",
@@ -444,22 +483,51 @@ export const BLOG_POSTS = [
     },
     sections: [
       {
-        heading: "1. Direct Contracting Beats Staffing Agencies",
-        body: "Traditional outsourcing firms often keep 35–55% of the client's budget while reducing your ownership and growth. US Series A–C startups and European mid-market firms increasingly hire Indian senior engineers directly as B2B contractors or through Employer of Record (EOR) platforms with transparent pay bands."
+        heading: "1. Why Direct Remote Hiring Replaced Traditional Outsourcing",
+        paragraphs: [
+          "For two decades, Indian software engineers mostly reached US and European companies through multi-layered IT services firms or staffing agencies. Those intermediaries routinely billed clients $6,500–$9,000/month while paying the engineer $2,200–$3,500/month — capturing 35% to 55% of the value while keeping engineers isolated from product decisions.",
+          "Modern cloud infrastructure, transparent Employer of Record (EOR) platforms, and instant cross-border FX rails broke that bottleneck. Today, Series A–C startups in San Francisco, New York, Berlin, and London routinely hire senior Indian engineers directly — paying globally competitive USD/EUR rates while keeping annual engineering spend dramatically below domestic hiring costs."
+        ]
       },
       {
-        heading: "2. Proof of Work Over Resumes",
-        body: "Engineering leaders in San Francisco, London, and Berlin hire remote talent who show clear async communication and shipped systems. Pair your application with a public GitHub repo, technical architecture write-up, or live demo link — and use PrajnX Talent's Pitch generator to frame timezone overlap clearly."
+        heading: "2. Step-by-Step Positioning That Actually Converts",
+        paragraphs: [
+          "US and EU hiring managers filter out generic resumes within seconds. The fastest way to stand out in a global applicant pool is to prove two things immediately: autonomous async execution and verifiable shipped systems."
+        ],
+        bullets: [
+          { label: "Lead With Proof of Work", text: "Put your live product links, public GitHub PRs, system architecture notes, or open-source commits in the first three lines of your application." },
+          { label: "State Exact Timezone Overlap", text: "Write '4–5h overlap with EST / 6h overlap with CET' rather than vague 'flexible hours' — predictability removes remote-hiring hesitation." },
+          { label: "Quantify Impact in Business Terms", text: "Replace 'worked on microservices' with 'cut API p99 latency from 480ms to 110ms and reduced AWS compute bill by $4,200/month'." },
+          { label: "Target Funded Mid-Market Teams", text: "Teams with 10–150 engineers move fastest, skip bureaucratic vendor lists, and reply directly to sharp cold outreach." }
+        ]
       },
       {
-        heading: "3. Benchmark Your Rate Accurately",
-        body: "Check live openings and compare your monthly direct contract rate against US and EU annual benchmarks inside PrajnX Talent before negotiating. Factor FX transfer spreads (typically 0.5–1.5% on modern rails) and GST zero-rating (0% with LUT)."
+        heading: "3. Worked Take-Home Example: $4,500/mo Direct Contract",
+        paragraphs: [
+          "At a $4,500/month gross direct contract (₹3,84,750/month at ₹85.50/USD), modern low-spread cross-border payment rails (~1% FX/transfer cost) deduct roughly $45/month — leaving ~$4,455/month (~₹3,80,900/month) pre-tax. Because software engineering services exported outside India are zero-rated for GST once backed by a valid Letter of Undertaking (LUT), you do not add 18% GST on top of your US/EU invoice.",
+          "Over 12 months, that equals $53,460 net receipts (~₹45.7 lakh gross before income tax). Compare that directly inside the PrajnX Talent calculator against Section 44ADA assumptions and your local CTC benchmarks before accepting any offer."
+        ],
+        tip: "Always quote a monthly retainer or annual rate anchored to US/EU value rather than your previous Indian CTC."
+      },
+      {
+        heading: "4. Handling Interviews, Contracts & Red Flags",
+        paragraphs: [
+          "Before starting your first sprint, lock key commercial terms inside a concise Master Services Agreement (MSA): currency (USD or EUR), billing cycle (Net-15 or Net-30), notice period (typically 14–30 days mutual), IP assignment triggered upon payment, and explicit ownership of your pre-existing open-source tools."
+        ],
+        bullets: [
+          { label: "Green Flag", text: "Clear scope, direct access to founding engineers or CTO, transparent pay band, and paid trial sprint." },
+          { label: "Red Flag", text: "Unpaid multi-week take-home builds, vague Net-60+ payment windows, or non-compete clauses blocking all global remote work." }
+        ]
       }
     ],
     faqs: [
       {
         q: "Do US startups hire Indian engineers directly without an Indian entity?",
         a: "Yes — either as direct B2B independent contractors using a W-8BEN form or via an Employer of Record (EOR)."
+      },
+      {
+        q: "Should I quote an hourly rate or monthly retainer?",
+        a: "Full-time dedicated engagements usually work best on a predictable monthly retainer; advisory, audits, or short sprints fit hourly or milestone billing."
       }
     ]
   },
@@ -581,7 +649,7 @@ export const BLOG_POSTS = [
     tag: "W-8BEN · GST LUT",
     title: "W-8BEN, GST LUT & e-FIRA Guide for Indian Remote Contractors (2026)",
     description: "Clean compliance checklist for Indians earning USD or EUR from US/EU employers: W-8BEN tax form, 0% export GST with LUT, e-FIRA proof, and Section 44ADA.",
-    readTime: "6 min read",
+    readTime: "10 min read",
     published: "2026-12-20",
     ctaLabel: "Open Compliance Checklist",
     ctaHref: "/prajnxtalent#compliance",
@@ -591,24 +659,74 @@ export const BLOG_POSTS = [
       { label: "Bank Proof", value: "e-FIRA / FIRC" },
       { label: "Tax Regime", value: "Review Sec. 44ADA" }
     ],
+    callout: {
+      label: "CRITICAL FIRST-INVOICE CHECKLIST",
+      text: "Before receiving your first international USD or EUR payout, verify (1) signed W-8BEN on file with your US client, (2) active GST LUT if crossing ₹20L turnover, and (3) automatic e-FIRA download for every inward wire."
+    },
+    charts: [
+      {
+        type: "bars",
+        title: "Indicative FX & Payout Fee Cost on a $50,000 Annual Contract (USD)",
+        subtitle: "Lower transfer spreads directly save $1,000–$1,800 per year in take-home income.",
+        items: [
+          { label: "Modern PA-CB / Local USD Account (~0.5%–0.8%)", value: 350, display: "~$250–$400 / yr", color: "#0a7b52" },
+          { label: "Fintech Multi-Currency Rail (~1.0%–1.5%)", value: 625, display: "~$500–$750 / yr", color: "#0b5ed7" },
+          { label: "Traditional Retail Bank Wire (~2.5%–3.5%)", value: 1500, display: "~$1,250–$1,750 / yr", color: "#d97706" },
+          { label: "Legacy Card / Platform Spread (~4%–5%)", value: 2250, display: "~$2,000–$2,500 / yr", color: "#dc2626" }
+        ]
+      }
+    ],
+    comparisonTable: {
+      headers: ["Requirement", "Trigger / Threshold", "Where to File", "Common Mistake"],
+      rows: [
+        ["IRS Form W-8BEN", "Every US client", "Sent directly to client", "Leaving treaty/foreign status blank"],
+        ["GST Registration", "₹20L annual gross receipts", "gst.gov.in", "Waiting until audit after crossing threshold"],
+        ["Annual GST LUT", "Every financial year (Apr–Mar)", "gst.gov.in", "Charging 18% GST unnecessarily to US buyers"],
+        ["e-FIRA / FIRC", "Every USD/EUR inward wire", "Bank / PA-CB dashboard", "Not archiving remittance certificates per invoice"],
+        ["Advance Tax", "Estimated tax > ₹10,000/yr", "Income Tax e-Filing Portal", "Missing quarterly installments (Jun/Sep/Dec/Mar)"]
+      ]
+    },
     sections: [
       {
-        heading: "1. Avoiding 30% US Withholding With W-8BEN",
-        body: "US clients ask independent Indian contractors to sign IRS Form W-8BEN (individuals) or W-8BEN-E (entities) certifying that services are performed outside the United States. Properly filed, this prevents default 30% US backup withholding."
+        heading: "1. Avoiding 30% US Backup Withholding With W-8BEN",
+        paragraphs: [
+          "When a US company pays an overseas individual contractor for services performed outside the United States, IRS rules require them to document your non-US status via Form W-8BEN (or W-8BEN-E if billing through an Indian Private Limited or LLP). Without it, US payers are often legally forced to withhold 30% at source.",
+          "Sign and date the W-8BEN carefully using your Indian residential address and PAN as your Foreign Tax Identifying Number (FTIN). A signed W-8BEN generally remains valid for three calendar years unless your residency or entity structure changes."
+        ]
       },
       {
-        heading: "2. Zero-Rated GST on Export of Services",
-        body: "Once annual gross receipts cross the ₹20 lakh GST threshold, independent contractors must register for GST and file an annual Letter of Undertaking (LUT). Exports of services backed by foreign-currency inward remittance qualify as zero-rated (0% GST charged to the foreign employer)."
+        heading: "2. GST Registration & Zero-Rated Export of Services (LUT)",
+        paragraphs: [
+          "Under Indian GST law, services exported to a foreign client qualify as 'zero-rated supplies' (0% GST charged on your invoice) only when all conditions are met: the supplier is in India, the recipient and place of supply are outside India, payment is received in convertible foreign exchange (or permitted RBI mode), and the two entities are distinct persons.",
+          "Once your aggregate annual turnover exceeds ₹20 lakh (₹10 lakh in specified special-category states), register for GST and file a free annual Letter of Undertaking (LUT) on the GST portal before raising zero-rated export invoices."
+        ],
+        tip: "Mention 'Supply meant for export under LUT without payment of IGST' and your LUT ARN number directly on every export invoice PDF."
       },
       {
-        heading: "3. Retaining e-FIRA & Consulting a CA",
-        body: "Download the electronic Foreign Inward Remittance Advice (e-FIRA/FIRC) for every international payout to substantiate export revenue during tax or GST audits. Consult a Chartered Accountant regarding Section 44ADA presumptive taxation eligibility and advance tax schedules."
+        heading: "3. Retaining e-FIRA / FIRC & Optimizing Payout Rails",
+        paragraphs: [
+          "Every international transfer into India generates an electronic Foreign Inward Remittance Advice (e-FIRA) or FIRC showing the exact purpose code (e.g., P0802 for software/IT consultancy), sender name, foreign currency amount, and INR conversion rate. Archive one e-FIRA per invoice — your Chartered Accountant will need it during GST filings or any refund claims."
+        ]
+      },
+      {
+        heading: "4. Income Tax Planning & Section 44ADA Overview",
+        paragraphs: [
+          "Many independent Indian technical professionals (software engineers, data analysts, product designers, and specified consultants) ask their CA about Section 44ADA presumptive taxation, which allows eligible taxpayers below the statutory gross-receipts limit (with predominantly non-cash/digital receipts) to simplify bookkeeping rather than maintaining full audited ledgers. Confirm eligibility for your exact profession code, advance tax dates, and deduction strategy with a qualified Chartered Accountant before filing."
+        ]
       }
     ],
     faqs: [
       {
         q: "Does an Indian remote contractor charge GST to a US client?",
         a: "Generally no — qualifying export of services billed in convertible foreign exchange with an active LUT is zero-rated (0% GST)."
+      },
+      {
+        q: "Do I send Form W-8BEN to the IRS or to my US client?",
+        a: "You send the signed Form W-8BEN directly to your US client/payer (they retain it on file for IRS compliance)."
+      },
+      {
+        q: "What purpose code is commonly used for software consulting exports?",
+        a: "Purpose code P0802 is commonly used for software implementation/consultancy services — confirm the exact RBI code with your bank or CA."
       }
     ]
   }

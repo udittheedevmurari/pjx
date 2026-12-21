@@ -7,7 +7,7 @@
 (function () {
   "use strict";
 
-  const PALETTE = ["#0b5ed7", "#0a7b52", "#6366f1", "#d97706", "#0891b2", "#64748b", "#0f766e", "#475569"];
+  const PALETTE = ["#0071e3", "#34c759", "#5856d6", "#ff9500", "#30b0c7", "#ff2d55", "#af52de", "#0a84ff"];
 
   function esc(str) {
     return String(str ?? "").replace(/[&<>"']/g, (ch) => ({
@@ -32,9 +32,11 @@
       }
       .px-chart-card {
         background: var(--p-surface);
+        -webkit-backdrop-filter: saturate(180%) blur(20px);
+        backdrop-filter: saturate(180%) blur(20px);
         border: 1px solid var(--p-border);
-        border-radius: 10px;
-        padding: 1.15rem 1.25rem;
+        border-radius: 18px;
+        padding: 1.25rem 1.35rem;
         box-shadow: var(--p-shadow);
       }
       .px-chart-kicker {

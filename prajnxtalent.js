@@ -518,7 +518,7 @@
     return parts.map((p) => p[0] || "").join("").toUpperCase() || "PX";
   }
 
-  function buildRingSvg(pct, size = 104, stroke = 10, color = "#0b5ed7", centerText = null) {
+  function buildRingSvg(pct, size = 104, stroke = 10, color = "#4f46e5", centerText = null) {
     const safePct = Math.max(0, Math.min(100, Math.round(pct)));
     const r = (size - stroke) / 2;
     const circ = 2 * Math.PI * r;
@@ -541,7 +541,7 @@
     const mount = getEl("chart-benchmarks");
     if (!mount) return;
     const maxAnnual = Math.max(...rows.map((r) => r.usAnnualUsd), 1);
-    const usBarColor = state.theme === "dark" ? "#94a3b8" : "#0c1829";
+    const usBarColor = state.theme === "dark" ? "#a1a1aa" : "#09090b";
     mount.innerHTML = `<div class="t-hbar-list">${rows
       .map((r) => {
         const indiaAnn = r.indiaMonthlyUsd * 12;
@@ -555,8 +555,8 @@
               <span class="t-mono" style="color: var(--t-emerald);">India ~${Math.round(((r.usAnnualUsd - indiaAnn) / r.usAnnualUsd) * 100)}% lower</span>
             </div>
             <div class="t-grouped-bars">
-              <div class="t-g-line"><div class="t-g-track"><div class="t-g-fill" style="width:${pctIn.toFixed(1)}%;background:#0a7b52;"></div></div><span class="t-g-val">${formatCompactAnnual(indiaAnn)}</span></div>
-              <div class="t-g-line"><div class="t-g-track"><div class="t-g-fill" style="width:${pctEu.toFixed(1)}%;background:#3b82f6;"></div></div><span class="t-g-val">${formatCompactAnnual(r.euAnnualUsd)}</span></div>
+              <div class="t-g-line"><div class="t-g-track"><div class="t-g-fill" style="width:${pctIn.toFixed(1)}%;background:#059669;"></div></div><span class="t-g-val">${formatCompactAnnual(indiaAnn)}</span></div>
+              <div class="t-g-line"><div class="t-g-track"><div class="t-g-fill" style="width:${pctEu.toFixed(1)}%;background:#4f46e5;"></div></div><span class="t-g-val">${formatCompactAnnual(r.euAnnualUsd)}</span></div>
               <div class="t-g-line"><div class="t-g-track"><div class="t-g-fill" style="width:${pctUs.toFixed(1)}%;background:${usBarColor};"></div></div><span class="t-g-val">${formatCompactAnnual(r.usAnnualUsd)}</span></div>
             </div>
           </div>
@@ -596,7 +596,7 @@
       trackCounts.set(k, (trackCounts.get(k) || 0) + 1);
     }
     const trackEntries = Array.from(trackCounts.entries()).sort((a, b) => b[1] - a[1]);
-    const palette = ["#0b5ed7", "#0a7b52", "#6366f1", "#d97706", "#0891b2", "#64748b"];
+    const palette = ["#4f46e5", "#059669", "#7c3aed", "#d97706", "#0ea5e9", "#71717a"];
     if (!total) {
       trackEl.innerHTML = `<p class="t-role-sub">Waiting for live job sync…</p>`;
     } else {
@@ -643,7 +643,7 @@
     }
     const regEntries = Array.from(regCounts.entries()).sort((a, b) => b[1] - a[1]);
     const maxReg = Math.max(...regEntries.map((x) => x[1]), 1);
-    const regColors = { Global: "#0a7b52", US: "#0b5ed7", Europe: "#6366f1", UK: "#0891b2" };
+    const regColors = { Global: "#059669", US: "#4f46e5", Europe: "#7c3aed", UK: "#0ea5e9" };
     regionEl.innerHTML = !total
       ? `<p class="t-role-sub">Waiting for live job sync…</p>`
       : `<div class="t-hbar-list">${regEntries
@@ -662,7 +662,7 @@
     const indiaPct = total ? Math.round((indiaCnt / total) * 100) : 0;
     indiaEl.innerHTML = `
       <div class="t-gauge-wrap">
-        ${buildRingSvg(indiaPct, 112, 12, "#0a7b52")}
+        ${buildRingSvg(indiaPct, 112, 12, "#059669")}
         <div class="t-gauge-copy">
           <span class="t-gauge-big">${indiaCnt} / ${total}</span>
           openings explicitly marked <strong>Worldwide, Global, APAC, or India-eligible</strong> in the current view.
@@ -683,7 +683,7 @@
                 <span class="t-hbar-label">${escapeHtml(s.name)}</span>
                 <span class="t-hbar-val" style="color:${s.ok ? "var(--t-emerald)" : "var(--t-amber)"};">${s.ok ? `${s.count} live` : "offline"}</span>
               </div>
-              <div class="t-hbar-track"><div class="t-hbar-fill" style="width:${pct.toFixed(1)}%;background:${s.ok ? "#0b5ed7" : "#d97706"};"></div></div>
+              <div class="t-hbar-track"><div class="t-hbar-fill" style="width:${pct.toFixed(1)}%;background:${s.ok ? "#4f46e5" : "#d97706"};"></div></div>
             </div>`;
         })
         .join("")}</div>`;
@@ -707,19 +707,19 @@
       barMount.innerHTML = `<div class="t-hbar-list">
         <div class="t-hbar-row">
           <div class="t-hbar-meta"><span class="t-hbar-label">Local US / EU Benchmark</span><span class="t-hbar-val">${formatMoney(localAnnualUsd)}/yr</span></div>
-          <div class="t-hbar-track"><div class="t-hbar-fill" style="width:${((localAnnualUsd / maxCost) * 100).toFixed(1)}%;background:${state.theme === "dark" ? "#94a3b8" : "#0c1829"};"></div></div>
+          <div class="t-hbar-track"><div class="t-hbar-fill" style="width:${((localAnnualUsd / maxCost) * 100).toFixed(1)}%;background:${state.theme === "dark" ? "#a1a1aa" : "#09090b"};"></div></div>
         </div>
         <div class="t-hbar-row">
           <div class="t-hbar-meta"><span class="t-hbar-label">Direct India Pay + EOR</span><span class="t-hbar-val">${formatMoney(annualEmployerUsd)}/yr</span></div>
-          <div class="t-hbar-track"><div class="t-hbar-fill" style="width:${((annualEmployerUsd / maxCost) * 100).toFixed(1)}%;background:#0b5ed7;"></div></div>
+          <div class="t-hbar-track"><div class="t-hbar-fill" style="width:${((annualEmployerUsd / maxCost) * 100).toFixed(1)}%;background:#4f46e5;"></div></div>
         </div>
         <div class="t-hbar-row">
           <div class="t-hbar-meta"><span class="t-hbar-label">Estimated Annual Savings</span><span class="t-hbar-val" style="color:var(--t-emerald);">${formatMoney(savings)}/yr</span></div>
-          <div class="t-hbar-track"><div class="t-hbar-fill" style="width:${((savings / maxCost) * 100).toFixed(1)}%;background:#0a7b52;"></div></div>
+          <div class="t-hbar-track"><div class="t-hbar-fill" style="width:${((savings / maxCost) * 100).toFixed(1)}%;background:#059669;"></div></div>
         </div>
         <div class="t-role-sub" style="margin-top:0.2rem;">India Base: ${formatMoney(indiaBase)} · EOR Overhead: ${formatMoney(eorAnnual)}</div>
       </div>`;
-      renderAreaLineChart(areaMount, Math.max(0, (localAnnualUsd - annualEmployerUsd) / 12), "#0a7b52", "Cumulative Savings");
+      renderAreaLineChart(areaMount, Math.max(0, (localAnnualUsd - annualEmployerUsd) / 12), "#059669", "Cumulative Savings");
     } else {
       if (barTitle) barTitle.textContent = "Monthly Contract Payout Breakdown";
       if (areaTitle) areaTitle.textContent = "Cumulative 12-Month Net Receipts";
@@ -727,11 +727,11 @@
       barMount.innerHTML = `<div class="t-hbar-list">
         <div class="t-hbar-row">
           <div class="t-hbar-meta"><span class="t-hbar-label">Gross Contract Rate</span><span class="t-hbar-val">${formatMoney(monthlyUsd)}/mo</span></div>
-          <div class="t-hbar-track"><div class="t-hbar-fill" style="width:100%;background:#0b5ed7;"></div></div>
+          <div class="t-hbar-track"><div class="t-hbar-fill" style="width:100%;background:#4f46e5;"></div></div>
         </div>
         <div class="t-hbar-row">
           <div class="t-hbar-meta"><span class="t-hbar-label">Net Take-Home (Pre-Tax)</span><span class="t-hbar-val" style="color:var(--t-emerald);">${formatMoney(netMonthlyUsd)}/mo</span></div>
-          <div class="t-hbar-track"><div class="t-hbar-fill" style="width:${((netMonthlyUsd / maxVal) * 100).toFixed(1)}%;background:#0a7b52;"></div></div>
+          <div class="t-hbar-track"><div class="t-hbar-fill" style="width:${((netMonthlyUsd / maxVal) * 100).toFixed(1)}%;background:#059669;"></div></div>
         </div>
         <div class="t-hbar-row">
           <div class="t-hbar-meta"><span class="t-hbar-label">FX / Wire / Platform Fee</span><span class="t-hbar-val" style="color:var(--t-amber);">${formatMoney(feeUsd)}/mo</span></div>
@@ -739,7 +739,7 @@
         </div>
         <div class="t-role-sub" style="margin-top:0.2rem;">Export GST with LUT: <strong>0% Zero-Rated*</strong></div>
       </div>`;
-      renderAreaLineChart(areaMount, netMonthlyUsd, "#0b5ed7", "Cumulative Net");
+      renderAreaLineChart(areaMount, netMonthlyUsd, "#4f46e5", "Cumulative Net");
     }
   }
 
@@ -982,8 +982,8 @@
   }
 
   function renderChecklists() {
-    renderChecklistGroup("talent-checklist", "talent-progress", "talent-progress-bar", "talent-ring", TALENT_CHECKS, "#0a7b52");
-    renderChecklistGroup("employer-checklist", "employer-progress", "employer-progress-bar", "employer-ring", EMPLOYER_CHECKS, "#0b5ed7");
+    renderChecklistGroup("talent-checklist", "talent-progress", "talent-progress-bar", "talent-ring", TALENT_CHECKS, "#059669");
+    renderChecklistGroup("employer-checklist", "employer-progress", "employer-progress-bar", "employer-ring", EMPLOYER_CHECKS, "#4f46e5");
   }
 
   function renderChecklistGroup(listId, countId, barId, ringId, items, ringColor) {

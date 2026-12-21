@@ -35,9 +35,9 @@
 .btn-quote-secondary,
 .btn-quote-primary {
   min-height: 44px;
-  padding: 0.55rem 0.6rem;
-  border-radius: 6px;
-  font-size: 0.81rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -45,60 +45,64 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  transition: transform 0.15s var(--p-ease), filter 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .btn-quote-wa {
-  background-color: #0b6b38;
-  border: 1.5px solid #0b6b38;
+  background: linear-gradient(135deg, #22c55e 0%, #15803d 100%);
+  border: none;
   color: #ffffff;
+  box-shadow: 0 5px 14px rgba(21, 128, 61, 0.28);
 }
 
 .btn-quote-wa:hover,
 .btn-quote-wa:focus-visible {
-  background-color: #08542c;
-  border-color: #08542c;
+  filter: brightness(1.07);
+  transform: translateY(-1px);
   outline: none;
 }
 
 .btn-quote-secondary {
-  background-color: var(--p-surface);
-  border: 1.5px solid var(--p-border-strong);
+  background-color: var(--p-surface-solid);
+  border: 1px solid var(--p-border-strong);
   color: var(--p-text);
 }
 
 .btn-quote-secondary:hover,
 .btn-quote-secondary:focus-visible {
   border-color: var(--p-accent);
-  background-color: var(--p-row-hover);
+  background-color: var(--p-surface-highlight);
+  transform: translateY(-1px);
   outline: none;
 }
 
 .btn-quote-primary {
-  background-color: var(--p-accent);
-  border: 1.5px solid var(--p-accent);
+  background: linear-gradient(135deg, #0071e3 0%, #5856d6 100%);
+  border: none;
   color: #ffffff;
+  box-shadow: 0 5px 14px rgba(0, 113, 227, 0.28);
 }
 
 html[data-theme="dark"] .btn-quote-primary {
-  color: #071321;
+  color: #ffffff;
 }
 
 .btn-quote-primary:hover,
 .btn-quote-primary:focus-visible {
-  background-color: var(--p-accent-hover);
-  border-color: var(--p-accent-hover);
+  filter: brightness(1.07);
+  transform: translateY(-1px);
   outline: none;
 }
 
 /* On-screen preview below Step 3 cards */
 .proforma-sheet {
-  margin-top: 1.25rem;
-  padding: 1.75rem;
+  margin-top: 1.35rem;
+  padding: 1.85rem;
   background-color: #ffffff;
-  color: #0c1829;
-  border: 1px solid var(--p-border);
-  border-radius: 10px;
+  color: #1d1d1f;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-top: 4px solid #0071e3;
+  border-radius: 20px;
   box-shadow: var(--p-shadow);
 }
 

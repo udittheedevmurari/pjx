@@ -11,7 +11,7 @@
   <link rel="alternate" type="text/plain" href="https://prajnx.com/llms.txt" title="LLMs Context" />
   <link rel="icon" type="image/png" sizes="128x128" href="assets/prajnx-favicon.png" />
   <link rel="manifest" href="/site.webmanifest" />
-  <meta name="theme-color" content="#071321" />
+  <meta name="theme-color" content="#09090b" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <meta name="author" content="PRAJNX" />
   <meta
@@ -146,10 +146,17 @@
   <main class="talent-main">
     <!-- Hero -->
     <section class="t-hero">
+      <div class="t-hero-grid-bg" aria-hidden="true"></div>
       <div class="t-container t-hero-grid">
         <div>
-          <p class="t-eyebrow">02 / ACTIVE VENTURE · GLOBAL HUMAN CAPITAL</p>
-          <h1 class="t-hero-title">Direct Indian talent.<br />Global employers.</h1>
+          <div class="t-hero-pill">
+            <span class="t-hero-pill-dot" aria-hidden="true"></span>
+            <span>Direct Network · Zero Agency Markup</span>
+          </div>
+          <h1 class="t-hero-title">
+            Elite Indian talent.<br />
+            <span class="t-hero-gradient">Direct to global teams.</span>
+          </h1>
           <p class="t-hero-sub" id="hero-dynamic-sub">
             Connect directly with US &amp; European employers — software engineers, AI data annotators, finance specialists, and analysts. Zero agency layers, transparent pay bands, and export-of-services compliance guidance.
           </p>
@@ -171,9 +178,34 @@
 
         <aside class="t-hero-panel" aria-label="Corridor overview">
           <div class="t-hero-panel-head">
-            <span class="t-mono" style="color: #cfe9ff;">INDIA ↔ US / EU CORRIDORS</span>
+            <span class="t-mono t-panel-label">INDIA ↔ US / EU CORRIDORS</span>
             <span class="t-status-dot">DIRECT MODEL</span>
           </div>
+
+          <div class="t-role-preview-strip" aria-hidden="true">
+            <div class="t-role-preview-row">
+              <div>
+                <span class="t-preview-role">Applied AI / ML Engineer</span>
+                <span class="t-preview-meta">Full-time · Direct B2B</span>
+              </div>
+              <span class="t-preview-rate">$5,400/mo</span>
+            </div>
+            <div class="t-role-preview-row">
+              <div>
+                <span class="t-preview-role">RLHF &amp; Domain Annotator</span>
+                <span class="t-preview-meta">Async · Global Evals</span>
+              </div>
+              <span class="t-preview-rate">$1,850/mo</span>
+            </div>
+            <div class="t-role-preview-row">
+              <div>
+                <span class="t-preview-role">US GAAP / FP&amp;A Analyst</span>
+                <span class="t-preview-meta">CA / CPA · Remote</span>
+              </div>
+              <span class="t-preview-rate">$3,100/mo</span>
+            </div>
+          </div>
+
           <div class="t-stat-grid">
             <div class="t-stat-box">
               <span class="t-stat-val">0%</span>
@@ -200,6 +232,33 @@
             <span class="t-chip-dark">Design</span>
           </div>
         </aside>
+      </div>
+    </section>
+
+    <!-- How Direct Matching Works (Mercor-style 3-step strip) -->
+    <section class="t-process-strip" aria-label="How direct matching works">
+      <div class="t-container t-process-grid">
+        <div class="t-process-item">
+          <span class="t-process-num">01</span>
+          <div>
+            <strong class="t-process-title">Benchmark transparent rates</strong>
+            <p class="t-process-desc">Compare real India direct pay bands against US &amp; EU totals across 5 core tracks.</p>
+          </div>
+        </div>
+        <div class="t-process-item">
+          <span class="t-process-num">02</span>
+          <div>
+            <strong class="t-process-title">Shortlist &amp; intro directly</strong>
+            <p class="t-process-desc">Filter live global openings and draft crisp direct pitches with zero middlemen.</p>
+          </div>
+        </div>
+        <div class="t-process-item">
+          <span class="t-process-num">03</span>
+          <div>
+            <strong class="t-process-title">Contract &amp; settle cleanly</strong>
+            <p class="t-process-desc">Verify net take-home, W-8BEN, GST LUT, and e-FIRA readiness before payout.</p>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -242,9 +301,9 @@
               <h3 class="t-chart-title">Annual Compensation: India Direct vs. Europe vs. United States</h3>
             </div>
             <div class="t-chart-legend">
-              <span class="t-leg-item"><span class="t-leg-dot" style="background: #0a7b52;"></span>India Direct</span>
-              <span class="t-leg-item"><span class="t-leg-dot" style="background: #3b82f6;"></span>EU Benchmark</span>
-              <span class="t-leg-item"><span class="t-leg-dot" style="background: #0c1829;" id="leg-us-dot"></span>US Benchmark</span>
+              <span class="t-leg-item"><span class="t-leg-dot" style="background: #059669;"></span>India Direct</span>
+              <span class="t-leg-item"><span class="t-leg-dot" style="background: #4f46e5;"></span>EU Benchmark</span>
+              <span class="t-leg-item"><span class="t-leg-dot" style="background: #09090b;" id="leg-us-dot"></span>US Benchmark</span>
             </div>
           </div>
           <div id="chart-benchmarks" class="t-chart-body"></div>
@@ -631,7 +690,7 @@
   <footer class="t-footer">
     <div class="t-container t-footer-inner">
       <div>
-        <strong style="color: #ffffff;">PRAJNX TALENT</strong> · A venture of <a href="/">PRAJNX</a> · GIFT City
+        <strong class="t-footer-brand">PRAJNX TALENT</strong> · A venture of <a href="/">PRAJNX</a> · GIFT City
       </div>
       <div style="display: flex; flex-wrap: wrap; gap: 1.1rem;">
         <a href="/">Group Home</a>

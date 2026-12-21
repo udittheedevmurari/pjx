@@ -80,11 +80,13 @@
 
 /* Workbench Section */
 .niche-workbench {
-  margin-top: 1.4rem;
-  padding: 1.35rem;
+  margin-top: 1.5rem;
+  padding: 1.5rem;
   background-color: var(--p-surface);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
   border: 1px solid var(--p-border);
-  border-radius: 12px;
+  border-radius: var(--p-radius-card);
   box-shadow: var(--p-shadow);
 }
 
@@ -130,9 +132,9 @@
 }
 
 .niche-tab {
-  min-height: 44px;
-  padding: 0.5rem 0.6rem;
-  border-radius: 8px;
+  min-height: 48px;
+  padding: 0.58rem 0.72rem;
+  border-radius: 14px;
   border: 1px solid var(--p-border);
   background-color: var(--p-surface-subtle);
   color: var(--p-text-secondary);
@@ -145,20 +147,29 @@
   justify-content: center;
   gap: 0.15rem;
   text-align: left;
-  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  transition: transform 0.16s var(--p-ease), border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
+
+.niche-tab:nth-child(1) { --nt-accent: var(--ap-blue); --nt-bg: var(--ap-blue-bg); }
+.niche-tab:nth-child(2) { --nt-accent: var(--ap-green); --nt-bg: var(--ap-green-bg); }
+.niche-tab:nth-child(3) { --nt-accent: var(--ap-orange); --nt-bg: var(--ap-orange-bg); }
+.niche-tab:nth-child(4) { --nt-accent: var(--ap-purple); --nt-bg: var(--ap-purple-bg); }
+.niche-tab:nth-child(5) { --nt-accent: var(--ap-teal); --nt-bg: var(--ap-teal-bg); }
+.niche-tab:nth-child(6) { --nt-accent: var(--ap-pink); --nt-bg: var(--ap-pink-bg); }
 
 .niche-tab:hover,
 .niche-tab:focus-visible {
-  border-color: var(--p-accent);
+  border-color: var(--nt-accent, var(--p-accent));
   color: var(--p-text);
+  transform: translateY(-1px);
   outline: none;
 }
 
 .niche-tab.is-active {
-  background-color: var(--p-surface-highlight);
-  border-color: var(--p-accent);
-  color: var(--p-accent-text);
+  background: var(--nt-bg, var(--p-surface-highlight));
+  border-color: var(--nt-accent, var(--p-accent));
+  color: var(--nt-accent, var(--p-accent-text));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
 }
 
 .niche-tab-badge {
@@ -488,10 +499,12 @@
 
 /* Active Export Deal Room Bar & Drawer */
 .deal-bar {
-  margin-top: 0.9rem;
-  padding: 0.95rem 1.15rem;
-  border-radius: 10px;
-  background-color: var(--p-surface);
+  margin-top: 1rem;
+  padding: 1rem 1.25rem;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(0, 113, 227, 0.06) 0%, rgba(175, 82, 222, 0.05) 100%), var(--p-surface);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
   border: 1px solid var(--p-border-highlight);
   box-shadow: var(--p-shadow);
   display: flex;
@@ -562,31 +575,34 @@
 
 .deal-btn {
   min-height: 38px;
-  padding: 0.4rem 0.85rem;
-  border-radius: 6px;
+  padding: 0.4rem 0.95rem;
+  border-radius: 999px;
   border: 1px solid var(--p-border-strong);
-  background-color: var(--p-surface-subtle);
+  background-color: var(--p-surface-solid);
   color: var(--p-text);
-  font-family: var(--font-sans);
+  font-family: var(--p-font);
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  transition: transform 0.14s var(--p-ease), border-color 0.16s ease, color 0.16s ease;
 }
 
 .deal-btn:hover {
   border-color: var(--p-accent);
   color: var(--p-accent-text);
+  transform: translateY(-1px);
 }
 
 .deal-btn--primary {
-  background-color: var(--p-accent);
-  border-color: var(--p-accent);
+  background: linear-gradient(135deg, #0071e3 0%, #5856d6 100%);
+  border: none;
   color: #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 113, 227, 0.24);
 }
 
 .deal-btn--primary:hover {
-  background-color: var(--p-accent-hover);
+  filter: brightness(1.07);
   color: #ffffff;
 }
 
@@ -664,10 +680,12 @@
 .eco-corridor-main,
 .eco-screening-strip,
 .eco-barriers-card {
-  margin-bottom: 1.1rem;
-  padding: 1rem 1.15rem;
-  border-radius: 10px;
+  margin-bottom: 1.15rem;
+  padding: 1.05rem 1.25rem;
+  border-radius: 18px;
   background-color: var(--p-surface);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
   border: 1px solid var(--p-border-highlight);
   box-shadow: var(--p-shadow);
 }

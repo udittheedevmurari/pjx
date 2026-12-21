@@ -1,19 +1,12 @@
 {
   "name": "PRAJNX — Independent Technology Group",
   "short_name": "PRAJNX",
-  "description": "PrajnX is an independent technology group in India developing intelligent technology platforms, starting with PrajnXport.",
+  "description": "PrajnX is an independent technology group in India developing intelligent technology platforms.",
   "start_url": "/",
-  "display": "standalone",
+  "display": "browser",
   "background_color": "#05070b",
   "theme_color": "#05070b",
   "lang": "en",
-  "icons": [
-    {
-      "src": "/assets/prajnx-favicon.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    }
-  ],
   "shortcuts": [
     {
       "name": "PrajnXport Export Portal",

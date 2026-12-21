@@ -1648,6 +1648,7 @@ function renderBlogArticleHtml(post) {
       }
     });
   </script>
+  <script src="/mobile-nav.js"></script>
 </body>
 </html>`;
 }

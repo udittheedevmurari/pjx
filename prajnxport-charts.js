@@ -460,6 +460,8 @@
     </div>`;
   }
 
+  let lastSafetyKey = "";
+
   function renderSafetyGauge() {
     const ringEl = document.getElementById("px-safety-ring");
     const txtEl = document.getElementById("px-safety-text");
@@ -469,6 +471,10 @@
     const checks = Array.from(buyersPanel.querySelectorAll('input[type="checkbox"]'));
     if (!checks.length) return;
     const done = checks.filter((c) => c.checked).length;
+    const key = `${done}/${checks.length}`;
+    if (key === lastSafetyKey) return;
+    lastSafetyKey = key;
+
     const pct = Math.round((done / checks.length) * 100);
     ringEl.innerHTML = ringSvg(pct, 56, 6, pct === 100 ? "#0a7b52" : "#0b5ed7");
     txtEl.textContent = `${done} of ${checks.length} safety checks complete (${pct}%)${pct === 100 ? " — Ready to issue Proforma Invoice" : ""}`;
@@ -500,7 +506,7 @@
       pricingPanel.addEventListener("change", renderPricingCharts);
     }
 
-    // Observe Step 2 buyer safety checklist
+    // Observe Step 2 buyer safety checklist (ignore self-mutations inside gauge card)
     const buyersPanel = document.getElementById("mod-buyers");
     if (buyersPanel) {
       buyersPanel.addEventListener("change", (e) => {
@@ -508,7 +514,17 @@
           renderSafetyGauge();
         }
       });
-      const bObs = new MutationObserver(() => renderSafetyGauge());
+      const gaugeCard = document.getElementById("px-safety-gauge-card");
+      let rafPending = false;
+      const bObs = new MutationObserver((mutations) => {
+        const external = mutations.some((m) => !gaugeCard || !gaugeCard.contains(m.target));
+        if (!external || rafPending) return;
+        rafPending = true;
+        requestAnimationFrame(() => {
+          rafPending = false;
+          renderSafetyGauge();
+        });
+      });
       bObs.observe(buyersPanel, { childList: true, subtree: true });
     }
   }

@@ -1610,7 +1610,7 @@ function renderBlogArticleHtml(post) {
 
   <footer class="b-footer">
     <div class="b-container b-footer-inner">
-      <div><strong style="color:#fff;">PRAJNX</strong> · Insights &amp; Playbooks · India</div>
+      <div><strong style="color:#fff;">PRAJNX</strong> · Insights &amp; Playbooks · GIFT City</div>
       <div style="display:flex;gap:1.1rem;flex-wrap:wrap;">
         <a href="/">Home</a>
         <a href="/blog">All Guides</a>

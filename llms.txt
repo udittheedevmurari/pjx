@@ -1,6 +1,6 @@
 # PRAJNX
 
-> PrajnX is an independent technology group headquartered in India that develops intelligent technology platforms and builds enduring businesses around critical infrastructure, starting with PrajnXport (global trade and export intelligence).
+> PrajnX is an independent technology group located in GIFT City that develops intelligent technology platforms and builds enduring businesses around critical infrastructure, starting with PrajnXport (global trade and export intelligence).
 
 PrajnX focuses on the intersection of intelligence, technology, and real-world industries. Its first active venture, PrajnXport, is a free public export planning and trade intelligence portal built for Indian exporters.
 

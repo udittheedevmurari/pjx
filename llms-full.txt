@@ -2,12 +2,12 @@
 
 > Canonical domain: https://prajnx.com
 > Export portal: https://prajnx.com/prajnxport
-> Headquarters: India
+> Location: GIFT City
 > Structure: Independent Technology Group
 
 ## About PRAJNX
 
-PrajnX is an independent technology group headquartered in India. It originates, engineers, and stewards focused technology businesses built around foundational infrastructure:
+PrajnX is an independent technology group located in GIFT City. It originates, engineers, and stewards focused technology businesses built around foundational infrastructure:
 
 1. **01 / PrajnXport (Active Venture)** — Global commerce, trade intelligence, export technology, and buyer discovery. Free public trade portal available at https://prajnx.com/prajnxport.
 2. **02 / PrajnX Talent (Active Venture)** — Direct India ↔ US & Europe talent portal connecting Indian engineers, AI data annotators, finance professionals, and analysts directly with international employers. Available at https://prajnx.com/prajnxtalent.

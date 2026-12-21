@@ -121,7 +121,7 @@ export const BLOG_POSTS = [
     tag: "HS 0910",
     title: "How to Export Turmeric & Indian Spices to US, EU & UAE",
     description: "Complete guide to exporting HS 0910 turmeric and spices from India: Spices Board registration, Erode & Sangli sourcing hubs, curcumin specs, and EU/US compliance.",
-    readTime: "6 min read",
+    readTime: "10 min read",
     published: "2026-12-20",
     ctaLabel: "Open HS 0910 in PrajnXport",
     ctaHref: "/prajnxport?q=0910",
@@ -131,18 +131,70 @@ export const BLOG_POSTS = [
       { label: "Key Body", value: "Spices Board of India" },
       { label: "Critical Spec", value: "Curcumin % & MRL limits" }
     ],
+    callout: {
+      tone: "green",
+      label: "QUALITY & COMPLIANCE PRIORITY",
+      text: "For EU and US spice buyers, clean lab testing (pesticide MRLs, EtO-free, aflatoxin, and heavy metals) matters more than shaving ₹3/kg off the farmgate price — one RASFF border rejection costs more than an entire year's margin."
+    },
+    charts: [
+      {
+        type: "bars",
+        title: "Typical Curcumin Content by Indian Turmeric Origin (%)",
+        subtitle: "Higher curcumin grades command stronger pricing in US/EU nutraceutical & supplement channels.",
+        items: [
+          { label: "Standard Commercial Finger", value: 2.5, display: "2.0% – 3.0%", color: "#64748b" },
+          { label: "Nizamabad / Salem Grade", value: 3.5, display: "3.0% – 4.0%", color: "#0b5ed7" },
+          { label: "Sangli / Erode Export Select", value: 4.2, display: "3.8% – 4.5%", color: "#0891b2" },
+          { label: "Lakadong (Meghalaya GI)", value: 7.2, display: "6.5% – 8.0%", color: "#0a7b52" }
+        ]
+      }
+    ],
+    comparisonTable: {
+      headers: ["Market", "Key Testing Gate", "Preferred Form", "Packaging Standard"],
+      rows: [
+        ["USA", "US FDA Prior Notice + Heavy Metals", "Powder & Oleoresin", "25 kg kraft + inner PE liner"],
+        ["European Union", "RASFF / MRL / EtO-Free CoA", "Organic Finger & Powder", "Vacuum / foil-barrier bags"],
+        ["UAE / GCC", "Dubai Municipality Label & Shelf Life", "Whole Finger & Retail Packs", "25/50 kg PP or retail pouches"],
+        ["Japan", "Strict Pesticide Positive List", "High-Curcumin Powder", "Foil-lined export cartons"]
+      ]
+    },
     sections: [
       {
-        heading: "1. Sourcing Clusters & Quality Grading",
-        body: "India produces the majority of global turmeric supply. Erode (Tamil Nadu), Sangli (Maharashtra), and Nizamabad (Telangana) dominate bulk finger and powder trade, while Lakadong (Meghalaya) commands premium pricing for high-curcumin specialty grades exported to health and nutraceutical buyers."
+        heading: "1. Sourcing Hubs & Choosing the Right Export Grade",
+        paragraphs: [
+          "India supplies the majority of global turmeric trade, anchored by mature mandi clusters in Erode (Tamil Nadu), Sangli (Maharashtra), Nizamabad (Telangana), and Salem. Choosing between whole polished fingers, unpolished bulbs, fine powder, and extracted oleoresin directly determines both freight efficiency and your target buyer profile.",
+          "Bulk food distributors in the Gulf and Asia often buy double-polished whole fingers to grind locally. North American and European wellness brands, by contrast, prefer lab-certified powder or standardized curcumin extracts backed by lot-level traceability back to farm clusters."
+        ],
+        bullets: [
+          { label: "Erode & Salem", text: "Bright yellow appearance and consistent moisture control; favorite for retail spice packers." },
+          { label: "Sangli & Nizamabad", text: "High-volume supply reliability for container-load (16–20 MT) commercial shipments." },
+          { label: "Lakadong (Meghalaya)", text: "GI-tagged high-curcumin specialty grade suited for premium organic and nutraceutical margins." }
+        ]
       },
       {
-        heading: "2. Navigating US FDA & EU RASFF Testing",
-        body: "EU and US spice importers reject shipments that fail pesticide Maximum Residue Limits (MRL), ethylene oxide (EtO), aflatoxin, or heavy metal screening. Always attach an accredited lab Certificate of Analysis (CoA) covering moisture (<10%), curcumin content, microbial counts, and heavy metals before stuffing the container."
+        heading: "2. Mandatory Spices Board & Lab Testing Requirements",
+        paragraphs: [
+          "Before shipping, obtain your Certificate of Registration as Exporter of Spices (CRES) from the Spices Board of India alongside your DGFT IEC, AD Code registration, and GST LUT. For organic turmeric exported to the US or EU, you additionally need valid NPOP / NOP or EU Organic Transaction Certificates."
+        ],
+        bullets: [
+          { label: "Moisture & Volatile Oil", text: "Keep moisture strictly below 10% (ideally 8%–9%) to prevent mold formation inside ocean containers." },
+          { label: "Ethylene Oxide (EtO) Free", text: "Use steam sterilization instead of EtO fumigation for European buyers to eliminate RASFF alerts." },
+          { label: "Aflatoxin & Lead Screening", text: "Attach an ISO/IEC 17025 accredited lab Certificate of Analysis (CoA) matching each stuffed lot number." }
+        ],
+        tip: "Never mix lots from multiple mandis inside the same container without independent composite lab testing."
       },
       {
-        heading: "3. Packaging & Shelf-Life Optimization",
-        body: "Use multi-layer kraft paper bags with food-grade inner liners or vacuum-sealed bulk bags to preserve volatile oil aroma during 25–40 day ocean transits. For UAE and Australia, leverage CEPA and ECTA tariff advantages using a valid Certificate of Origin."
+        heading: "3. Worked Container Example: 18 MT Turmeric Powder (20ft FCL)",
+        paragraphs: [
+          "An 18,000 kg shipment packed in 720 multi-layer kraft bags (25 kg each) sourced ex-factory at ₹145/kg totals ₹26,10,000 ex-works. Adding 12% margin (₹3,13,200), inland trucking and CHA/testing charges (₹78,000), and assuming ₹85/USD yields roughly $35,308 FOB (~$1.96/kg).",
+          "Adding ocean freight (~$1,950 to Rotterdam) and cargo insurance (~0.35% ≈ $130) brings delivered CIF value to ~$37,388 (~$2.08/kg CIF). Check live freight deltas across ports inside PrajnXport Step 3 before finalizing quotes."
+        ]
+      },
+      {
+        heading: "4. Packaging, Aroma Preservation & Buyer Verification",
+        paragraphs: [
+          "Turmeric is sensitive to humidity and UV degradation during 25–35 day ocean transits. Line containers with kraft paper and silica-gel desiccants, specify food-grade LDPE inner liners, and verify overseas spice importers in PrajnXport Step 2 before granting open-account credit."
+        ]
       }
     ],
     faqs: [
@@ -153,6 +205,10 @@ export const BLOG_POSTS = [
       {
         q: "What causes the most EU spice shipment rejections?",
         a: "Exceeding EU MRL pesticide limits, ethylene oxide residues, or mycotoxin thresholds flagged through RASFF."
+      },
+      {
+        q: "Should first-time exporters ship whole turmeric fingers or powder?",
+        a: "Whole polished fingers carry slightly lower adulteration risk and simpler grinding checks, while powder yields higher value per kg if backed by accredited CoA testing."
       }
     ]
   },
@@ -163,7 +219,7 @@ export const BLOG_POSTS = [
     tag: "UAE · CEPA",
     title: "Exporting from India to UAE: CEPA Zero-Duty Guide & Jebel Ali Checklist",
     description: "Use the India–UAE CEPA trade agreement to cut import duties to 0%, plan Jebel Ali port logistics, verify Dubai buyers, and handle halal/labeling rules.",
-    readTime: "5 min read",
+    readTime: "9 min read",
     published: "2026-12-20",
     ctaLabel: "Explore UAE Corridor",
     ctaHref: "/prajnxport",
@@ -203,16 +259,34 @@ export const BLOG_POSTS = [
     },
     sections: [
       {
-        heading: "1. Why UAE Is India's Fastest First-Export Corridor",
-        body: "Sailings from Mundra or Nhava Sheva reach Jebel Ali in under a week, making the UAE ideal for first-time Indian exporters shipping food, textiles, ceramics, brassware, gems, and auto components. Under India–UAE CEPA, thousands of tariff lines qualify for immediate 0% or reduced customs duty."
+        heading: "1. Why UAE Anchors India's Fastest First-Export Playbook",
+        paragraphs: [
+          "For Indian SMEs making their first international shipment, the UAE removes three major friction points simultaneously: ultra-short sea transit (4–6 days from Mundra or Nhava Sheva to Jebel Ali), direct cultural/business familiarity with Indian suppliers, and preferential customs duties under the India–UAE Comprehensive Economic Partnership Agreement (CEPA).",
+          "Beyond domestic UAE consumption, Jebel Ali operates as the premier re-export hub serving GCC nations, East Africa, and the Levant — letting a single reliable Dubai distributor scale your volume across multiple markets."
+        ]
       },
       {
-        heading: "2. Claiming CEPA Rules of Origin Benefits",
-        body: "To unlock preferential duty for your Dubai buyer, your goods must meet CEPA Rules of Origin and ship with a valid electronic Certificate of Origin (CoO) issued via the DGFT Common Digital Platform. Confirm HS code matching between the Indian shipping bill and UAE customs declaration."
+        heading: "2. Claiming 0% Duty Under CEPA Rules of Origin",
+        paragraphs: [
+          "Tariff savings under CEPA are never applied automatically. Both the exporter and the Dubai buyer must satisfy the bilateral Rules of Origin criteria (typically minimum value addition in India plus change in tariff classification) and file an electronic Certificate of Origin (CoO) via the DGFT Common Digital Platform before the cargo reaches Jebel Ali."
+        ],
+        bullets: [
+          { label: "Match HS Codes Exactly", text: "Confirm the 6-digit/8-digit HS code on your Indian Shipping Bill aligns with your buyer's UAE customs declaration." },
+          { label: "Generate DGFT e-CoO Early", text: "Apply immediately after receiving the Draft Bill of Lading so your buyer avoids demurrage charges at port." },
+          { label: "Document Indian Origin", text: "Keep supplier GST invoices and manufacturing records on file in case of origin verification requests." }
+        ]
       },
       {
-        heading: "3. Buyer Verification & Payment Protection",
-        body: "Verify active trade license details via UAE DED registries before dispatching cargo. For new counterparties, insist on an irrevocable bank L/C, a 30–50% advance TT, or ECGC buyer-limit approval before releasing the original Bill of Lading."
+        heading: "3. Food, Consumer & Industrial Compliance Checklist",
+        paragraphs: [
+          "Food and beverage shipments require Dubai Municipality registration (FIR/Montaji), bilingual English-Arabic labels with production/expiry dates, and halal certificates where applicable. Textiles, ceramics, engineering goods, and cosmetics follow ESMA/MoIAT conformity standards."
+        ]
+      },
+      {
+        heading: "4. Protecting Payment & Verifying Dubai Counterparties",
+        paragraphs: [
+          "Even in high-trust corridors, never ship blind to a newly incorporated free-zone entity without verifying active trade licenses, physical warehouse address, and bank references. Stick to 30%–50% advance TT + balance against B/L copy or an irrevocable bank L/C at sight, and check ECGC buyer credit limits whenever extending payment windows."
+        ]
       }
     ],
     faqs: [
@@ -223,6 +297,10 @@ export const BLOG_POSTS = [
       {
         q: "Do exporters need a Certificate of Origin for India–UAE CEPA?",
         a: "Yes. Without a valid CEPA Certificate of Origin, the importer pays standard MFN duty instead of the preferential rate."
+      },
+      {
+        q: "Does Jebel Ali charge VAT on goods imported into the UAE?",
+        a: "Yes — standard UAE VAT (5%) applies separately from customs duty; CEPA eliminates or reduces the customs tariff component."
       }
     ]
   },
@@ -233,7 +311,7 @@ export const BLOG_POSTS = [
     tag: "EU · CBAM 2026",
     title: "EU CBAM Definitive Phase (2026): Compliance Guide for Indian Exporters",
     description: "Practical guide to EU Carbon Border Adjustment Mechanism (CBAM) financial rules starting 2026 for Indian steel, aluminum, cement, and fertilizer exporters.",
-    readTime: "7 min read",
+    readTime: "11 min read",
     published: "2026-12-20",
     ctaLabel: "Check EU Corridor in PrajnXport",
     ctaHref: "/prajnxport",
@@ -270,16 +348,35 @@ export const BLOG_POSTS = [
     },
     sections: [
       {
-        heading: "1. What Changed in January 2026",
-        body: "Following the 2023–2025 reporting transition, the EU's CBAM entered its definitive financial phase in 2026. European importers must now purchase CBAM certificates corresponding to the embedded greenhouse gas emissions of imported iron, steel, aluminum, cement, electricity, and fertilizers."
+        heading: "1. What Changed When CBAM Entered Its Definitive Phase (Jan 2026)",
+        paragraphs: [
+          "During the 2023–2025 transitional period, Indian steel, aluminum, cement, and fertilizer exporters only had to submit quarterly embedded-emissions reports to European importers with zero financial charge. Starting January 1, 2026, CBAM entered its definitive financial phase — meaning EU importers must now purchase and surrender CBAM certificates priced in line with the EU Emissions Trading System (ETS).",
+          "In practical terms, carbon intensity now behaves like a variable customs tariff. Two Indian suppliers quoting identical FOB Nhava Sheva prices can end up costing a Rotterdam buyer 12%–25% differently once CBAM certificates are factored in."
+        ]
       },
       {
-        heading: "2. Avoiding Punitive Default Values",
-        body: "When an Indian exporter cannot furnish verified, product-level actual emissions data, EU buyers must fall back on conservative EU default values — typically inflating calculated carbon liability by 30% to 80% and pricing Indian suppliers out of tenders. Automated factory-level energy metering and verified Scope 1/2 reporting now directly protect export margins."
+        heading: "2. Why Default Values Destroy Export Margins",
+        paragraphs: [
+          "If your factory cannot produce auditable, product-level emissions data following EU methodology, the European importer is legally required to apply conservative EU default values. Those default benchmarks are deliberately set high to discourage non-reporting — often inflating embedded carbon liability by 30% to 80%."
+        ],
+        bullets: [
+          { label: "Direct Emissions (Scope 1)", text: "Combustion fuels (coal, natural gas, diesel), process emissions, and furnace inputs per metric ton produced." },
+          { label: "Indirect Emissions (Scope 2)", text: "Grid electricity vs. captive renewable solar/wind power purchase agreements (PPAs) tied to exact meter logs." },
+          { label: "Precursor Tracking", text: "Upstream billet, ingot, or pig-iron emissions purchased from third-party Indian mills." }
+        ]
       },
       {
-        heading: "3. Preparing Audit-Ready Supplier Packets",
-        body: "Maintain production-batch electricity and fuel logs, document renewable energy power purchase agreements (PPAs), and align internal tracking with India's Carbon Credit Trading Scheme (CCTS) so you can hand European buyers clean, verifiable CBAM declarations with every commercial invoice."
+        heading: "3. Step-by-Step Factory Readiness Playbook",
+        paragraphs: [
+          "Exporters winning European RFQs in 2026 treat CBAM documentation as part of their core sales kit — attaching a structured Emissions Data Packet right beside the Proforma Invoice and Mill Test Certificate (MTC)."
+        ],
+        bullets: [
+          { label: "Install Sub-Metering", text: "Separate electricity and fuel logs per production line rather than relying on annual plant-wide averages." },
+          { label: "Transition to Cleaner Power", text: "Document rooftop solar, open-access wind/solar PPAs, and electric arc furnace (EAF) scrap ratios." },
+          { label: "Align With India CCTS", text: "Track domestic carbon-pricing readiness under India's Carbon Credit Trading Scheme (CCTS) for future offset recognition." },
+          { label: "Use Accredited Verifiers", text: "Engage CBAM-recognized verification bodies early so your EU buyer passes annual audits smoothly." }
+        ],
+        tip: "Add a clean 'Carbon Intensity (tCO2e / MT)' line to your commercial quotation — EU procurement teams will fast-track your bid."
       }
     ],
     faqs: [
@@ -290,6 +387,10 @@ export const BLOG_POSTS = [
       {
         q: "Why do EU importers ask for actual emission data?",
         a: "Verified actual emissions are usually much lower than EU default values, saving the importer money on CBAM certificates."
+      },
+      {
+        q: "Does CBAM affect SME exporters supplying downstream steel parts?",
+        a: "Yes — fasteners, tubes, flanges, and selected fabricated iron/steel products are explicitly covered under CBAM CN codes."
       }
     ]
   },
@@ -300,7 +401,7 @@ export const BLOG_POSTS = [
     tag: "USA · FDA",
     title: "Exporting from India to USA: FDA Rules, FOB/CIF Pricing & Buyer Checks",
     description: "Essential checklist for Indian SMEs exporting to the United States: US FDA prior notice, customs bonds, Newark/LA transit, and FOB vs CIF quoting.",
-    readTime: "6 min read",
+    readTime: "10 min read",
     published: "2026-12-20",
     ctaLabel: "Open Quote Calculator",
     ctaHref: "/prajnxport",
@@ -310,24 +411,53 @@ export const BLOG_POSTS = [
       { label: "Manifest Tool", value: "ImportInfo / CBP B/L" },
       { label: "Best Incoterm", value: "FOB (for new shippers)" }
     ],
+    callout: {
+      tone: "green",
+      label: "US PORT DEMURRAGE RULE",
+      text: "New US shippers should quote FOB Indian Port until they have a US customs broker and Importer of Record (IOR) lined up — US port storage and detention charges escalate fast after 3–5 free days."
+    },
+    comparisonTable: {
+      headers: ["Term", "Who Pays Ocean Freight?", "Who Handles US Customs?", "Risk Level for Indian SME"],
+      rows: [
+        ["FOB Indian Port", "US Buyer", "US Buyer's Broker", "Low (recommended initially)"],
+        ["CIF US Port", "Indian Exporter", "US Buyer's Broker", "Medium (freight volatility)"],
+        ["DDP US Warehouse", "Indian Exporter", "Exporter's IOR / Bond", "High (duty + demurrage risk)"]
+      ]
+    },
     sections: [
       {
-        heading: "1. Food, Spice & Pharma FDA Requirements",
-        body: "Any food, beverage, dietary supplement, or pharmaceutical shipment entering the US requires FDA Facility Registration (with a US Agent), accurate nutrition/drug labeling, and Prior Notice submission before arrival. Check the US FDA NDC Registry via PrajnXport Step 2 to verify active US labelers and distributors."
+        heading: "1. US FDA, Prior Notice & Labeling Rules",
+        paragraphs: [
+          "Every food, spice, dietary supplement, cosmetic, medical device, or pharmaceutical shipment entering the United States faces strict pre-arrival screening under US FDA rules. Foreign manufacturing and packing facilities must hold an active FDA Facility Registration backed by a US Agent located inside the United States.",
+          "In addition, Prior Notice must be filed electronically with the FDA before the shipment reaches the US port of entry. Missing ingredient allergens, improper nutrition panel formats, or unregistered facility numbers lead directly to Automatic Detention."
+        ],
+        bullets: [
+          { label: "Importer Security Filing (ISF 10+2)", text: "Must be filed at least 24 hours before ocean vessel departure from India — late filing triggers heavy CBP penalties." },
+          { label: "US Customs Bond", text: "Required for commercial entries above $2,500; typically arranged by your US buyer's licensed customs broker." },
+          { label: "Check FDA NDC Registry", text: "Use PrajnXport Step 2 Live Registry Search to verify active US pharma/OTC labelers and distributors." }
+        ]
       },
       {
-        heading: "2. Choosing FOB Indian Port vs. CIF Buyer Port",
-        body: "First-time exporters often prefer FOB (Nhava Sheva / Mundra) so ocean freight volatility and US demurrage risks remain with the buyer's forwarder. Experienced shippers quote CIF Newark or Los Angeles to capture margin and control the carrier schedule."
+        heading: "2. Choosing FOB vs. CIF for Long-Haul US Lanes",
+        paragraphs: [
+          "Transits from Nhava Sheva or Mundra to Newark (East Coast) typically take 28–38 days, while Los Angeles / Long Beach (West Coast) runs 24–34 days depending on routing. Because US freight rates fluctuate sharply across peak retail quarters, always attach explicit freight validity dates when quoting CIF."
+        ]
       },
       {
-        heading: "3. Checking Buyer History Before Quoting Credit",
-        body: "Always verify active corporate registration (GLEIF LEI / Secretary of State) and inspect US Bill of Lading history to confirm the importer actively receives ocean containers in your HS code before offering open-account or Net-30 terms."
+        heading: "3. Verifying US Buyers Using CBP Bill of Lading History",
+        paragraphs: [
+          "Unlike many countries, US ocean Bills of Lading are public under FOIA. Before offering Net-30 or extending any credit, click the 'US B/L ↗' link on buyer cards in PrajnXport Step 2 to inspect ImportInfo manifests — confirm the buyer actively imports containers in your product category and verify procurement decision-makers on LinkedIn."
+        ]
       }
     ],
     faqs: [
       {
         q: "Is US FDA registration required for food exports from India?",
         a: "Yes. Foreign food facilities manufacturing, processing, packing, or holding food for US consumption must register with the FDA and file Prior Notice."
+      },
+      {
+        q: "What is ISF 10+2 and when must it be filed?",
+        a: "Importer Security Filing (10+2) is mandatory CBP advance cargo data for US ocean imports, filed at least 24 hours before vessel loading at the foreign port."
       }
     ]
   },
@@ -338,7 +468,7 @@ export const BLOG_POSTS = [
     tag: "HS 6907",
     title: "How to Export Ceramic & Vitrified Tiles from Morbi, India (HS 6907)",
     description: "Guide to exporting HS 6907 glazed vitrified and porcelain tiles from Morbi via Mundra & Kandla ports: container weights, breakage control, and top markets.",
-    readTime: "5 min read",
+    readTime: "9 min read",
     published: "2026-12-20",
     ctaLabel: "Open HS 6907 in PrajnXport",
     ctaHref: "/prajnxport?q=6907",
@@ -348,24 +478,48 @@ export const BLOG_POSTS = [
       { label: "Nearest Ports", value: "Mundra & Kandla" },
       { label: "Council", value: "CAPEXIL" }
     ],
+    comparisonTable: {
+      headers: ["Tile Format", "Sq. Meters / 20ft FCL", "Gross Weight", "Key Buyer Channel"],
+      rows: [
+        ["600×600 mm GVT/PGVT", "~1,400–1,450 sqm", "~26–27 MT", "Distributors & Projects"],
+        ["600×1200 mm Glazed", "~1,250–1,350 sqm", "~26–27 MT", "Retail Showrooms & Builders"],
+        ["300×600 mm Wall Tile", "~1,650–1,750 sqm", "~24–26 MT", "Residential Wholesalers"]
+      ]
+    },
     sections: [
       {
-        heading: "1. The Morbi Export Advantage",
-        body: "Morbi produces the overwhelming share of India's ceramic and porcelain tile exports, with direct highway connectivity to Mundra and Kandla ports. Low inland freight distances make Morbi globally competitive across the US, Saudi Arabia, UAE, UK, Europe, and Latin America."
+        heading: "1. Why Morbi Dominates Global Value-Tier Tile Exports",
+        paragraphs: [
+          "Morbi's dense cluster of automated kilns, glaze manufacturers, packaging plants, and raw-material suppliers sits within 200–230 km of Mundra and Kandla deep-water ports. That tight geographic integration keeps inland trucking costs exceptionally low per square meter — allowing Indian exporters to beat European producers on price while upgrading digital-printing finishes."
+        ]
       },
       {
-        heading: "2. Container Payload & Breakage Prevention",
-        body: "Tiles are heavy cargo: a 20ft FCL container typically maxes out on weight (26–27 metric tons gross) before filling cubic volume. Use heat-treated ISPM-15 wooden pallets, steel/PET strapping, corner protectors, and documented container-loading photos to eliminate insurance disputes."
+        heading: "2. Container Payload, Breakage Control & Pallets",
+        paragraphs: [
+          "Ceramic and vitrified tiles are classic 'weight-out' cargo: a 20ft FCL hits its legal road/vessel weight limit (26–27 MT gross) well before the container looks full. Poor bracing causes heavy corner-chipping claims on arrival."
+        ],
+        bullets: [
+          { label: "ISPM-15 Fumigated Pallets", text: "Mandatory across EU, UK, US, and Australia — untreated wood pallets trigger quarantine rejection." },
+          { label: "Lashing & Airbag Dunnage", text: "Secure pallets with PET strapping, wooden stoppers, and inflatable dunnage bags between rows." },
+          { label: "Photo Loading Proof", text: "Document empty container floor, every pallet row, and final seal number before locking doors." }
+        ],
+        tip: "Always quote per square meter (USD/sqm) alongside exact boxes-per-pallet and sqm-per-container specs."
       },
       {
-        heading: "3. Navigating Destination Standards",
-        body: "Check anti-dumping duties and technical conformity rules (such as Saudi SABER/SASO, EU CE marking, and water-absorption grading) before confirming shipment terms."
+        heading: "3. Destination Standards & Anti-Dumping Checks",
+        paragraphs: [
+          "Before finalizing contracts, verify whether your target country imposes technical conformity certificates (such as Saudi SABER/SASO water-absorption ratings or EU CE declarations) or anti-dumping duties on specific HS 6907 sub-lines. Pair every export invoice with CAPEXIL membership, Packing List, Certificate of Origin, and marine insurance covering breakage clauses."
+        ]
       }
     ],
     faqs: [
       {
         q: "Which ports handle most ceramic tile exports from Morbi?",
         a: "Mundra and Kandla ports in Gujarat handle the vast majority of Morbi container traffic."
+      },
+      {
+        q: "Do ceramic tiles ship better in 20ft or 40ft containers?",
+        a: "Almost always 20ft FCL containers because tiles are extremely dense and hit maximum weight limits long before filling a 40ft container's volume."
       }
     ]
   },
@@ -376,7 +530,7 @@ export const BLOG_POSTS = [
     tag: "HS 3004",
     title: "How to Export Medicines & Pharmaceuticals from India (HS 3004 Guide)",
     description: "Essential roadmap for exporting HS 3004 finished formulations from India: PHARMEXCIL, WHO-GMP, US FDA / NAFDAC compliance, and cold-chain quoting.",
-    readTime: "6 min read",
+    readTime: "9 min read",
     published: "2026-12-20",
     ctaLabel: "Open HS 3004 in PrajnXport",
     ctaHref: "/prajnxport?q=3004",
@@ -386,20 +540,49 @@ export const BLOG_POSTS = [
       { label: "Council", value: "PHARMEXCIL" },
       { label: "Compliance", value: "WHO-GMP / CoPP" }
     ],
+    comparisonTable: {
+      headers: ["Market Tier", "Examples", "Regulatory Approval", "Typical Registration Lead Time"],
+      rows: [
+        ["Highly Regulated", "USA, EU, UK, Australia", "US FDA / EMA / MHRA / TGA", "12–24+ months"],
+        ["Semi-Regulated", "Saudi Arabia, South Africa, Brazil", "SFDA / SAHPRA / ANVISA", "6–18 months"],
+        ["Rest of World (RoW)", "Nigeria, Kenya, CIS, SE Asia", "NAFDAC / PPB / local MOH", "4–12 months"]
+      ]
+    },
     sections: [
       {
-        heading: "1. Core Pharma Manufacturing Clusters",
-        body: "India's global pharmacy exports originate primarily from Hyderabad (Telangana), Ahmedabad/Vadodara (Gujarat), Baddi (Himachal Pradesh), and Mumbai/Pune (Maharashtra). Always align product dossiers with destination regulatory agencies early in buyer negotiations."
+        heading: "1. Core Indian Pharma Hubs & Buyer Profiles",
+        paragraphs: [
+          "Finished formulations under HS 3004 flow primarily from Hyderabad (Telangana), Ahmedabad/Vadodara (Gujarat), Baddi (Himachal Pradesh), and Mumbai/Pune (Maharashtra). Always match your manufacturing plant's certifications to the destination tier before quoting — a WHO-GMP site fits RoW and emerging markets smoothly, while US/EU importers demand US FDA or EU-GMP inspection history."
+        ]
       },
       {
-        heading: "2. Dossiers, Registrations & Cold-Chain",
-        body: "Mandatory export documents include PHARMEXCIL RCMC, WHO-GMP certification, Certificate of Pharmaceutical Product (CoPP), Free Sale Certificate, Batch Release Certificate of Analysis, and stability data. For biologics and temperature-sensitive formulations, factor validated reefer containers or air-cargo thermal blankets into your CIF quote."
+        heading: "2. Mandatory Export Dossiers & Documentation",
+        paragraphs: [
+          "Pharmaceutical exports require substantially deeper documentation than general merchandise. Prepare both statutory Indian registrations and product-specific technical dossiers before finalizing any order."
+        ],
+        bullets: [
+          { label: "PHARMEXCIL RCMC", text: "Mandatory Export Promotion Council registration for Indian pharmaceutical exporters." },
+          { label: "WHO-GMP & CoPP", text: "Certificate of Pharmaceutical Product issued in WHO format proving compliant domestic licensing." },
+          { label: "Batch CoA & Stability Data", text: "Certificate of Analysis per batch plus accelerated/long-term stability studies for shelf-life verification." },
+          { label: "Cold-Chain Logistics", text: "Use validated reefer containers or air-cargo thermal blankets with continuous USB/IoT temperature loggers." }
+        ],
+        tip: "Use PrajnXport Step 2's live US FDA NDC Registry lookup to verify active US labelers and distributors before outreach."
+      },
+      {
+        heading: "3. Payment Protection & Shipment Verification",
+        paragraphs: [
+          "Never ship regulated medicines before the importer's import permit is issued — customs destruction charges on expired or permit-less pharma cargo fall heavily on the shipper. Lock payment via confirmed irrevocable L/C at sight or advance TT, and keep at least 75%–80% remaining shelf life at port of arrival."
+        ]
       }
     ],
     faqs: [
       {
         q: "Which Export Promotion Council supports Indian pharma exporters?",
         a: "PHARMEXCIL (Pharmaceuticals Export Promotion Council of India) handles RCMC and international trade facilitation."
+      },
+      {
+        q: "What minimum shelf life do foreign pharma buyers usually require?",
+        a: "Most government tenders and distributors require at least 75% to 80% remaining shelf life upon arrival at destination port."
       }
     ]
   },
@@ -410,7 +593,7 @@ export const BLOG_POSTS = [
     tag: "Australia · ECTA",
     title: "India–Australia ECTA Export Guide: Duty-Free Access & Sydney Port Checklist",
     description: "How Indian exporters leverage India–Australia ECTA for zero-duty exports across apparel, engineering goods, spices, and leather into Sydney & Melbourne.",
-    readTime: "5 min read",
+    readTime: "8 min read",
     published: "2026-12-20",
     ctaLabel: "Explore Australia Corridor",
     ctaHref: "/prajnxport",
@@ -420,20 +603,48 @@ export const BLOG_POSTS = [
       { label: "Biosecurity", value: "DAFF / ISPM-15 Strict" },
       { label: "Duty Access", value: "Preferential / 0% Lines" }
     ],
+    comparisonTable: {
+      headers: ["Product Category", "Typical ECTA Edge", "Critical Australian Check"],
+      rows: [
+        ["Apparel & Textiles", "0% duty access", "Fiber/care labeling + ethical sourcing"],
+        ["Leather & Footwear", "0% duty access", "Clean packaging, zero mold/moisture"],
+        ["Engineering & Auto Parts", "0% preferential lines", "AS/NZS technical standards"],
+        ["Spices & Processed Food", "Reduced / 0% lines", "DAFF biosecurity & FSANZ labels"]
+      ]
+    },
     sections: [
       {
-        heading: "1. High-Opportunity Product Lines Under ECTA",
-        body: "Textiles, apparel, leather goods, footwear, furniture, jewelry, and selected engineering components benefit significantly from ECTA tariff elimination. Combine preferential pricing with reliable lead times to compete directly with East Asian suppliers."
+        heading: "1. High-Opportunity Product Lines Under India–Australia ECTA",
+        paragraphs: [
+          "The India–Australia Economic Cooperation and Trade Agreement (ECTA) eliminated customs tariffs across a huge share of Indian merchandise exports — sharply improving Indian competitiveness in Sydney, Melbourne, and Brisbane against higher-tariff suppliers. Apparel, home textiles, leather goods, footwear, furniture, jewelry, and selected engineering components see immediate landed-cost advantages."
+        ]
       },
       {
-        heading: "2. Passing Strict Australian Biosecurity",
-        body: "Australia's Department of Agriculture, Fisheries and Forestry (DAFF) strictly enforces wood-packaging fumigation (ISPM-15), BMSB seasonal treatment rules, and cleanliness inspections. Ensure zero soil/seed contamination in containers to avoid costly re-export orders."
+        heading: "2. Claiming ECTA Origin & Passing Strict Biosecurity",
+        paragraphs: [
+          "Claiming 0% duty requires a valid ECTA Certificate of Origin issued via the DGFT portal before arrival. Equally critical, Australia's Department of Agriculture, Fisheries and Forestry (DAFF) operates some of the strictest biosecurity inspections on earth."
+        ],
+        bullets: [
+          { label: "ISPM-15 Wood Packaging", text: "Every pallet, crate, and wooden dunnage piece must carry valid heat-treatment stamps." },
+          { label: "BMSB Seasonal Treatment", text: "Check seasonal Brown Marmorated Stink Bug fumigation requirements for high-risk cargo." },
+          { label: "Spotless Container Interiors", text: "Sweep containers thoroughly — even trace soil, seeds, or insects trigger costly holds or re-export." }
+        ]
+      },
+      {
+        heading: "3. Logistics & Payment Best Practices",
+        paragraphs: [
+          "West Coast India to Sydney/Melbourne typically transits in 18–26 days via Singapore or Port Klang transshipment hubs. Include a valid packing declaration on every Bill of Lading packet and confirm payment with 30%–50% advance TT or irrevocable bank L/C."
+        ]
       }
     ],
     faqs: [
       {
         q: "What is the biggest surprise cost when exporting to Australia?",
         a: "Strict DAFF biosecurity holds caused by untreated wooden pallets or seasonal Brown Marmorated Stink Bug (BMSB) noncompliance."
+      },
+      {
+        q: "Do exporters need a special Certificate of Origin for ECTA?",
+        a: "Yes — file an India–Australia ECTA electronic Certificate of Origin on the DGFT platform so the importer claims 0% duty."
       }
     ]
   },
@@ -538,7 +749,7 @@ export const BLOG_POSTS = [
     tag: "AI & RLHF",
     title: "AI Data Annotation & RLHF Remote Jobs from India: Rates & Skills Guide",
     description: "How Indian domain specialists (code, finance, legal, medical, Indic languages) earn USD/EUR remotely in AI training, RLHF evaluation, and QA.",
-    readTime: "5 min read",
+    readTime: "9 min read",
     published: "2026-12-20",
     ctaLabel: "Find Live AI & Data Roles",
     ctaHref: "/prajnxtalent",
@@ -572,18 +783,33 @@ export const BLOG_POSTS = [
     },
     sections: [
       {
-        heading: "1. Shift From Simple Labeling to Domain Reasoning",
-        body: "Frontier AI labs in the US and Europe now pay premiums for specialists who can grade multi-step Python/SQL reasoning traces, audit financial spreadsheets, validate legal citations, and benchmark multilingual Indic-to-English outputs."
+        heading: "1. The Shift From Basic Tagging to Domain Reasoning",
+        paragraphs: [
+          "Early AI data work consisted mostly of simple bounding boxes and image classification. In 2026, frontier AI labs in the US and Europe spend the bulk of their post-training budget on high-signal human feedback: verifying multi-step Python/SQL reasoning, grading financial modeling spreadsheets, catching subtle legal hallucinations, and improving Indic-to-English fluency.",
+          "That structural shift strongly favors educated Indian professionals who combine strong English writing with verifiable domain depth (engineering, CA/CFA finance, medicine, law, or linguistics)."
+        ]
       },
       {
-        heading: "2. Building a High-Acceptance Profile",
-        body: "Highlight exact domain credentials (CS degree, CA/CFA, medical/bio background, or senior QA experience), rubric adherence, and crisp English writing. Use PrajnX Talent's live synced board filtered to 'AI & Data Annotation' to spot active remote openings immediately."
+        heading: "2. How to Stand Out & Move Up the Pay Curve",
+        paragraphs: [
+          "Most applicants fail qualification rubrics because they rush through instructions or write generic justifications. Top-paid annotators treat every evaluation like a peer-reviewed audit."
+        ],
+        bullets: [
+          { label: "Document Rubric Precision", text: "Write crisp, evidence-backed explanations referencing the exact line, calculation, or guideline rule violated." },
+          { label: "Pair Domain + Code", text: "Combining finance or scientific literacy with Python/SQL unlocks the $2,500–$3,800/month direct contractor tier." },
+          { label: "Protect Data Privacy", text: "Never paste client evaluation prompts or proprietary datasets into external personal AI tools — labs audit strictly for NDA/SOC 2 compliance." }
+        ],
+        tip: "Filter PrajnX Talent's live synced board by 'AI & Data Annotation' to spot active remote openings immediately."
       }
     ],
     faqs: [
       {
         q: "What skills pay the highest in AI data annotation?",
         a: "Coding (Python, TypeScript, SQL), quantitative finance, legal/medical domain accuracy, and multilingual RLHF evaluation consistently command the top rates."
+      },
+      {
+        q: "Are AI data annotation contracts paid hourly or per task?",
+        a: "Most senior domain RLHF roles pay hourly retainers or monthly direct contracts; general labeling queues often pay per approved task."
       }
     ]
   },
@@ -594,7 +820,7 @@ export const BLOG_POSTS = [
     tag: "Finance & Tax",
     title: "Remote US & EU Finance Jobs for Indian CAs, CPAs & ACCAs (2026 Guide)",
     description: "How Indian finance professionals connect directly with US and European employers for FP&A, US GAAP/IFRS close, audit prep, and bookkeeping roles.",
-    readTime: "5 min read",
+    readTime: "9 min read",
     published: "2026-12-20",
     ctaLabel: "Explore Finance & Tax Roles",
     ctaHref: "/prajnxtalent",
@@ -627,18 +853,33 @@ export const BLOG_POSTS = [
     },
     sections: [
       {
-        heading: "1. Why US & UK Firms Hire Indian Finance Talent Directly",
-        body: "Growing SaaS companies and accounting practices face severe shortages of CPAs and ACCAs domestically. India's deep CA/ACCA talent pool delivers strong technical accuracy at 55–65% lower loaded cost while offering natural afternoon/evening overlap for month-end close."
+        heading: "1. Why US & UK Firms Are Hiring Indian Finance Talent Directly",
+        paragraphs: [
+          "Across the United States and the United Kingdom, persistent shortages of licensed CPAs and ACCA-qualified accountants have pushed domestic salaries sharply upward. Growing B2B SaaS firms, PE-backed portfolios, and boutique accounting practices now bypass legacy outsourcing shops to hire Indian CAs, CPAs, ACCAs, and CFAs directly into their core finance teams.",
+          "Because India's evening window overlaps seamlessly with UK mornings and US East Coast mornings, Indian finance leads can close daily reconciliations, respond to Slack/email questions in real time, and deliver clean board packs by start-of-day New York or London."
+        ]
       },
       {
-        heading: "2. High-Demand Finance Tracks",
-        body: "Top-paying remote roles focus on SaaS revenue recognition (ASC 606), NetSuite/QuickBooks administration, multi-entity consolidation under IFRS/US GAAP, board reporting decks, and tax/audit workpaper preparation."
+        heading: "2. Highest-Paying Tracks & Essential Tech Stack",
+        paragraphs: [
+          "General data-entry bookkeeping faces rising automation pressure. The strongest remote retainers belong to professionals who own end-to-end financial accuracy and modern cloud ERP stacks."
+        ],
+        bullets: [
+          { label: "SaaS Revenue Recognition (ASC 606)", text: "Deferred revenue schedules, Stripe Billing reconciliations, and ARR/NRR cohort reporting." },
+          { label: "Multi-Entity Consolidation", text: "Eliminating intercompany transactions across US/EU/UK subsidiaries under US GAAP or IFRS." },
+          { label: "FP&A & SQL-Enabled Modeling", text: "Combining Excel/Sheets 3-statement models with SQL, Looker, or Power BI dashboards." }
+        ],
+        tip: "Set up a direct W-8BEN and GST LUT before invoicing your first US/UK client to keep 98%+ of your gross contract rate pre-tax."
       }
     ],
     faqs: [
       {
         q: "Which accounting tools appear most in US/UK remote finance roles?",
         a: "NetSuite, QuickBooks Online, Xero, Stripe Billing, Excel/Google Sheets financial modeling, and SQL/BI dashboards."
+      },
+      {
+        q: "Is an Indian CA recognized by US/EU startups?",
+        a: "Yes — especially when paired with practical US GAAP, IFRS, SaaS metrics, or Big-4/mid-market audit experience."
       }
     ]
   },

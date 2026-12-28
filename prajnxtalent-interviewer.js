@@ -636,7 +636,9 @@
             ${approved ? "Published cleanly to the Pre-Approved Employer Pool (email remains private)." : "Review gap notes on the right and retake anytime."}
           </p>
           <div style="display:flex;gap:0.5rem;justify-content:center;flex-wrap:wrap;margin-top:0.85rem;">
-            ${approved ? `<button type="button" class="t-btn t-btn-primary t-btn-sm" id="px-iv-view-pool">View My Card in Pool →</button>` : ""}
+            ${approved ? `<a class="t-btn t-btn-primary t-btn-sm" href="/talent/verified/${esc(sc.badgeId)}" target="_blank" rel="noopener noreferrer">Open Dossier ↗</a>` : ""}
+            ${approved ? `<button type="button" class="t-btn t-btn-secondary t-btn-sm" id="px-iv-copy-link">Copy Share Link</button>` : ""}
+            ${approved ? `<button type="button" class="t-btn t-btn-secondary t-btn-sm" id="px-iv-view-pool">View in Pool →</button>` : ""}
             <button type="button" class="t-btn t-btn-secondary t-btn-sm" id="px-iv-retake">Take Another Interview</button>
           </div>
         </div>
@@ -656,6 +658,15 @@
     document.getElementById("px-iv-retake")?.addEventListener("click", () => {
       state.phase = "setup";
       renderInterviewPanel();
+    });
+    document.getElementById("px-iv-copy-link")?.addEventListener("click", async () => {
+      const shareUrl = `${window.location.origin}/talent/verified/${encodeURIComponent(sc.badgeId)}`;
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        alert(`Copied Verified Dossier link:\n${shareUrl}`);
+      } catch {
+        prompt("Copy Verified Dossier URL:", shareUrl);
+      }
     });
     document.getElementById("px-iv-view-pool")?.addEventListener("click", () => switchTab("pool"));
   }
@@ -698,8 +709,11 @@
                 ${(c.skills || []).slice(0, 6).map((s) => `<span class="t-badge">${esc(s)}</span>`).join("")}
               </div>
             </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;padding-top:0.55rem;border-top:1px solid var(--t-border,#d7e0ec);">
-              <button type="button" class="t-btn t-btn-primary t-btn-sm" data-intro-badge="${esc(c.badgeId)}" data-intro-name="${esc(c.displayName)}">Request Direct Intro →</button>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.45rem;flex-wrap:wrap;padding-top:0.55rem;border-top:1px solid var(--t-border,#d7e0ec);">
+              <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                <button type="button" class="t-btn t-btn-primary t-btn-sm" data-intro-badge="${esc(c.badgeId)}" data-intro-name="${esc(c.displayName)}">Request Intro →</button>
+                <a class="t-btn t-btn-secondary t-btn-sm" href="/talent/verified/${esc(c.badgeId)}" target="_blank" rel="noopener noreferrer">Dossier ↗</a>
+              </div>
               <span style="font-size:0.74rem;color:var(--t-text-muted);">0% Agency Fee</span>
             </div>
           </div>`

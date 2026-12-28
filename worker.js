@@ -3121,6 +3121,243 @@ async function handleTalentPool(url, request, env) {
   return jsonResponse({ total: candidates.length, candidates }, 200, 0);
 }
 
+const INDEXNOW_KEY = "prajnx2026indexnowkey";
+
+function wrapSvgLines(text, maxChars = 34, maxLines = 3) {
+  const words = String(text || "").trim().split(/\s+/).filter(Boolean);
+  const lines = [];
+  let cur = "";
+  for (const w of words) {
+    if ((cur + " " + w).trim().length <= maxChars) {
+      cur = (cur + " " + w).trim();
+    } else {
+      if (cur) lines.push(cur);
+      cur = w;
+      if (lines.length >= maxLines - 1) break;
+    }
+  }
+  if (cur && lines.length < maxLines) lines.push(cur);
+  if (!lines.length) lines.push("PRAJNX Trade & Global Talent");
+  if (lines.length === maxLines && words.join(" ").length > lines.join(" ").length) {
+    lines[maxLines - 1] = lines[maxLines - 1].slice(0, Math.max(4, maxChars - 1)) + "…";
+  }
+  return lines;
+}
+
+function handleDynamicOgSvg(url) {
+  const tag = cleanText(url.searchParams.get("tag") || "PRAJNX INSIGHTS", 36).toUpperCase();
+  const title = cleanText(url.searchParams.get("title") || "Global Trade & Cross-Border Talent Intelligence", 110);
+  const sub = cleanText(url.searchParams.get("sub") || "GIFT City · Independent Technology Group · prajnx.com", 90);
+  const lines = wrapSvgLines(title, 32, 3);
+  const yStart = lines.length === 1 ? 280 : lines.length === 2 ? 250 : 225;
+  const textEls = lines
+    .map(
+      (ln, idx) =>
+        `<text x="72" y="${yStart + idx * 68}" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="52" font-weight="700" letter-spacing="-1">${escHtml(ln)}</text>`
+    )
+    .join("");
+
+  const svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#050d1a"/>
+      <stop offset="55%" stop-color="#0a1930"/>
+      <stop offset="100%" stop-color="#071321"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <circle cx="1050" cy="120" r="240" fill="#38bdf8" opacity="0.08"/>
+  <circle cx="180" cy="560" r="210" fill="#10b981" opacity="0.07"/>
+  <rect x="32" y="32" width="1136" height="566" rx="22" fill="none" stroke="url(#accent)" stroke-opacity="0.35" stroke-width="2"/>
+  <rect x="72" y="84" width="${Math.min(440, Math.max(150, tag.length * 14 + 48))}" height="38" rx="19" fill="#0ea5e9" fill-opacity="0.16" stroke="#38bdf8" stroke-opacity="0.45"/>
+  <text x="96" y="109" fill="#7dd3fc" font-family="JetBrains Mono, monospace" font-size="16" font-weight="700" letter-spacing="2">${escHtml(tag)}</text>
+  ${textEls}
+  <text x="72" y="472" fill="#94a3b8" font-family="Inter, sans-serif" font-size="24" font-weight="400">${escHtml(sub)}</text>
+  <line x1="72" y1="518" x2="1128" y2="518" stroke="#94a3b8" stroke-opacity="0.22"/>
+  <text x="72" y="556" fill="#34d399" font-family="JetBrains Mono, monospace" font-size="20" font-weight="700" letter-spacing="3">PRAJNX</text>
+  <text x="180" y="556" fill="#cbd5e1" font-family="Inter, sans-serif" font-size="18">prajnxport · prajnxtalent · insights · GIFT City</text>
+</svg>`;
+
+  return new Response(svg, {
+    status: 200,
+    headers: {
+      "Content-Type": "image/svg+xml; charset=utf-8",
+      "Cache-Control": "public, max-age=86400"
+    }
+  });
+}
+
+async function submitIndexNow(origin = "https://prajnx.com") {
+  const base = origin.replace(/\/$/, "");
+  const urls = [
+    `${base}/`,
+    `${base}/prajnxport`,
+    `${base}/prajnxtalent`,
+    `${base}/blog`,
+    ...BLOG_POSTS.map((p) => `${base}/blog/${p.slug}`),
+    ...["1006", "0910", "3004", "4202", "8708", "6109", "6907", "7113", "0409"].map((c) => `${base}/blog/hs/${c}`)
+  ];
+  try {
+    const res = await fetch("https://api.indexnow.org/indexnow", {
+      method: "POST",
+      headers: { "Content-Type": "application/json; charset=utf-8" },
+      body: JSON.stringify({
+        host: new URL(base).hostname,
+        key: INDEXNOW_KEY,
+        keyLocation: `${base}/${INDEXNOW_KEY}.txt`,
+        urlList: urls
+      }),
+      signal: AbortSignal.timeout(8000)
+    });
+    return { ok: res.ok || res.status === 202, status: res.status, submitted: urls.length };
+  } catch (err) {
+    return { ok: false, status: 0, submitted: urls.length, error: err?.message || "IndexNow request failed" };
+  }
+}
+
+async function renderVerifiedDossierHtml(badgeId, env, requestUrl) {
+  await ensureTalentVettingTables(env);
+  const row = await env.DB.prepare(
+    `SELECT badge_id, display_name, track, headline, skills_json, rate_usd, overlap, overall_score, comm_score, rubric_json, ai_summary, highlights_json, availability, approved_at
+     FROM verified_talent WHERE badge_id = ? AND is_listed = 1`
+  )
+    .bind(badgeId)
+    .first();
+
+  if (!row) return null;
+
+  let skills = [], rubric = {}, highlights = [];
+  try { skills = JSON.parse(row.skills_json || "[]"); } catch {}
+  try { rubric = JSON.parse(row.rubric_json || "{}"); } catch {}
+  try { highlights = JSON.parse(row.highlights_json || "[]"); } catch {}
+
+  const origin = new URL(requestUrl).origin;
+  const canonicalUrl = `https://prajnx.com/talent/verified/${encodeURIComponent(row.badge_id)}`;
+  const ogSvgUrl = `${origin}/api/og?tag=${encodeURIComponent(row.badge_id + " · " + row.overall_score + "/100")}&title=${encodeURIComponent(row.display_name + " — " + row.headline)}&sub=${encodeURIComponent(row.track + " · $" + row.rate_usd + "/mo · Verified by PrajnX Talent")}`;
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "ProfilePage",
+    mainEntity: {
+      "@type": "Person",
+      name: row.display_name,
+      jobTitle: row.headline,
+      knowsAbout: skills
+    }
+  };
+
+  const axisBar = (lbl, val) => {
+    const n = Math.max(0, Math.min(100, Number(val) || 0));
+    return `<div style="margin-bottom:0.65rem;">
+      <div style="display:flex;justify-content:space-between;font-size:0.84rem;margin-bottom:0.2rem;"><span>${escHtml(lbl)}</span><strong>${n}/100</strong></div>
+      <div style="height:8px;border-radius:999px;background:#e2e8f0;overflow:hidden;"><div style="height:100%;width:${n}%;background:linear-gradient(90deg,#0b5ed7,#059669);"></div></div>
+    </div>`;
+  };
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>${escHtml(row.display_name)} — ${escHtml(row.headline)} (${escHtml(row.badge_id)}) | PRAJNX Talent</title>
+  <link rel="canonical" href="${canonicalUrl}" />
+  <link rel="icon" type="image/png" href="/assets/prajnx-favicon.png" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta name="description" content="${escHtml(row.ai_summary || `${row.headline} pre-approved via PrajnX AI Vetting (${row.overall_score}/100).`)}" />
+  <meta property="og:type" content="profile" />
+  <meta property="og:title" content="${escHtml(row.display_name)} — Verified ${escHtml(row.headline)} (${row.overall_score}/100)" />
+  <meta property="og:description" content="${escHtml(row.ai_summary || "Pre-approved on PrajnX Talent.")}" />
+  <meta property="og:image" content="https://prajnx.com/assets/earth-horizon.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
+  <link rel="stylesheet" href="/blog.css" />
+</head>
+<body class="blog-body">
+  <header class="b-header">
+    <div class="b-container b-header-inner">
+      <a class="b-brand" href="/"><img src="/assets/prajnx-logo.png" alt="PRAJNX" width="666" height="93" /><span class="b-brand-sep">/</span><span class="b-brand-tag">VERIFIED TALENT</span></a>
+      <nav class="b-nav"><a href="/prajnxtalent">← Talent Portal</a><a href="/prajnxtalent#ai-vetting">Browse Pool ↗</a></nav>
+    </div>
+  </header>
+  <main class="b-container" style="padding:2rem 1rem 3.5rem;max-width:920px;">
+    <section style="background:#071321;color:#fff;border-radius:16px;padding:1.6rem;margin-bottom:1.25rem;border:1px solid rgba(56,189,248,0.28);">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.75rem;margin-bottom:0.6rem;">
+        <span style="font-family:'JetBrains Mono',monospace;font-size:0.76rem;padding:0.25rem 0.65rem;border-radius:999px;background:rgba(16,185,129,0.2);color:#34d399;border:1px solid rgba(52,211,153,0.4);">PRE-APPROVED · ${escHtml(row.badge_id)}</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:0.84rem;color:#7dd3fc;">Score: <strong>${row.overall_score}/100</strong> · Comm: <strong>${row.comm_score}/10</strong></span>
+      </div>
+      <h1 style="margin:0 0 0.35rem;font-size:1.75rem;color:#fff;">${escHtml(row.display_name)} — ${escHtml(row.headline)}</h1>
+      <p style="margin:0;color:#cbd5e1;font-size:0.95rem;">${escHtml(row.track)} · <strong>$${Number(row.rate_usd).toLocaleString("en-US")}/mo</strong> · Overlap: ${escHtml(row.overlap)} · Availability: ${escHtml(row.availability)}</p>
+      <div style="display:flex;flex-wrap:wrap;gap:0.45rem;margin-top:0.85rem;">
+        ${skills.map((s) => `<span style="font-size:0.75rem;padding:0.2rem 0.55rem;border-radius:5px;background:rgba(255,255,255,0.1);color:#f1f5f9;">${escHtml(s)}</span>`).join("")}
+      </div>
+    </section>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.15rem;margin-bottom:1.25rem;">
+      <section style="background:#fff;border:1px solid #d7e0ec;border-radius:12px;padding:1.2rem;">
+        <h2 style="font-size:1.05rem;margin:0 0 0.75rem;">AI Evaluation Rubric Breakdown</h2>
+        ${axisBar("Core Domain Depth (40%)", rubric.domainDepth)}
+        ${axisBar("Problem Solving & Trade-offs (25%)", rubric.problemSolving)}
+        ${axisBar("Communication Clarity (20%)", rubric.communication)}
+        ${axisBar("Resume Consistency (15%)", rubric.resumeConsistency)}
+      </section>
+      <section style="background:#fff;border:1px solid #d7e0ec;border-radius:12px;padding:1.2rem;">
+        <h2 style="font-size:1.05rem;margin:0 0 0.65rem;">Verified Dossier Summary</h2>
+        <p style="font-size:0.9rem;color:#334155;line-height:1.55;margin:0 0 0.75rem;">${escHtml(row.ai_summary)}</p>
+        ${highlights.length ? `<ul style="margin:0;padding-left:1.15rem;font-size:0.85rem;color:#065f46;">${highlights.map((h) => `<li style="margin-bottom:0.35rem;">${escHtml(h)}</li>`).join("")}</ul>` : ""}
+        <div style="margin-top:0.85rem;display:flex;gap:0.5rem;flex-wrap:wrap;">
+          <a href="${escHtml(ogSvgUrl)}" target="_blank" rel="noopener noreferrer" style="font-size:0.8rem;color:#0b5ed7;font-weight:600;">View Verified Credential Card (SVG) ↗</a>
+        </div>
+      </section>
+    </div>
+
+    <section style="background:#fff;border:1px solid #0b5ed7;border-radius:12px;padding:1.25rem;">
+      <h2 style="font-size:1.08rem;margin:0 0 0.3rem;">Request Zero-Commission Direct Intro</h2>
+      <p style="font-size:0.85rem;color:#475569;margin:0 0 0.85rem;">US &amp; European hiring teams connect directly with zero staffing markup. Candidate email stays private until intro.</p>
+      <form id="vd-intro-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0.6rem;">
+        <input id="vd-name" required placeholder="Your Name" style="padding:0.55rem 0.7rem;border:1px solid #b9c9de;border-radius:7px;" />
+        <input id="vd-email" type="email" required placeholder="Work Email" style="padding:0.55rem 0.7rem;border:1px solid #b9c9de;border-radius:7px;" />
+        <input id="vd-comp" required placeholder="Company Name" style="padding:0.55rem 0.7rem;border:1px solid #b9c9de;border-radius:7px;" />
+        <input id="vd-note" placeholder="Role details & timeline (optional)" style="grid-column:1/-1;padding:0.55rem 0.7rem;border:1px solid #b9c9de;border-radius:7px;" />
+        <button type="submit" style="grid-column:1/-1;padding:0.65rem 1rem;border:none;border-radius:8px;background:#0b5ed7;color:#fff;font-weight:600;cursor:pointer;">Request Intro w/ ${escHtml(row.display_name)} →</button>
+      </form>
+      <div id="vd-msg" style="margin-top:0.6rem;font-size:0.85rem;"></div>
+    </section>
+  </main>
+  <script>
+    document.getElementById("vd-intro-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("vd-msg");
+      try {
+        const res = await fetch("/api/talent-pool/intro", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            badgeId: ${JSON.stringify(row.badge_id)},
+            employerName: document.getElementById("vd-name").value.trim(),
+            employerEmail: document.getElementById("vd-email").value.trim(),
+            company: document.getElementById("vd-comp").value.trim(),
+            roleNote: document.getElementById("vd-note").value.trim()
+          })
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.error || "Failed");
+        msg.style.color = "#0a7b52";
+        msg.textContent = d.message;
+      } catch (err) {
+        msg.style.color = "#b91c1c";
+        msg.textContent = err.message;
+      }
+    });
+  </script>
+</body>
+</html>`;
+}
+
 function buildHsPseoPost(rec) {
   const hs4 = String(rec.c).padStart(4, "0");
   const desc = String(rec.d || `HS ${hs4} Goods`).replace(/\s+/g, " ").trim();
@@ -3910,6 +4147,44 @@ export default {
       }
     }
 
+    if (url.pathname.startsWith("/talent/verified/")) {
+      const badgeId = cleanText(decodeURIComponent(url.pathname.slice("/talent/verified/".length)), 40);
+      if (badgeId) {
+        try {
+          const html = await renderVerifiedDossierHtml(badgeId, env, request.url);
+          if (html) {
+            return withSeoHeaders(
+              new Response(html, {
+                status: 200,
+                headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }
+              }),
+              url.pathname,
+              true
+            );
+          }
+        } catch {
+          // fall through to 404
+        }
+      }
+    }
+
+    if (url.pathname === "/api/og") {
+      return handleDynamicOgSvg(url);
+    }
+
+    if (url.pathname === `/${INDEXNOW_KEY}.txt`) {
+      return new Response(INDEXNOW_KEY, {
+        status: 200,
+        headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=86400" }
+      });
+    }
+
+    if (url.pathname === "/api/indexnow") {
+      if (request.method !== "POST") return jsonResponse({ error: "Use POST." }, 405, 0);
+      const out = await submitIndexNow(url.origin);
+      return jsonResponse(out, out.ok ? 200 : 502, 0);
+    }
+
     if (url.pathname === "/api/newsletter/preview") {
       try {
         const digest = await generateWeeklyDigest(env, url.origin);
@@ -4013,6 +4288,6 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(generateWeeklyDigest(env, "https://prajnx.com"));
+    ctx.waitUntil(Promise.allSettled([generateWeeklyDigest(env, "https://prajnx.com"), submitIndexNow("https://prajnx.com")]));
   }
 };

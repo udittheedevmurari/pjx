@@ -230,7 +230,8 @@
           { href: "#benchmarks", text: "01 · Roles & Rate Benchmarks" },
           { href: "#opportunities", text: "02 · Live Opportunities" },
           { href: "#calculator", text: "03 · Net Pay & Cost Calculator" },
-          { href: "#compliance", text: "04 · Compliance Checklist" }
+          { href: "#compliance", text: "04 · Compliance Checklist" },
+          { href: "#invoice-generator", text: "05 · Export Invoice & e-FIRA" }
         ]
       };
     }

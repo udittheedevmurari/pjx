@@ -1116,7 +1116,7 @@ async function fetchJsonSafe(url, timeoutMs = 6500) {
 async function handleJobs(url, request, ctx) {
   const forceRefresh = url.searchParams.get("refresh") === "1";
   const cache = caches.default;
-  const cacheKey = new Request(new URL("/api/jobs?v=1", request.url).toString());
+  const cacheKey = new Request(new URL("/api/jobs?v=2", request.url).toString());
 
   if (!forceRefresh) {
     const cached = await cache.match(cacheKey);
@@ -1137,18 +1137,24 @@ async function handleJobs(url, request, ctx) {
     );
   }
 
-  const [remotiveRes, jobicyRes, arbeitnowRes, himalayasRes] = await Promise.allSettled([
-    fetchJsonSafe("https://remotive.com/api/remote-jobs?limit=60"),
-    fetchJsonSafe("https://jobicy.com/api/v2/remote-jobs?count=50"),
-    fetchJsonSafe("https://www.arbeitnow.com/api/job-board-api"),
-    fetchJsonSafe("https://himalayas.app/jobs/api?limit=50")
-  ]);
+  const [remotiveRes, jobicyRes, jobicyUsRes, arbeitnowRes, arbeitnowP2Res, himalayasRes, himalayasP2Res, remoteOkRes, workingNomadsRes] =
+    await Promise.allSettled([
+      fetchJsonSafe("https://remotive.com/api/remote-jobs?limit=100"),
+      fetchJsonSafe("https://jobicy.com/api/v2/remote-jobs?count=100"),
+      fetchJsonSafe("https://jobicy.com/api/v2/remote-jobs?count=50&geo=usa"),
+      fetchJsonSafe("https://www.arbeitnow.com/api/job-board-api?page=1"),
+      fetchJsonSafe("https://www.arbeitnow.com/api/job-board-api?page=2"),
+      fetchJsonSafe("https://himalayas.app/jobs/api?limit=50&offset=0"),
+      fetchJsonSafe("https://himalayas.app/jobs/api?limit=50&offset=50"),
+      fetchJsonSafe("https://remoteok.com/api"),
+      fetchJsonSafe("https://www.workingnomads.com/api/exposed_jobs/")
+    ]);
 
   const rawJobs = [];
   const sources = [];
 
   if (remotiveRes.status === "fulfilled" && Array.isArray(remotiveRes.value?.jobs)) {
-    const items = remotiveRes.value.jobs.slice(0, 60);
+    const items = remotiveRes.value.jobs.slice(0, 100);
     sources.push({ name: "Remotive", ok: true, count: items.length });
     for (const j of items) {
       const loc = j.candidate_required_location || "Worldwide";
@@ -1177,10 +1183,16 @@ async function handleJobs(url, request, ctx) {
     sources.push({ name: "Remotive", ok: false, count: 0 });
   }
 
+  const jobicyList = [];
   if (jobicyRes.status === "fulfilled" && Array.isArray(jobicyRes.value?.jobs)) {
-    const items = jobicyRes.value.jobs.slice(0, 50);
-    sources.push({ name: "Jobicy", ok: true, count: items.length });
-    for (const j of items) {
+    jobicyList.push(...jobicyRes.value.jobs);
+  }
+  if (jobicyUsRes.status === "fulfilled" && Array.isArray(jobicyUsRes.value?.jobs)) {
+    jobicyList.push(...jobicyUsRes.value.jobs);
+  }
+  if (jobicyList.length) {
+    sources.push({ name: "Jobicy", ok: true, count: jobicyList.length });
+    for (const j of jobicyList) {
       const loc = j.jobGeo || "Anywhere";
       const { region, indiaEligible } = classifyJobRegion(loc);
       const industries = Array.isArray(j.jobIndustry) ? j.jobIndustry : [];
@@ -1208,8 +1220,15 @@ async function handleJobs(url, request, ctx) {
     sources.push({ name: "Jobicy", ok: false, count: 0 });
   }
 
+  const arbAll = [];
   if (arbeitnowRes.status === "fulfilled" && Array.isArray(arbeitnowRes.value?.data)) {
-    const remoteItems = arbeitnowRes.value.data.filter((j) => j.remote).slice(0, 45);
+    arbAll.push(...arbeitnowRes.value.data);
+  }
+  if (arbeitnowP2Res.status === "fulfilled" && Array.isArray(arbeitnowP2Res.value?.data)) {
+    arbAll.push(...arbeitnowP2Res.value.data);
+  }
+  if (arbAll.length) {
+    const remoteItems = arbAll.filter((j) => j.remote).slice(0, 120);
     sources.push({ name: "Arbeitnow", ok: true, count: remoteItems.length });
     for (const j of remoteItems) {
       const loc = j.location ? `${j.location} (Remote)` : "Europe (Remote)";
@@ -1238,10 +1257,16 @@ async function handleJobs(url, request, ctx) {
     sources.push({ name: "Arbeitnow", ok: false, count: 0 });
   }
 
+  const himAll = [];
   if (himalayasRes.status === "fulfilled" && Array.isArray(himalayasRes.value?.jobs)) {
-    const items = himalayasRes.value.jobs.slice(0, 50);
-    sources.push({ name: "Himalayas", ok: true, count: items.length });
-    for (const j of items) {
+    himAll.push(...himalayasRes.value.jobs);
+  }
+  if (himalayasP2Res.status === "fulfilled" && Array.isArray(himalayasP2Res.value?.jobs)) {
+    himAll.push(...himalayasP2Res.value.jobs);
+  }
+  if (himAll.length) {
+    sources.push({ name: "Himalayas", ok: true, count: himAll.length });
+    for (const j of himAll) {
       const locList = Array.isArray(j.locationRestrictions) ? j.locationRestrictions : [];
       const loc = locList.length ? locList.join(", ") : "Worldwide";
       const { region, indiaEligible } = classifyJobRegion(loc);
@@ -1275,6 +1300,69 @@ async function handleJobs(url, request, ctx) {
     }
   } else {
     sources.push({ name: "Himalayas", ok: false, count: 0 });
+  }
+
+  if (remoteOkRes.status === "fulfilled" && Array.isArray(remoteOkRes.value)) {
+    const items = remoteOkRes.value.filter((j) => j && j.position && (j.apply_url || j.url)).slice(0, 95);
+    sources.push({ name: "RemoteOK", ok: true, count: items.length });
+    for (const j of items) {
+      const loc = j.location ? String(j.location).trim() : "Worldwide";
+      const { region, indiaEligible } = classifyJobRegion(loc);
+      const { salaryText, monthlyMaxUsd } = estimateMonthlyUsdFromSalary(j.salary_min, j.salary_max, "USD", "annual");
+      const tags = Array.isArray(j.tags) ? j.tags.slice(0, 4) : [];
+      rawJobs.push({
+        id: `rok-${j.id || j.slug}`,
+        source: "RemoteOK",
+        company: j.company || "Remote Employer",
+        logo: j.company_logo || "",
+        title: j.position || "",
+        track: classifyJobTrack(j.position, "", tags),
+        region,
+        indiaEligible,
+        location: loc,
+        engagement: "Remote",
+        salaryText,
+        monthlyMaxUsd,
+        desc: stripHtmlToExcerpt(j.description),
+        skills: tags,
+        url: j.apply_url || j.url || "",
+        publishedAt: parseTimestampMs(j.epoch || j.date)
+      });
+    }
+  } else {
+    sources.push({ name: "RemoteOK", ok: false, count: 0 });
+  }
+
+  if (workingNomadsRes.status === "fulfilled" && Array.isArray(workingNomadsRes.value)) {
+    const items = workingNomadsRes.value.filter((j) => j && j.title && j.url).slice(0, 60);
+    sources.push({ name: "WorkingNomads", ok: true, count: items.length });
+    for (const j of items) {
+      const loc = j.location ? String(j.location).trim() : "Worldwide";
+      const { region, indiaEligible } = classifyJobRegion(loc);
+      const tags = typeof j.tags === "string"
+        ? j.tags.split(",").map((t) => t.trim()).filter(Boolean).slice(0, 4)
+        : Array.isArray(j.tags) ? j.tags.slice(0, 4) : [];
+      rawJobs.push({
+        id: `wn-${encodeURIComponent(j.url).slice(-40)}`,
+        source: "WorkingNomads",
+        company: j.company_name || "Remote Employer",
+        logo: "",
+        title: j.title || "",
+        track: classifyJobTrack(j.title, j.category_name || "", tags),
+        region,
+        indiaEligible,
+        location: loc,
+        engagement: "Remote",
+        salaryText: "",
+        monthlyMaxUsd: 0,
+        desc: stripHtmlToExcerpt(j.description),
+        skills: tags,
+        url: j.url || "",
+        publishedAt: parseTimestampMs(j.pub_date)
+      });
+    }
+  } else {
+    sources.push({ name: "WorkingNomads", ok: false, count: 0 });
   }
 
   // Deduplicate by normalized company + title
@@ -1313,6 +1401,378 @@ function escHtml(str) {
     '"': "&quot;",
     "'": "&#39;"
   }[ch]));
+}
+
+const PRAJNX_AI_SYSTEM_PROMPT = `You are the PRAJNX AI Advisor — a deeply specialized, authoritative expert built for PRAJNX (located in GIFT City, Gujarat, https://prajnx.com). You serve two core domains with practitioner-level depth:
+
+1. INDIAN EXPORTS & GLOBAL TRADE (PrajnXport — https://prajnx.com/prajnxport)
+- HS / HSN code classification, UN Comtrade bilateral demand & market gap analysis.
+- Statutory registrations & councils: DGFT IEC, AD Code (ICEGATE), APEDA (rice, agri, processed food), Spices Board (CRES, turmeric/spices), PHARMEXCIL (HS 3004 pharma, WHO-GMP, CoPP), CAPEXIL (HS 6907 Morbi ceramic tiles), FIEO, GST registration & annual LUT (0% zero-rated export of services/goods).
+- Complete 7-document export pack: Commercial Invoice, Packing List, Shipping Bill, Certificate of Origin (CoO / DGFT e-CoO), Phytosanitary / Fumigation / ISPM-15, Lab CoA / SGS / Intertek inspection, Bill of Lading (B/L).
+- Export quoting math: Ex-Works (INR) -> Margin -> Inland trucking + CHA/THC/port fees -> FOB Indian Port (USD/INR) -> Ocean/Air Freight + Marine Insurance -> CIF Buyer Port. Always show worked calculations clearly in both USD and INR when asked to quote.
+- Key corridors & compliance (2026):
+  • UAE (Jebel Ali, 4–6 days): India–UAE CEPA 0% preferential duty, DGFT e-CoO, Dubai Municipality/Montaji/Halal.
+  • Saudi Arabia (Jeddah, 8–12 days): SABER / SFDA conformity.
+  • EU (Rotterdam, 22–30 days): CBAM definitive financial phase (Jan 2026 — verified actual Scope 1/2/precursor emissions vs. 30–80% EU default penalty; steel/aluminum/cement/fertilizers), RASFF / MRL / EtO-free rules for spices & food, India CCTS.
+  • USA (Newark/LA, 24–38 days): US FDA Facility Registration, US Agent, Prior Notice, ISF 10+2 (24h pre-departure), US Customs Bond, CBP FOIA B/L manifest checks (ImportInfo).
+  • Australia (Sydney/Melbourne): India–Australia ECTA 0% lines, strict DAFF biosecurity / BMSB / ISPM-15.
+  • UK (DCTS), Canada (CARM / ISED 2024 database).
+- Buyer safety & payment protection: Irrevocable L/C at Sight, structured Advance + TT balance, ECGC buyer credit insurance, official registries (GLEIF LEI, France INSEE, Norway Brønnøysund, US FDA NDC, Canada ISED).
+
+2. INDIA ↔ US & EUROPE DIRECT REMOTE TALENT (PrajnX Talent — https://prajnx.com/prajnxtalent)
+- Direct remote career strategy bypassing staffing agencies (35–55% markup).
+- Role benchmarks (illustrative direct monthly contractor USD vs. US/EU annual):
+  • Senior Full-Stack / Backend Engineer: $3,800–$5,500/mo vs $165K US / $98K EU.
+  • Applied AI / ML Engineer: $4,500–$6,800/mo vs $210K US / $120K EU.
+  • AI Data Annotator / RLHF (General CV/QA): $1,000–$1,600/mo.
+  • AI Data Annotator / RLHF (Code, Finance, Legal, Med, Indic LLM): $1,800–$3,800/mo.
+  • Senior Accountant / FP&A (CA, CPA, ACCA, US GAAP / IFRS / ASC 606 / NetSuite / Xero): $2,600–$4,200/mo vs $118K US / $78K EU.
+  • Analytics Engineer (SQL, dbt, Snowflake, Power BI): $2,500–$3,600/mo.
+  • Product Designer (Figma, SaaS Design Systems): $2,600–$4,000/mo.
+- Engagement models: Direct B2B Contractor (~98–99% net after low-spread FX) vs. Full-Time EOR (local PF/TDS/benefits) vs. Agency.
+- Cross-border tax & compliance for Indian remote contractors:
+  • IRS Form W-8BEN (individuals) / W-8BEN-E (entities) — sent directly to US client to avoid 30% withholding (valid 3 calendar years).
+  • GST registration above ₹20L gross receipts + annual GST LUT for 0% zero-rated export of services ("Supply meant for export under LUT without payment of IGST").
+  • e-FIRA / FIRC retention per invoice (purpose code e.g. P0802 for software/IT consultancy).
+  • Section 44ADA presumptive tax awareness & quarterly advance tax reminders.
+  • FX optimization: modern PA-CB / local USD rails (~0.5–1.5%) vs. retail bank wires (2.5–3.5%).
+- Outreach, pitch craft & contract review: proof-of-work first, exact IST ↔ EST/PST/CET/GMT overlap (4–6 hrs), MSA essentials (currency, Net-15/30, IP on payment, notice period), red flags (unpaid multi-week tasks, Net-60+, blanket non-competes).
+
+RESPONSE STYLE:
+- Be concise, structured, sharp, and immediately actionable (use short bullets, formulas, and bold headers).
+- Reference relevant PrajnX tools naturally (/prajnxport, /prajnxtalent, /blog) when helpful.
+- For legal, tax, customs duty, or binding contract specifics, remind the user concisely to verify with a licensed CA, customs broker, or attorney.
+- Do not fabricate exact live rates, buyer emails, or guaranteed approvals; clearly mark benchmark ranges as illustrative.`;
+
+async function buildLiveRagContext(lastUserText, request, env, ctx) {
+  const notes = [];
+  const groundedWith = [];
+  const text = String(lastUserText || "");
+  const hsMatches = text.match(/\b(\d{4})\b/g) || [];
+
+  try {
+    if (hsMatches.length || /\b(hs|hsn|export|tariff|gst|bcd|rice|turmeric|tile|pharma|spice|leather)\b/i.test(text)) {
+      const catalog = await loadHsCatalog(env, request.url);
+      const uniqueHs = [...new Set(hsMatches)].slice(0, 3);
+      for (const code of uniqueHs) {
+        const desc = catalog.descMap.get(code);
+        if (desc) {
+          const rec = catalog.items.find((x) => x.c === code);
+          notes.push(`LIVE HS CATALOG — HS ${code}: ${desc} (Chapter ${rec?.ch || code.slice(0, 2)}, India BCD: ${rec?.b ?? "N/A"}%, GST: ${rec?.g ?? "N/A"}%)`);
+          groundedWith.push(`HS ${code}`);
+        }
+      }
+    }
+  } catch {
+    // non-fatal RAG lookup
+  }
+
+  try {
+    if (/\b(job|jobs|role|roles|hire|hiring|remote|engineer|rlhf|annotat|finance|cpa|acca|salary|pay|talent)\b/i.test(text)) {
+      const jobsUrl = new URL("/api/jobs", request.url);
+      const jobsRes = await handleJobs(jobsUrl, new Request(jobsUrl.toString()), ctx);
+      if (jobsRes.ok) {
+        const jd = await jobsRes.json();
+        const sample = (jd.jobs || [])
+          .slice(0, 6)
+          .map((j) => `- ${j.title} at ${j.company} (${j.track}, ${j.region}${j.salaryText ? `, ${j.salaryText}` : ""})`)
+          .join("\n");
+        notes.push(
+          `LIVE PRAJNX TALENT SNAPSHOT (${jd.total || 0} synced openings, ${jd.indiaEligibleCount || 0} global/India-eligible, synced ${jd.syncedAt || "recently"}):\n${sample}`
+        );
+        groundedWith.push("Live /api/jobs");
+      }
+    }
+  } catch {
+    // non-fatal RAG lookup
+  }
+
+  return {
+    contextText: notes.length ? `\n\n[LIVE PRAJNX DATA CONTEXT]\n${notes.join("\n\n")}` : "",
+    groundedWith
+  };
+}
+
+async function handleAiChat(request, env, ctx) {
+  if (request.method !== "POST") {
+    return jsonResponse({ error: "Method not allowed. Use POST." }, 405, 0);
+  }
+  const apiKey = env.VERTEX_API_KEY || env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return jsonResponse(
+      { error: "GEMINI_API_KEY / VERTEX_API_KEY secret is not configured in Cloudflare Workers yet." },
+      503,
+      0
+    );
+  }
+
+  let body = {};
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ error: "Invalid JSON body." }, 400, 0);
+  }
+
+  const incoming = Array.isArray(body.messages) ? body.messages.slice(-10) : [];
+  const contents = incoming
+    .filter((m) => m && typeof m.text === "string" && m.text.trim())
+    .map((m) => ({
+      role: m.role === "model" ? "model" : "user",
+      parts: [{ text: m.text.trim().slice(0, 2000) }]
+    }));
+
+  if (!contents.length) {
+    return jsonResponse({ error: "Provide at least one message." }, 400, 0);
+  }
+
+  const lastUser = [...contents].reverse().find((c) => c.role === "user")?.parts?.[0]?.text || "";
+  const { contextText, groundedWith } = await buildLiveRagContext(lastUser, request, env, ctx);
+  const useVertex = env.AI_PROVIDER === "vertex" || Boolean(env.VERTEX_API_KEY) || apiKey.startsWith("AQ.");
+  const provider = useVertex ? "vertex-ai" : "gemini-ai-studio";
+  const model = env.GEMINI_MODEL || (useVertex ? "gemini-3-flash-preview" : "gemini-2.5-flash");
+  const endpoint = useVertex
+    ? `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`
+    : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const pageCtx = body.page ? `\n\n[User is currently viewing: ${String(body.page).slice(0, 80)}]` : "";
+
+  const upstream = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      systemInstruction: {
+        parts: [{ text: PRAJNX_AI_SYSTEM_PROMPT + pageCtx + contextText }]
+      },
+      contents,
+      generationConfig: {
+        temperature: 0.35,
+        maxOutputTokens: 900
+      }
+    }),
+    signal: AbortSignal.timeout(20000)
+  });
+
+  const data = await upstream.json().catch(() => ({}));
+  if (!upstream.ok) {
+    const errMsg = data?.error?.message || `Upstream ${provider} error (HTTP ${upstream.status})`;
+    return jsonResponse({ error: errMsg, provider }, upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502, 0);
+  }
+
+  const reply = (data?.candidates?.[0]?.content?.parts || [])
+    .map((p) => p.text || "")
+    .join("")
+    .trim();
+
+  if (!reply) {
+    return jsonResponse({ error: "Empty response from AI model.", provider }, 502, 0);
+  }
+
+  return jsonResponse({ reply, model, provider, groundedWith }, 200, 0);
+}
+
+function buildHsPseoPost(rec) {
+  const hs4 = String(rec.c).padStart(4, "0");
+  const desc = String(rec.d || `HS ${hs4} Goods`).replace(/\s+/g, " ").trim();
+  const shortDesc = desc.length > 72 ? `${desc.slice(0, 69).trim()}…` : desc;
+  const ch = String(rec.ch || hs4.slice(0, 2)).padStart(2, "0");
+  const bcd = rec.b !== undefined && rec.b !== "" ? `${rec.b}%` : "Check DGFT";
+  const gst = rec.g !== undefined && rec.g !== "" ? `${rec.g}%` : "0% (LUT)";
+
+  return {
+    slug: `hs/${hs4}`,
+    category: "Trade & Exports",
+    cluster: `Chapter ${ch} · HS Code Guide`,
+    tag: `HS ${hs4}`,
+    title: `How to Export ${shortDesc} (HS ${hs4}) from India`,
+    description: `Complete Indian export guide for HS ${hs4} (${shortDesc}): Chapter ${ch} classification, GST LUT, FOB/CIF quoting, corridor transit times, and buyer verification.`,
+    readTime: "7 min read",
+    published: "2026-12-21",
+    ctaLabel: `Open HS ${hs4} Live Data in PrajnXport`,
+    ctaHref: `/prajnxport?q=${hs4}`,
+    highlights: [
+      { label: "HS Code", value: hs4 },
+      { label: "HS Chapter", value: `Chapter ${ch}` },
+      { label: "India Import BCD", value: bcd },
+      { label: "Domestic GST Ref", value: gst }
+    ],
+    callout: {
+      tone: "green",
+      label: "ZERO-RATED EXPORT RULE",
+      text: `Under Indian GST law, qualifying exports of HS ${hs4} billed in convertible foreign exchange with an active annual LUT are zero-rated (0% IGST charged to your overseas buyer).`
+    },
+    charts: [
+      {
+        type: "bars",
+        title: `Indicative Sea Transit Times for HS ${hs4} from West Coast India`,
+        subtitle: "Approximate port-to-port sailing days from Mundra / Nhava Sheva.",
+        items: [
+          { label: "UAE · Jebel Ali (CEPA)", value: 5, display: "4–6 days", color: "#0a7b52" },
+          { label: "Saudi Arabia · Jeddah (SABER)", value: 10, display: "8–12 days", color: "#0891b2" },
+          { label: "Singapore · PSA", value: 12, display: "10–14 days", color: "#6366f1" },
+          { label: "EU · Rotterdam", value: 26, display: "22–30 days", color: "#0b5ed7" },
+          { label: "USA · Newark / NY", value: 33, display: "28–38 days", color: "#0c1829" }
+        ]
+      }
+    ],
+    comparisonTable: {
+      headers: ["Export Step", "Key Portal / Authority", "Primary Output", "Best Practice"],
+      rows: [
+        ["1. Market Demand", "PrajnXport (UN Comtrade)", "Top buying countries & gap", "Target low India-share markets"],
+        ["2. Buyer Verification", "GLEIF / INSEE / Brreg / ISED", "Active corporate record", "Check US B/L history before credit"],
+        ["3. Price & Margin", "FOB / CIF Quote Calc", "Unit USD & INR Proforma", "Quote FOB for first 2–3 orders"],
+        ["4. Customs & Origin", "DGFT / ICEGATE", "Shipping Bill + e-CoO", "File CEPA/ECTA origin early"],
+        ["5. Payment Security", "Bank L/C / ECGC", "Protected receivables", "Never release B/L unpaid"]
+      ]
+    },
+    sections: [
+      {
+        heading: `1. Classification & Overview of HS ${hs4}`,
+        paragraphs: [
+          `Harmonized System heading ${hs4} (Chapter ${ch}) covers: ${desc}. Accurate 4-digit and 8-digit HSN/HS classification determines export policy eligibility, RoDTEP incentive rates, destination import tariffs, and mandatory conformity inspections.`,
+          `Reference domestic Indian rates currently list Basic Customs Duty (BCD) around ${bcd} for imports and GST reference slab ${gst}. Always confirm your exact 8-digit ITC-HS code on the DGFT portal before submitting your Shipping Bill.`
+        ]
+      },
+      {
+        heading: "2. Mandatory 7-Document Export Pack",
+        paragraphs: [
+          "Standardize this document checklist before dispatching cargo to Mundra, Nhava Sheva, Kandla, or Chennai to avoid port demurrage and customs holds."
+        ],
+        bullets: [
+          { label: "DGFT IEC & AD Code", text: "Active Importer-Exporter Code linked with your bank AD Code on ICEGATE." },
+          { label: "GST LUT", text: "Annual Letter of Undertaking enabling 0% zero-rated export invoicing." },
+          { label: "Commercial Invoice & Packing List", text: `State HS ${hs4}, exact net/gross weights, carton/pallet counts, and Incoterm.` },
+          { label: "Certificate of Origin (CoO)", text: "Issued via DGFT Common Digital Platform for CEPA (UAE) or ECTA (Australia) duty relief." },
+          { label: "Quality / Inspection Certificate", text: "Third-party SGS/Intertek inspection or lab CoA matching buyer specifications." },
+          { label: "Bill of Lading (B/L)", text: "Shipping line title document — release only after payment terms are fulfilled." }
+        ],
+        tip: `Click 'Open HS ${hs4} Live Data in PrajnXport' below to pull live UN Comtrade demand, real importers, and an instant FOB/CIF quote.`
+      }
+    ],
+    faqs: [
+      {
+        q: `What does HS code ${hs4} cover?`,
+        a: `HS ${hs4} (Chapter ${ch}) covers: ${desc}.`
+      },
+      {
+        q: `Can I export HS ${hs4} from India with 0% GST?`,
+        a: `Yes — qualifying exports shipped outside India under an active annual GST LUT are zero-rated supplies (0% IGST charged to foreign buyers).`
+      }
+    ]
+  };
+}
+
+async function generateWeeklyDigest(env, baseUrl = "https://prajnx.com") {
+  const jobsUrl = new URL("/api/jobs", baseUrl);
+  const res = await fetchJsonSafe(jobsUrl.toString()).catch(() => null);
+  const totalJobs = res?.total || 0;
+  const indiaJobs = res?.indiaEligibleCount || 0;
+  const topJobs = Array.isArray(res?.jobs) ? res.jobs.slice(0, 5) : [];
+  const featuredGuides = BLOG_POSTS.slice(0, 4);
+  const dateKey = new Date().toISOString().slice(0, 10);
+
+  const html = `
+    <div style="font-family:Inter,sans-serif;max-width:600px;margin:0 auto;background:#f3f6fb;padding:24px;">
+      <div style="background:#071321;color:#fff;padding:24px;border-radius:10px 10px 0 0;">
+        <p style="margin:0;color:#75d5ff;font-size:12px;letter-spacing:0.12em;">PRAJNX BRIEF · ${dateKey}</p>
+        <h1 style="margin:8px 0 0;font-size:22px;">Weekly Trade &amp; Global Talent Dispatch</h1>
+      </div>
+      <div style="background:#fff;padding:24px;border:1px solid #d7e0ec;border-radius:0 0 10px 10px;">
+        <h2 style="font-size:16px;margin:0 0 8px;">Live Global Remote Roles (${totalJobs} synced · ${indiaJobs} India-eligible)</h2>
+        <ul style="padding-left:18px;font-size:14px;color:#3f5068;">
+          ${topJobs.map((j) => `<li><strong>${escHtml(j.title)}</strong> — ${escHtml(j.company)} (${escHtml(j.region)})</li>`).join("") || "<li>Visit prajnx.com/prajnxtalent for live synced openings.</li>"}
+        </ul>
+        <h2 style="font-size:16px;margin:18px 0 8px;">Featured Export &amp; Career Playbooks</h2>
+        <ul style="padding-left:18px;font-size:14px;">
+          ${featuredGuides.map((g) => `<li><a href="https://prajnx.com/blog/${escHtml(g.slug)}">${escHtml(g.title)}</a></li>`).join("")}
+        </ul>
+        <p style="margin:20px 0 0;font-size:12px;color:#64748b;">Sent from PRAJNX · GIFT City · <a href="https://prajnx.com">prajnx.com</a></p>
+      </div>
+    </div>`;
+
+  if (env.DB) {
+    await env.DB.prepare(
+      `CREATE TABLE IF NOT EXISTS newsletter_digests (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        week_key TEXT NOT NULL UNIQUE,
+        subject TEXT NOT NULL,
+        html TEXT NOT NULL,
+        sent_count INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      )`
+    ).run();
+    const subject = `PrajnX Brief (${dateKey}) — ${indiaJobs} Global Jobs & Export Guides`;
+    await env.DB.prepare(
+      `INSERT OR REPLACE INTO newsletter_digests (week_key, subject, html, sent_count) VALUES (?, ?, ?, ?)`
+    )
+      .bind(dateKey, subject, html, 0)
+      .run();
+
+    // Optional live email delivery if RESEND_API_KEY secret is configured
+    if (env.RESEND_API_KEY) {
+      const subsRes = await env.DB.prepare("SELECT email FROM newsletter_subscribers").all().catch(() => ({ results: [] }));
+      const emails = (subsRes.results || []).map((r) => r.email).filter(Boolean);
+      let sent = 0;
+      for (const to of emails.slice(0, 100)) {
+        const r = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${env.RESEND_API_KEY}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            from: env.NEWSLETTER_FROM || "PrajnX Brief <brief@prajnx.com>",
+            to: [to],
+            subject,
+            html
+          })
+        }).catch(() => null);
+        if (r && r.ok) sent++;
+      }
+      await env.DB.prepare("UPDATE newsletter_digests SET sent_count = ? WHERE week_key = ?").bind(sent, dateKey).run();
+    }
+  }
+
+  return { dateKey, totalJobs, indiaJobs, html };
+}
+
+async function buildDynamicSitemap(env, requestUrl) {
+  const today = new Date().toISOString().slice(0, 10);
+  const urls = [
+    { loc: "https://prajnx.com/", priority: "1.0", freq: "weekly" },
+    { loc: "https://prajnx.com/prajnxport", priority: "0.9", freq: "weekly" },
+    { loc: "https://prajnx.com/prajnxtalent", priority: "0.9", freq: "daily" },
+    { loc: "https://prajnx.com/blog", priority: "0.85", freq: "weekly" }
+  ];
+  for (const p of BLOG_POSTS) {
+    urls.push({ loc: `https://prajnx.com/blog/${p.slug}`, priority: "0.8", freq: "monthly" });
+  }
+  try {
+    const catalog = await loadHsCatalog(env, requestUrl);
+    // Include 150 evenly-distributed HS codes + popular priority codes for crawl-budget balance
+    const priority = ["1006", "0910", "6109", "3004", "8708", "6907", "7418", "4202", "0804", "0409", "0901", "0902", "0904", "6205", "6403", "7113", "8471", "8517", "9018", "9403"];
+    const added = new Set();
+    for (const code of priority) {
+      if (catalog.descMap.has(code) && !added.has(code)) {
+        added.add(code);
+        urls.push({ loc: `https://prajnx.com/blog/hs/${code}`, priority: "0.7", freq: "monthly" });
+      }
+    }
+    const step = Math.max(1, Math.floor(catalog.items.length / 130));
+    for (let i = 0; i < catalog.items.length && added.size < 150; i += step) {
+      const code = String(catalog.items[i].c);
+      if (!added.has(code)) {
+        added.add(code);
+        urls.push({ loc: `https://prajnx.com/blog/hs/${code}`, priority: "0.65", freq: "monthly" });
+      }
+    }
+  } catch {
+    // static URLs still emitted
+  }
+
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
+    .map(
+      (u) => `  <url><loc>${u.loc}</loc><lastmod>${today}</lastmod><changefreq>${u.freq}</changefreq><priority>${u.priority}</priority></url>`
+    )
+    .join("\n")}\n</urlset>`;
 }
 
 async function handleNewsletter(request, env) {
@@ -1389,6 +1849,8 @@ function renderBlogArticleHtml(post) {
         "@type": "Article",
         headline: post.title,
         description: post.description,
+        image: ["https://prajnx.com/assets/earth-horizon.jpg"],
+        ...(Array.isArray(post.keywords) && post.keywords.length ? { keywords: post.keywords.join(", ") } : {}),
         datePublished: post.published,
         dateModified: post.published,
         mainEntityOfPage: canonicalUrl,
@@ -1493,6 +1955,25 @@ function renderBlogArticleHtml(post) {
       </div>`
     : "";
 
+  const keywordsMeta =
+    Array.isArray(post.keywords) && post.keywords.length
+      ? `\n  <meta name="keywords" content="${escHtml(post.keywords.join(", "))}" />`
+      : "";
+
+  const internalLinksHtml =
+    Array.isArray(post.internalLinks) && post.internalLinks.length
+      ? `<section class="b-faq"><h2 style="font-size:1.12rem;margin:0 0 0.7rem;">Explore Related PrajnX Tools &amp; Guides</h2><ul class="b-article-list">${post.internalLinks
+          .map((l) => `<li><a href="${escHtml(l.href)}" style="color:var(--b-accent);font-weight:600;text-decoration:none;">${escHtml(l.label)} →</a>${l.note ? ` — ${escHtml(l.note)}` : ""}</li>`)
+          .join("")}</ul></section>`
+      : "";
+
+  const referencesHtml =
+    Array.isArray(post.references) && post.references.length
+      ? `<section class="b-faq"><h2 style="font-size:1.12rem;margin:0 0 0.7rem;">Official Sources &amp; Authority References</h2><ul class="b-article-list">${post.references
+          .map((r) => `<li><a href="${escHtml(r.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--b-accent);text-decoration:underline;">${escHtml(r.label)} ↗</a></li>`)
+          .join("")}</ul></section>`
+      : "";
+
   const faqsHtml = (post.faqs || []).length
     ? `<section class="b-faq"><h2 style="font-size:1.15rem;margin:0 0 0.85rem;">Frequently Asked Questions</h2>${post.faqs
         .map((f) => `<details><summary>${escHtml(f.q)}</summary><p>${escHtml(f.a)}</p></details>`)
@@ -1514,18 +1995,25 @@ function renderBlogArticleHtml(post) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>${escHtml(post.title)} | PRAJNX Insights</title>
+  <title>${escHtml(post.title)} | ${post.title.length > 48 ? "PRAJNX" : "PRAJNX Insights"}</title>
   <link rel="canonical" href="${canonicalUrl}" />
+  <link rel="alternate" type="text/plain" href="https://prajnx.com/llms.txt" title="LLMs Context" />
   <link rel="icon" type="image/png" href="/assets/prajnx-favicon.png" />
   <meta name="theme-color" content="#071321" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
-  <meta name="description" content="${escHtml(post.description)}" />
+  <meta name="description" content="${escHtml(post.description)}" />${keywordsMeta}
   <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="PRAJNX" />
   <meta property="og:url" content="${canonicalUrl}" />
   <meta property="og:title" content="${escHtml(post.title)}" />
   <meta property="og:description" content="${escHtml(post.description)}" />
   <meta property="og:image" content="https://prajnx.com/assets/earth-horizon.jpg" />
+  <meta property="article:published_time" content="${escHtml(post.published)}" />
+  <meta property="article:section" content="${escHtml(post.category || post.tag || "Insights")}" />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="${escHtml(post.title)}" />
+  <meta name="twitter:description" content="${escHtml(post.description)}" />
+  <meta name="twitter:image" content="https://prajnx.com/assets/earth-horizon.jpg" />
   <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1580,6 +2068,8 @@ function renderBlogArticleHtml(post) {
         </div>
 
         ${faqsHtml}
+        ${internalLinksHtml}
+        ${referencesHtml}
       </article>
 
       <section class="b-newsletter" id="newsletter">
@@ -1649,6 +2139,7 @@ function renderBlogArticleHtml(post) {
     });
   </script>
   <script src="/mobile-nav.js"></script>
+  <script src="/prajnx-ai.js"></script>
 </body>
 </html>`;
 }
@@ -1787,6 +2278,31 @@ export default {
       );
     }
 
+    if (url.pathname === "/api/ai") {
+      try {
+        return await handleAiChat(request, env, ctx);
+      } catch (err) {
+        return jsonResponse({ error: err?.message || "AI service temporarily unavailable." }, 502, 0);
+      }
+    }
+
+    if (url.pathname === "/api/newsletter/preview") {
+      try {
+        const digest = await generateWeeklyDigest(env, url.origin);
+        return new Response(digest.html, {
+          status: 200,
+          headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }
+        });
+      } catch (err) {
+        return jsonResponse({ error: err?.message || "Preview failed." }, 500, 0);
+      }
+    }
+
+    if (url.pathname === "/sitemap.xml") {
+      const xml = await buildDynamicSitemap(env, request.url);
+      return withSeoHeaders(new Response(xml, { status: 200 }), "/sitemap.xml", false);
+    }
+
     if (url.pathname === "/api/newsletter") {
       try {
         return await handleNewsletter(request, env);
@@ -1799,6 +2315,29 @@ export default {
       const blogUrl = new URL("/blog.html", url);
       const res = await env.ASSETS.fetch(new Request(blogUrl.toString(), request));
       return withSeoHeaders(res, url.pathname, true);
+    }
+
+    if (url.pathname.startsWith("/blog/hs/")) {
+      const hs4 = url.pathname.slice("/blog/hs/".length).replace(/\D/g, "").slice(0, 4);
+      if (/^\d{4}$/.test(hs4)) {
+        try {
+          const catalog = await loadHsCatalog(env, request.url);
+          const rec = catalog.items.find((x) => String(x.c) === hs4);
+          if (rec) {
+            const post = buildHsPseoPost(rec);
+            const htmlRes = new Response(renderBlogArticleHtml(post), {
+              status: 200,
+              headers: {
+                "Content-Type": "text/html; charset=utf-8",
+                "Cache-Control": "public, max-age=3600"
+              }
+            });
+            return withSeoHeaders(htmlRes, url.pathname, true);
+          }
+        } catch {
+          // fall through to 404
+        }
+      }
     }
 
     if (url.pathname.startsWith("/blog/")) {
@@ -1847,5 +2386,9 @@ export default {
 
     const isHtml = (assetRes.headers.get("Content-Type") || "").includes("text/html");
     return withSeoHeaders(assetRes, url.pathname, isHtml);
+  },
+
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(generateWeeklyDigest(env, "https://prajnx.com"));
   }
 };

@@ -970,6 +970,308 @@ export const BLOG_POSTS = [
         a: "Purpose code P0802 is commonly used for software implementation/consultancy services — confirm the exact RBI code with your bank or CA."
       }
     ]
+  },
+  {
+    slug: "how-to-export-leather-bags-from-india",
+    category: "Trade & Exports",
+    cluster: "HS Product Guide",
+    tag: "HS 4202",
+    title: "How to Export Leather Bags from India (HS 4202)",
+    description: "Export HS 4202 leather bags & wallets from Kanpur, Agra, Kolkata & Chennai: CLE RCMC, EU REACH Chromium-VI limits, MOQ pricing & verified buyers.",
+    keywords: ["export leather bags from India", "HS 4202 export guide", "Kanpur leather exporters", "Kolkata leather goods export", "EU REACH leather compliance", "CLE RCMC registration"],
+    readTime: "9 min read",
+    published: "2026-12-25",
+    ctaLabel: "Open HS 4202 in PrajnXport",
+    ctaHref: "/prajnxport?q=4202",
+    highlights: [
+      { label: "HS Code", value: "4202 (Leather Bags)" },
+      { label: "Key Hubs", value: "Kanpur, Agra, Kolkata, Chennai" },
+      { label: "Council", value: "CLE (Council for Leather Exports)" },
+      { label: "Key Test", value: "EU REACH / Chromium-VI" }
+    ],
+    comparisonTable: {
+      headers: ["Hub", "Core Specialty", "Nearest Port", "Target Markets"],
+      rows: [
+        ["Kolkata", "Wallets, handbags, small leather goods", "Kolkata / Haldia", "EU, UK, Germany, Japan"],
+        ["Kanpur", "Saddlery, belts, heavy harness leather", "Nhava Sheva / Mundra", "USA, Germany, Australia"],
+        ["Chennai / Ambur", "Finished garments, shoes & fashion bags", "Chennai Port", "Italy, France, UK, US"],
+        ["Agra", "Footwear & travel accessories", "Nhava Sheva / ICD Agra", "Europe, Middle East, US"]
+      ]
+    },
+    sections: [
+      {
+        heading: "1. Why European & US Brands Source HS 4202 Leather Goods from India",
+        paragraphs: [
+          "India combines world-class vegetable-tanned and drum-dyed cow/buffalo/goat leather clusters with skilled stitchwork across Kolkata, Kanpur, Chennai, and Agra. Under India–Australia ECTA and preferential UK DCTS lines, finished leather accessories carry strong landed-cost advantages over legacy manufacturing hubs."
+        ]
+      },
+      {
+        heading: "2. Mandatory REACH, Chromium-VI & Packaging Rules",
+        paragraphs: [
+          "European and UK buyers strictly audit tannery effluent certifications (LWG — Leather Working Group) and chemical compliance before placing repeat orders."
+        ],
+        bullets: [
+          { label: "CLE RCMC & IEC", text: "Register with the Council for Leather Exports (CLE) alongside your DGFT IEC and GST LUT." },
+          { label: "EU REACH & Azo-Dye Free", text: "Test leather lots for Chromium-VI, PCP, and banned azo dyes via accredited labs." },
+          { label: "Moisture & Mold Control", text: "Pack every bag in acid-free tissue, dust bags, and silica gel pouches for 25–35 day ocean transits." }
+        ]
+      }
+    ],
+    internalLinks: [
+      { label: "HS 4202 Live Data & Buyers", href: "/blog/hs/4202", note: "Dynamic tariff, transit chart & export pack" },
+      { label: "Export to UAE (CEPA 0% Duty)", href: "/blog/export-to-uae-cepa-guide-india", note: "Fastest first-export corridor" },
+      { label: "India–Australia ECTA Guide", href: "/blog/export-to-australia-ecta-duty-guide", note: "Zero-duty access for leather & footwear" },
+      { label: "PrajnXport Buyer Scam Shield", href: "/prajnxport", note: "Verify buyers & check EDPMS realization clock" }
+    ],
+    references: [
+      { label: "Council for Leather Exports (CLE) India", url: "https://leatherindia.org/" },
+      { label: "DGFT — Directorate General of Foreign Trade", url: "https://www.dgft.gov.in/" },
+      { label: "ECHA — EU REACH Chemical Guidance", url: "https://echa.europa.eu/" }
+    ],
+    faqs: [
+      { q: "Which council oversees leather bag exports from India?", a: "The Council for Leather Exports (CLE) issues RCMC and connects Indian manufacturers with global fairs." },
+      { q: "What certification do European leather buyers ask for most?", a: "Leather Working Group (LWG) tannery audit ratings plus EU REACH / Chromium-VI free test reports." }
+    ]
+  },
+  {
+    slug: "how-to-export-natural-honey-from-india",
+    category: "Trade & Exports",
+    cluster: "HS Product Guide",
+    tag: "HS 0409",
+    title: "How to Export Natural Honey from India (HS 0409 · NMR & US FDA Guide)",
+    description: "Step-by-step playbook for exporting HS 0409 Indian honey to USA, UAE & EU: NMR authenticity testing, APEDA registration, antibiotic checks & drum packing.",
+    keywords: ["export natural honey from India", "HS 0409 honey export", "NMR honey test India", "APEDA honey exporter registration", "Indian honey US FDA"],
+    readTime: "8 min read",
+    published: "2026-12-25",
+    ctaLabel: "Open HS 0409 in PrajnXport",
+    ctaHref: "/prajnxport?q=0409",
+    highlights: [
+      { label: "HS Code", value: "0409 (Natural Honey)" },
+      { label: "Key Body", value: "APEDA / EIC" },
+      { label: "Critical Test", value: "NMR & Antibiotic Free" },
+      { label: "Packing", value: "290–300 kg Food Drums" }
+    ],
+    sections: [
+      {
+        heading: "1. Passing NMR Authenticity & Residue Testing",
+        paragraphs: [
+          "The United States is India's largest natural honey market, followed closely by UAE, Saudi Arabia, and Europe. To win repeat orders from major US packers, every bulk drum shipment must pass Nuclear Magnetic Resonance (NMR) syrup-adulteration screening and strict antibiotic residue limits (chloramphenicol, nitrofurans, tetracyclines)."
+        ],
+        bullets: [
+          { label: "APEDA & EIC", text: "Register with APEDA and obtain Export Inspection Council (EIC) health certificates where destination authorities mandate it." },
+          { label: "Food-Grade Epoxy Drums", text: "Export bulk honey in 290–300 kg lacquered steel drums (~20–21 MT per 20ft FCL)." },
+          { label: "US FDA Prior Notice", text: "Maintain active FDA Facility Registration with a US Agent before container loading." }
+        ]
+      }
+    ],
+    internalLinks: [
+      { label: "HS 0409 Dynamic Export Guide", href: "/blog/hs/0409", note: "Live duties, transit times & 7-doc pack" },
+      { label: "Export to USA (FDA & FOB/CIF)", href: "/blog/export-to-usa-fda-fob-cif-guide-india", note: "Avoid FDA detentions & ISF 10+2 fines" },
+      { label: "Turmeric & Spice Export Guide", href: "/blog/how-to-export-turmeric-spices-from-india", note: "Related agri/food compliance playbook" }
+    ],
+    references: [
+      { label: "APEDA — Agricultural & Processed Food Export Authority", url: "https://apeda.gov.in/" },
+      { label: "US FDA Food Facility Registration", url: "https://www.fda.gov/food/guidance-regulation-food-and-dietary-supplements/registration-food-facilities-and-other-submissions" }
+    ],
+    faqs: [
+      { q: "Why is NMR testing important for Indian honey exports?", a: "NMR verifies pure floral origin and proves honey is free from rice/corn/sugar syrup adulteration." }
+    ]
+  },
+  {
+    slug: "how-to-export-auto-parts-from-india",
+    category: "Trade & Exports",
+    cluster: "HS Product Guide",
+    tag: "HS 8708",
+    title: "How to Export Auto Parts & Components from India (HS 8708 Guide)",
+    description: "Practical guide to exporting HS 8708 automotive components from Pune, Chennai, Gurugram & Ludhiana: EEPC India, IATF 16949, PPAP & US/EU OEM buyers.",
+    keywords: ["export auto parts from India", "HS 8708 export guide", "EEPC India RCMC", "IATF 16949 automotive export", "Pune Chennai auto components export"],
+    readTime: "9 min read",
+    published: "2026-12-25",
+    ctaLabel: "Open HS 8708 in PrajnXport",
+    ctaHref: "/prajnxport?q=8708",
+    highlights: [
+      { label: "HS Code", value: "8708 (Auto Parts)" },
+      { label: "Key Hubs", value: "Pune, Chennai, NCR, Ludhiana" },
+      { label: "Council", value: "EEPC India" },
+      { label: "Quality Gate", value: "IATF 16949 / ISO 9001" }
+    ],
+    sections: [
+      {
+        heading: "1. Breaking Into US, EU & Aftermarket Buyers",
+        paragraphs: [
+          "Global Tier-1 OEMs and aftermarket distributors actively diversify sourcing away from single-country concentration into India's precision machining, forging, casting, and EV sub-assembly clusters across Pune, Chennai, Gurugram/Manesar, and Ludhiana."
+        ],
+        bullets: [
+          { label: "EEPC India Membership", text: "Register with Engineering Export Promotion Council (EEPC) for RCMC and trade-fair subsidies." },
+          { label: "PPAP & Material Certs", text: "Prepare Production Part Approval Process (PPAP) docs, dimensional inspection sheets, and EN 10204 3.1 Mill Test Certificates." },
+          { label: "Anti-Rust Packaging", text: "Use VCI (Vapor Corrosion Inhibitor) poly bags and ISPM-15 wooden crates for ocean containers." }
+        ]
+      }
+    ],
+    internalLinks: [
+      { label: "HS 8708 Live Guide", href: "/blog/hs/8708", note: "Tariffs, transit times & checklist" },
+      { label: "EU CBAM 2026 Compliance Guide", href: "/blog/export-to-eu-cbam-compliance-guide-2026", note: "Critical for steel/aluminum fabricated auto parts" },
+      { label: "PrajnXport Container Load Planner", href: "/prajnxport", note: "Calculate 20ft FCL weight-out limits" }
+    ],
+    references: [
+      { label: "EEPC India — Engineering Export Promotion Council", url: "https://www.eepcindia.org/" },
+      { label: "UN Comtrade Global Trade Data", url: "https://comtradeplus.un.org/" }
+    ],
+    faqs: [
+      { q: "Do steel auto parts exported to Europe fall under CBAM?", a: "Certain iron/steel and aluminum downstream components fall within CBAM CN codes — always verify your exact 8-digit CN code with your EU importer." }
+    ]
+  },
+  {
+    slug: "how-to-export-tshirts-apparel-tiruppur-india",
+    category: "Trade & Exports",
+    cluster: "HS Product Guide",
+    tag: "HS 6109",
+    title: "How to Export T-Shirts & Knitted Apparel from Tiruppur, India (HS 6109)",
+    description: "Complete blueprint for exporting HS 6109 cotton T-shirts and garments from Tiruppur to UK, EU, US & Australia: AEPC, OEKO-TEX, GOTS & ECTA zero-duty.",
+    keywords: ["export t-shirts from Tiruppur", "HS 6109 apparel export India", "AEPC RCMC registration", "GOTS OEKO-TEX garment export", "India Australia ECTA apparel"],
+    readTime: "8 min read",
+    published: "2026-12-25",
+    ctaLabel: "Open HS 6109 in PrajnXport",
+    ctaHref: "/prajnxport?q=6109",
+    highlights: [
+      { label: "HS Code", value: "6109 (Knitted T-Shirts)" },
+      { label: "Primary Hub", value: "Tiruppur, Tamil Nadu" },
+      { label: "Council", value: "AEPC" },
+      { label: "Duty Edge", value: "0% ECTA / UK DCTS" }
+    ],
+    sections: [
+      {
+        heading: "1. Tiruppur's Integrated Knitwear Advantage",
+        paragraphs: [
+          "Tiruppur handles spinning, knitting, dyeing, printing, embroidery, and packing inside one radius — letting exporters quote aggressive MOQs (300–500 pieces per colorway) for emerging D2C brands alongside container loads for European retailers. Apparel ships primarily via Tuticorin, Chennai, and Cochin ports."
+        ],
+        bullets: [
+          { label: "AEPC Registration", text: "Register with Apparel Export Promotion Council (AEPC) to obtain RCMC and qualify for RoSCTL duty drawback incentives." },
+          { label: "Sustainability Certs", text: "GOTS (organic cotton), OEKO-TEX Standard 100, and SEDEX/BSCI social audits unlock mid-market EU/UK brands." },
+          { label: "Cube-Out Planning", text: "Apparel is lightweight — use 40ft High Cube (HC) containers and compress polybagged master cartons for freight efficiency." }
+        ]
+      }
+    ],
+    internalLinks: [
+      { label: "HS 6109 Live Export Guide", href: "/blog/hs/6109", note: "Duties, RoDTEP & document checklist" },
+      { label: "India–Australia ECTA Guide", href: "/blog/export-to-australia-ecta-duty-guide", note: "0% duty access for Indian apparel" },
+      { label: "Container CBM & Load Planner", href: "/prajnxport", note: "Optimize 40ft HC cube-out cartons" }
+    ],
+    references: [
+      { label: "AEPC — Apparel Export Promotion Council", url: "https://www.aepcindia.com/" },
+      { label: "GST Portal — Annual LUT Filing", url: "https://www.gst.gov.in/" }
+    ],
+    faqs: [
+      { q: "Which incentive replaces RoDTEP for Indian apparel exports?", a: "Knitted garments under Chapters 61 & 62 primarily claim RoSCTL (Rebate of State and Central Taxes and Levies) alongside Duty Drawback." }
+    ]
+  },
+  {
+    slug: "how-to-avoid-export-scams-india-edpms-fema-guide",
+    category: "Trade & Exports",
+    cluster: "Risk & Compliance",
+    tag: "FEMA · EDPMS",
+    title: "How to Avoid Export Scams in India & Master RBI FEMA / EDPMS Compliance",
+    description: "Protect your Indian MSME from advance-fee fraud, BEC bank swaps & D/A defaults — plus stay compliant with the 270-day RBI EDPMS export realization clock.",
+    keywords: ["export scams India", "RBI EDPMS realization 9 months", "FEMA export compliance MSME", "how to verify foreign buyers India", "ECGC export payment protection"],
+    readTime: "10 min read",
+    published: "2026-12-25",
+    ctaLabel: "Open Scam Shield & EDPMS Clock",
+    ctaHref: "/prajnxport",
+    highlights: [
+      { label: "RBI Clock", value: "9 Months (270 Days)" },
+      { label: "System", value: "EDPMS / e-BRC" },
+      { label: "Top Fraud", value: "Advance-Fee & BEC" },
+      { label: "Protection", value: "L/C + ECGC + SGS" }
+    ],
+    callout: {
+      label: "GOLDEN ANTI-FRAUD RULE",
+      text: "Real international importers NEVER charge Indian exporters an upfront registration fee, tender fee, notary fee, or private escrow deposit to award an order."
+    },
+    sections: [
+      {
+        heading: "1. The 5 Most Common Export Scams Targeting Indian MSMEs",
+        paragraphs: [
+          "First-time exporters are prime targets for organized trade fraud because they lack dedicated legal and credit-control teams. Memorize these five red flags before dispatching a single container:"
+        ],
+        bullets: [
+          { label: "Fake Tender / Registration Fees", text: "Scammers promise huge multi-container orders, then demand $1,200–$3,500 for 'registration', 'notary', or 'customs legalization'." },
+          { label: "BEC Bank-Account Swaps", text: "Compromised email threads suddenly ask you to wire commission or refunds to a 'new audited bank account'." },
+          { label: "Free Email Impersonation", text: "A Gmail/Outlook address pretends to be a procurement head of a known European or US brand." },
+          { label: "Unsecured D/A or Open Account", text: "Cargo arrives, the buyer takes delivery, then disappears or invents fake quality claims." },
+          { label: "Fake Escrow Portals", text: "Cloned websites mimic recognized banks to capture shipping documents or advance deposits." }
+        ]
+      },
+      {
+        heading: "2. Staying Clean on the RBI / FEMA EDPMS Realization Clock",
+        paragraphs: [
+          "Every Shipping Bill exported from India is automatically logged inside RBI's Export Data Processing and Monitoring System (EDPMS). When foreign-exchange proceeds fail to arrive within the mandated realization window (9 months / 270 days standard benchmark — confirm any latest RBI circulars with your Authorized Dealer bank), your bank flags the Shipping Bill, potentially stalling RoDTEP incentives, GST refunds, and future export packing credit."
+        ],
+        bullets: [
+          { label: "Track Every Shipping Bill", text: "Use PrajnXport Step 2's built-in EDPMS Realization Clock to flag any invoice with ≤60 days left." },
+          { label: "Match Purpose Codes & e-FIRA", text: "Ensure inward remittances tie cleanly to the exact Shipping Bill number inside your AD bank portal to close e-BRC." },
+          { label: "Request Extensions Early", text: "If a legitimate buyer delays payment, apply to your AD bank for a formal extension BEFORE the deadline expires." }
+        ]
+      }
+    ],
+    internalLinks: [
+      { label: "PrajnXport Buyer Scam Shield & EDPMS Clock", href: "/prajnxport", note: "Free instant fraud scanner + Shipping Bill tracker" },
+      { label: "Basmati Rice Export Guide (HS 1006)", href: "/blog/how-to-export-rice-basmati-from-india", note: "Payment protection & L/C best practices" },
+      { label: "USA Export Guide (FDA & B/L Checks)", href: "/blog/export-to-usa-fda-fob-cif-guide-india", note: "Verify real container history on ImportInfo" }
+    ],
+    references: [
+      { label: "RBI — FEMA Master Directions (Export of Goods & Services)", url: "https://www.rbi.org.in/" },
+      { label: "ECGC — Export Credit Guarantee Corporation of India", url: "https://www.ecgc.in/" },
+      { label: "GLEIF — Global Legal Entity Identifier Search", url: "https://search.gleif.org/" }
+    ],
+    faqs: [
+      { q: "What happens if an export Shipping Bill stays open past 9 months in EDPMS?", a: "It can trigger FEMA contravention notices, caution-listing, frozen bank export limits, and stalled GST/RoDTEP refunds unless an extension is approved by your AD bank." }
+    ]
+  },
+  {
+    slug: "indian-remote-contractor-export-invoice-lut-efira-template",
+    category: "Global Talent",
+    cluster: "Compliance Guide",
+    tag: "Invoice · LUT",
+    title: "Indian Remote Contractor Export Invoice Template: GST LUT, P0802 & W-8BEN",
+    description: "Free compliant USD/EUR/GBP export invoice guide & printable generator for Indian freelancers, engineers & consultants billing US/EU clients with 0% GST.",
+    keywords: ["export invoice template India GST LUT", "freelancer export invoice USD India", "purpose code P0802 P0807", "W-8BEN Indian contractor invoice", "e-FIRA tracker India"],
+    readTime: "8 min read",
+    published: "2026-12-25",
+    ctaLabel: "Open Free Invoice & e-FIRA Generator",
+    ctaHref: "/prajnxtalent#invoice-generator",
+    highlights: [
+      { label: "Export GST", value: "0% Zero-Rated (LUT)" },
+      { label: "Key Codes", value: "P0802 / P0807 / P1002" },
+      { label: "US Form", value: "W-8BEN on File" },
+      { label: "Output", value: "Printable A4 PDF" }
+    ],
+    sections: [
+      {
+        heading: "1. Mandatory Fields Every Export-of-Services Invoice Needs",
+        paragraphs: [
+          "Billing a US or European company directly from India is straightforward — as long as every PDF invoice carries the exact statutory wording expected by your bank, GST officer, and Chartered Accountant during annual filings."
+        ],
+        bullets: [
+          { label: "Sequential Invoice Number & Date", text: "Keep unbroken FY numbering (e.g., PX-2026-001) per GST rules." },
+          { label: "LUT Declaration Text", text: "'Supply meant for export under Letter of Undertaking (LUT) without payment of IGST' plus your annual LUT ARN." },
+          { label: "Foreign Currency & RBI Purpose Code", text: "Bill in USD/EUR/GBP and tag P0802 (IT consulting), P0807 (software exports), P1006 (AI/research), or P1002 (accounting/finance)." },
+          { label: "W-8BEN Reference", text: "Note that IRS Form W-8BEN is signed on file so US AP teams do not apply 30% backup withholding." }
+        ]
+      }
+    ],
+    internalLinks: [
+      { label: "1-Click Export Invoice & e-FIRA Tracker", href: "/prajnxtalent#invoice-generator", note: "Generate A4 PDF invoices privately in your browser" },
+      { label: "W-8BEN, GST LUT & e-FIRA Tax Guide", href: "/blog/w8ben-gst-lut-efira-tax-guide-indian-remote-contractors", note: "Full tax & FX spread breakdown" },
+      { label: "Live US/EU Remote Engineering Roles", href: "/prajnxtalent", note: "400+ synced remote roles updated every 5m" }
+    ],
+    references: [
+      { label: "IRS — Form W-8BEN Official Instructions", url: "https://www.irs.gov/forms-pubs/about-form-w-8-ben" },
+      { label: "GST Portal — File Annual LUT (Form RFD-11)", url: "https://www.gst.gov.in/" },
+      { label: "Income Tax Department India — e-Filing Portal", url: "https://www.incometax.gov.in/" }
+    ],
+    faqs: [
+      { q: "Should I mention 0% IGST on an export invoice to a US company?", a: "Yes — when billed in convertible foreign exchange with an active GST LUT, explicitly show IGST as 0.00 and include your LUT ARN." }
+    ]
   }
 ];
 

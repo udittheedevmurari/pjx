@@ -13,10 +13,11 @@
   const TRACKER_KEY = "prajnx_talent_inv_tracker_v1";
 
   const CURR_META = {
-    USD: { symbol: "$", fxToInr: 85.5, label: "USD ($)" },
-    EUR: { symbol: "€", fxToInr: 92.8, label: "EUR (€)" },
-    GBP: { symbol: "£", fxToInr: 108.5, label: "GBP (£)" }
+    USD: { symbol: "$", fxToInr: 92.89, label: "USD ($)" },
+    EUR: { symbol: "€", fxToInr: 99.35, label: "EUR (€)" },
+    GBP: { symbol: "£", fxToInr: 118.67, label: "GBP (£)" }
   };
+  let liveFxLabel = "ECB Ref";
 
   const PURPOSE_CODES = [
     { code: "P0802", label: "P0802 — Software implementation / IT consultancy" },
@@ -546,7 +547,7 @@
           <div class="px-sheet-total-row"><span>Subtotal</span><span>${meta.symbol}${total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
           <div class="px-sheet-total-row"><span>IGST (Export w/ LUT)</span><span>0.00</span></div>
           <div class="px-sheet-total-row is-grand"><span>Total Due (${esc(curr)})</span><span>${meta.symbol}${total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
-          <div class="px-sheet-total-row" style="color:#64748b;font-size:0.75rem;"><span>Est. INR Ref</span><span>≈ ₹${estInr.toLocaleString("en-IN")}</span></div>
+          <div class="px-sheet-total-row" style="color:#64748b;font-size:0.75rem;"><span>Est. INR (${esc(liveFxLabel)})</span><span>≈ ₹${estInr.toLocaleString("en-IN")}</span></div>
         </div>
       </div>
 
@@ -625,12 +626,28 @@
     });
   }
 
+  async function syncLiveFx() {
+    try {
+      const res = await fetch("/api/fx");
+      if (!res.ok) return;
+      const fxData = await res.json();
+      if (fxData?.inrPer?.USD) CURR_META.USD.fxToInr = Number(fxData.inrPer.USD);
+      if (fxData?.inrPer?.EUR) CURR_META.EUR.fxToInr = Number(fxData.inrPer.EUR);
+      if (fxData?.inrPer?.GBP) CURR_META.GBP.fxToInr = Number(fxData.inrPer.GBP);
+      if (fxData?.date) liveFxLabel = fxData.live ? `Live ECB ${fxData.date}` : `ECB ${fxData.date}`;
+      renderSheet();
+    } catch {
+      // keep default baseline FX
+    }
+  }
+
   function init() {
     if (!document.getElementById("compliance")) return;
     injectStyles();
     mountSection();
     renderSheet();
     renderTracker();
+    syncLiveFx();
 
     const sec = document.getElementById("invoice-generator");
     sec.addEventListener("input", () => {

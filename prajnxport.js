@@ -925,6 +925,9 @@
 
   Object.values(calcInputs).forEach((el) => {
     el?.addEventListener("input", () => {
+      if (el === calcInputs.fx) {
+        el.dataset.userEdited = "1";
+      }
       recalcPricing();
       if (el === calcInputs.fx) {
         renderTradeTable();
@@ -1113,8 +1116,33 @@
   exportBriefBtn?.addEventListener("click", downloadExportPlan);
   exportBriefFooterBtn?.addEventListener("click", downloadExportPlan);
 
+  async function syncLiveFx() {
+    try {
+      const res = await fetch("/api/fx");
+      if (!res.ok) return;
+      const fxData = await res.json();
+      const inrRate = Number(fxData?.inrPer?.USD);
+      if (!inrRate || !calcInputs.fx) return;
+      if (!calcInputs.fx.dataset.userEdited) {
+        calcInputs.fx.value = String(inrRate.toFixed(2));
+        recalcPricing();
+        renderTradeTable();
+        renderGapTable();
+      }
+      const help = calcInputs.fx.parentElement?.querySelector(".field-help");
+      if (help) {
+        help.textContent = fxData.live
+          ? `Live ECB (${fxData.date}) · 1 USD = ₹${inrRate.toFixed(2)}`
+          : `ECB Ref · 1 USD = ₹${inrRate.toFixed(2)}`;
+      }
+    } catch {
+      // Keep default fallback FX seamlessly
+    }
+  }
+
   // Boot
   initChecklist();
   recalcPricing();
+  syncLiveFx();
   loadDatasets();
 })();

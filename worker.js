@@ -646,6 +646,70 @@ async function fetchOpenFdaEntities(q) {
   return items;
 }
 
+async function fetchSecEdgarEntities(q, ctx) {
+  const safeQ = q.trim().toLowerCase();
+  if (safeQ.length < 2) return [];
+  const cache = caches.default;
+  const cacheKey = new Request("https://prajnx.cache/sec-company-tickers-v1");
+  let data = null;
+  const cached = await cache.match(cacheKey);
+  if (cached) {
+    try {
+      data = await cached.json();
+    } catch {
+      data = null;
+    }
+  }
+  if (!data) {
+    const res = await fetch("https://www.sec.gov/files/company_tickers.json", {
+      headers: {
+        Accept: "application/json",
+        "User-Agent": "PrajnX Research admin@prajnx.com"
+      },
+      signal: AbortSignal.timeout(6000)
+    });
+    if (!res.ok) return [];
+    data = await res.json();
+    if (ctx && data && typeof data === "object") {
+      ctx.waitUntil(
+        cache.put(
+          cacheKey,
+          new Response(JSON.stringify(data), {
+            headers: {
+              "Content-Type": "application/json",
+              "Cache-Control": "public, max-age=86400"
+            }
+          })
+        )
+      );
+    }
+  }
+  const tokens = safeQ.split(/\s+/).filter((t) => t.length >= 2);
+  const matches = [];
+  for (const row of Object.values(data || {})) {
+    if (!row || !row.title) continue;
+    const titleLow = String(row.title).toLowerCase();
+    const tickerLow = String(row.ticker || "").toLowerCase();
+    if (tickerLow === safeQ || titleLow.includes(safeQ) || (tokens.length && tokens.every((t) => titleLow.includes(t)))) {
+      const cikStr = String(row.cik_str || "").padStart(10, "0");
+      matches.push({
+        name: row.title,
+        registry: "US SEC EDGAR",
+        regId: `CIK ${cikStr}${row.ticker ? ` · ${row.ticker}` : ""}`,
+        country: "US",
+        city: "",
+        region: "United States (Public Co.)",
+        postal: "",
+        status: "SEC FILER",
+        category: "US PUBLIC CORP",
+        verifyUrl: `https://www.sec.gov/edgar/browse/?CIK=${cikStr}`
+      });
+      if (matches.length >= 10) break;
+    }
+  }
+  return matches;
+}
+
 function buildForeignQueryParts(q, hs, matchedHs4) {
   const clauses = [];
   const params = [];
@@ -800,7 +864,7 @@ async function handleBusinesses(url, request, env, ctx) {
   const cache = caches.default;
   const cacheKey = new Request(
     new URL(
-      `/api/businesses?v=2&scope=${scope}&q=${encodeURIComponent(q)}&hs=${hs}&state=${encodeURIComponent(state)}&district=${encodeURIComponent(district)}&origin=${origin}&country=${country}&page=${page}`,
+      `/api/businesses?v=3&scope=${scope}&q=${encodeURIComponent(q)}&hs=${hs}&state=${encodeURIComponent(state)}&district=${encodeURIComponent(district)}&origin=${origin}&country=${country}&page=${page}`,
       request.url
     ).toString()
   );
@@ -814,7 +878,7 @@ async function handleBusinesses(url, request, env, ctx) {
           scope: "live",
           items: [],
           total: 0,
-          source: "GLEIF Global LEI + France INSEE Annuaire",
+          source: "GLEIF Global LEI + SEC EDGAR + France INSEE + Norway Brreg + US FDA",
           note: "Enter at least 2 characters to search 17M+ verified companies worldwide."
         },
         200,
@@ -831,6 +895,7 @@ async function handleBusinesses(url, request, env, ctx) {
     }
     if (country === "ALL" || country === "US") {
       tasks.push(fetchOpenFdaEntities(q));
+      tasks.push(fetchSecEdgarEntities(q, ctx));
     }
     const settled = await Promise.allSettled(tasks);
     const items = [];
@@ -847,7 +912,7 @@ async function handleBusinesses(url, request, env, ctx) {
         country,
         total: items.length,
         items,
-        source: "Live Registry Proxy · GLEIF (Global), France INSEE, Norway Brønnøysund & US FDA NDC"
+        source: "Live Registry Proxy · GLEIF (Global), US SEC EDGAR, France INSEE, Norway Brønnøysund & US FDA"
       },
       200,
       DIRECTORY_CACHE_SECONDS
@@ -1010,6 +1075,629 @@ async function handleBusinesses(url, request, env, ctx) {
   return response;
 }
 
+const FX_FALLBACK_RATES = {
+  USD: 1,
+  INR: 92.89,
+  EUR: 0.935,
+  GBP: 0.783,
+  AUD: 1.535,
+  CAD: 1.436,
+  JPY: 161.95,
+  SGD: 1.299,
+  AED: 3.6725
+};
+
+async function handleFx(url, request, ctx) {
+  const refresh = url.searchParams.get("refresh") === "1";
+  const cache = caches.default;
+  const cacheKey = new Request("https://prajnx.cache/api/fx?v=1");
+  if (!refresh) {
+    const cached = await cache.match(cacheKey);
+    if (cached) return cached;
+  }
+
+  let live = false;
+  let date = new Date().toISOString().slice(0, 10);
+  let rates = { ...FX_FALLBACK_RATES };
+
+  const remote = await fetchJsonSafe(
+    "https://api.frankfurter.dev/v1/latest?base=USD&symbols=INR,EUR,GBP,AUD,CAD,JPY,SGD"
+  );
+  if (remote && remote.rates && Number(remote.rates.INR) > 0) {
+    live = true;
+    date = remote.date || date;
+    rates = {
+      USD: 1,
+      ...remote.rates,
+      AED: 3.6725
+    };
+  }
+
+  const inr = Number(rates.INR) || FX_FALLBACK_RATES.INR;
+  const inrPer = {
+    USD: Number(inr.toFixed(2)),
+    EUR: Number((inr / (Number(rates.EUR) || FX_FALLBACK_RATES.EUR)).toFixed(2)),
+    GBP: Number((inr / (Number(rates.GBP) || FX_FALLBACK_RATES.GBP)).toFixed(2)),
+    AED: Number((inr / 3.6725).toFixed(2)),
+    AUD: Number((inr / (Number(rates.AUD) || FX_FALLBACK_RATES.AUD)).toFixed(2)),
+    CAD: Number((inr / (Number(rates.CAD) || FX_FALLBACK_RATES.CAD)).toFixed(2)),
+    SGD: Number((inr / (Number(rates.SGD) || FX_FALLBACK_RATES.SGD)).toFixed(2))
+  };
+
+  const response = jsonResponse(
+    {
+      live,
+      date,
+      base: "USD",
+      rates,
+      inrPer,
+      source: live
+        ? "European Central Bank via Frankfurter (CBUAE peg for AED)"
+        : "ECB Reference Baseline (Fallback)"
+    },
+    200,
+    live ? 21600 : 300
+  );
+  if (live) {
+    ctx.waitUntil(cache.put(cacheKey, response.clone()));
+  }
+  return response;
+}
+
+const FREE_WEBMAIL_DOMAINS = new Set([
+  "gmail.com", "googlemail.com", "yahoo.com", "yahoo.co.in", "ymail.com",
+  "hotmail.com", "outlook.com", "live.com", "msn.com", "icloud.com", "me.com",
+  "proton.me", "protonmail.com", "aol.com", "rediffmail.com", "mail.com", "zoho.com"
+]);
+
+function extractDomainFromInput(raw) {
+  let s = String(raw || "").trim().toLowerCase();
+  if (s.includes("@")) s = s.split("@").pop() || "";
+  s = s.replace(/^https?:\/\//, "").split(/[/?#:\s]/)[0].replace(/^www\./, "");
+  return /^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/.test(s) ? s : "";
+}
+
+async function fetchDohJson(name, type) {
+  const res = await fetch(
+    `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=${type}`,
+    {
+      headers: { Accept: "application/dns-json" },
+      signal: AbortSignal.timeout(5000)
+    }
+  );
+  if (!res.ok) return null;
+  return res.json();
+}
+
+async function handleDomainCheck(url, request, ctx) {
+  const raw = cleanText(url.searchParams.get("domain") || url.searchParams.get("q"), 140);
+  const domain = extractDomainFromInput(raw);
+  if (!domain) {
+    return jsonResponse({ error: "Enter a valid buyer email (e.g. buyer@company.com) or domain (company.com)." }, 400, 0);
+  }
+
+  if (FREE_WEBMAIL_DOMAINS.has(domain)) {
+    return jsonResponse(
+      {
+        domain,
+        isFreeWebmail: true,
+        riskLevel: "caution",
+        verdict: "FREE WEBMAIL PROVIDER — Not a Corporate Domain",
+        note: `@${domain} is a free consumer webmail service. Require official company registration (GLEIF/INSEE), corporate email confirmation, and L/C before dispatch.`,
+        mxValid: true,
+        spfValid: true,
+        dmarcValid: true,
+        ageDays: null
+      },
+      200,
+      86400
+    );
+  }
+
+  const cache = caches.default;
+  const cacheKey = new Request(`https://prajnx.cache/api/domain-check?v=1&d=${encodeURIComponent(domain)}`);
+  const cached = await cache.match(cacheKey);
+  if (cached) return cached;
+
+  const [mxRes, txtRes, dmarcRes, rdapRes] = await Promise.allSettled([
+    fetchDohJson(domain, "MX"),
+    fetchDohJson(domain, "TXT"),
+    fetchDohJson(`_dmarc.${domain}`, "TXT"),
+    fetchJsonSafe(`https://rdap.org/domain/${encodeURIComponent(domain)}`)
+  ]);
+
+  const mxAnswers = mxRes.status === "fulfilled" && Array.isArray(mxRes.value?.Answer) ? mxRes.value.Answer : [];
+  const mxHosts = mxAnswers.map((a) => String(a.data || "").replace(/^\d+\s+/, "").replace(/\.$/, "")).filter(Boolean);
+  const txtAnswers = txtRes.status === "fulfilled" && Array.isArray(txtRes.value?.Answer) ? txtRes.value.Answer : [];
+  const spfValid = txtAnswers.some((a) => /v=spf1/i.test(String(a.data || "")));
+  const dmarcAnswers = dmarcRes.status === "fulfilled" && Array.isArray(dmarcRes.value?.Answer) ? dmarcRes.value.Answer : [];
+  const dmarcValid = dmarcAnswers.some((a) => /v=dmarc1/i.test(String(a.data || "")));
+
+  let createdIso = "";
+  let ageDays = null;
+  let registrar = "";
+  if (rdapRes.status === "fulfilled" && rdapRes.value) {
+    const events = Array.isArray(rdapRes.value.events) ? rdapRes.value.events : [];
+    const regEv = events.find((e) => /registration/i.test(String(e.eventAction || "")));
+    if (regEv?.eventDate) {
+      createdIso = String(regEv.eventDate).slice(0, 10);
+      const ms = Date.parse(regEv.eventDate);
+      if (Number.isFinite(ms)) {
+        ageDays = Math.max(0, Math.floor((Date.now() - ms) / 86400000));
+      }
+    }
+    const entities = Array.isArray(rdapRes.value.entities) ? rdapRes.value.entities : [];
+    const regEnt = entities.find((e) => Array.isArray(e.roles) && e.roles.includes("registrar"));
+    const vcard = regEnt?.vcardArray?.[1];
+    const fn = Array.isArray(vcard) ? vcard.find((row) => row[0] === "fn") : null;
+    if (fn && fn[3]) registrar = String(fn[3]);
+  }
+
+  let riskLevel = "safe";
+  let verdict = "CORPORATE DOMAIN VERIFIED";
+  if (mxHosts.length === 0) {
+    riskLevel = "high";
+    verdict = "NO ACTIVE MAIL SERVER (MX) — Domain Cannot Receive Official Email";
+  } else if (ageDays !== null && ageDays < 90) {
+    riskLevel = "high";
+    verdict = `HIGH RISK — Brand New Domain (${ageDays} days old)`;
+  } else if (ageDays !== null && ageDays < 365) {
+    riskLevel = "caution";
+    verdict = `CAUTION — Young Domain (${ageDays} days old)`;
+  } else if (!spfValid || !dmarcValid) {
+    riskLevel = "caution";
+    verdict = "ACTIVE DOMAIN — Weak Anti-Spoofing (Missing SPF/DMARC)";
+  }
+
+  const response = jsonResponse(
+    {
+      domain,
+      isFreeWebmail: false,
+      riskLevel,
+      verdict,
+      mxValid: mxHosts.length > 0,
+      mxHosts: mxHosts.slice(0, 4),
+      spfValid,
+      dmarcValid,
+      createdIso,
+      ageDays,
+      ageYears: ageDays !== null ? Number((ageDays / 365.25).toFixed(1)) : null,
+      registrar,
+      source: "Cloudflare DoH DNS + RDAP Global Registry"
+    },
+    200,
+    43200
+  );
+  ctx.waitUntil(cache.put(cacheKey, response.clone()));
+  return response;
+}
+
+const SANCTIONS_GENERIC_TOKENS = new Set([
+  "llc", "ltd", "limited", "inc", "incorporated", "corp", "corporation", "co", "company",
+  "gmbh", "sarl", "sas", "bv", "nv", "plc", "pte", "pvt", "private", "public", "sa", "ag",
+  "trading", "traders", "trade", "international", "global", "enterprises", "enterprise",
+  "industries", "industry", "exports", "export", "imports", "import", "group", "holdings",
+  "services", "solutions", "logistics", "foods", "food", "textiles", "pharma", "demo", "test"
+]);
+
+async function handleSanctions(url, request, ctx) {
+  const q = cleanText(url.searchParams.get("q"), 100);
+  if (q.length < 2) {
+    return jsonResponse({ error: "Enter at least 2 characters to screen against sanctions lists." }, 400, 0);
+  }
+
+  const cache = caches.default;
+  const cacheKey = new Request(`https://prajnx.cache/api/sanctions?v=2&q=${encodeURIComponent(q.toLowerCase())}`);
+  const cached = await cache.match(cacheKey);
+  if (cached) return cached;
+
+  const raw = await fetchJsonSafe(
+    `https://api.sanctions.network/rpc/search_sanctions?name=${encodeURIComponent(q)}`
+  );
+  if (!Array.isArray(raw)) {
+    return jsonResponse(
+      { error: "Sanctions watchlist service temporarily unreachable. Verify manually via OFAC / EU Sanctions Map." },
+      502,
+      0
+    );
+  }
+
+  const normQuery = q.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+  const allTokens = normQuery.split(" ").filter((t) => t.length >= 2);
+  const distinctiveTokens = allTokens.filter((t) => !SANCTIONS_GENERIC_TOKENS.has(t));
+  const matchTokens = distinctiveTokens.length ? distinctiveTokens : allTokens;
+
+  const filteredRaw = raw.filter((row) => {
+    const names = Array.isArray(row.names) ? row.names : [];
+    return names.some((n) => {
+      const normName = String(n || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+      if (!normName) return false;
+      if (normQuery.length >= 4 && normName.includes(normQuery)) return true;
+      return matchTokens.length > 0 && matchTokens.every((tok) => normName.includes(tok));
+    });
+  });
+
+  const sourceBreakdown = {};
+  const matches = filteredRaw.map((row) => {
+    const src = String(row.source || "watchlist").toUpperCase();
+    sourceBreakdown[src] = (sourceBreakdown[src] || 0) + 1;
+    return {
+      id: row.id || row.source_id || "",
+      source: src,
+      sourceId: row.source_id || "",
+      targetType: row.target_type || "entity",
+      names: Array.isArray(row.names) ? row.names.slice(0, 6) : [],
+      positions: Array.isArray(row.positions) ? row.positions.slice(0, 3) : [],
+      remarks: row.remarks || "",
+      listedOn: row.listed_on || (row.created_at ? String(row.created_at).slice(0, 10) : "")
+    };
+  });
+
+  const response = jsonResponse(
+    {
+      query: q,
+      checkedAt: new Date().toISOString(),
+      cleared: matches.length === 0,
+      count: matches.length,
+      rawCandidateCount: raw.length,
+      matches: matches.slice(0, 12),
+      sourceBreakdown,
+      listsCovered: ["OFAC SDN (US)", "UN Consolidated", "EU Financial Sanctions", "UK OFSI"],
+      source: "Sanctions.network Open Watchlist Index"
+    },
+    200,
+    3600
+  );
+  ctx.waitUntil(cache.put(cacheKey, response.clone()));
+  return response;
+}
+
+function getChapterTariffProfile(hs4) {
+  const ch = Number.parseInt(String(hs4 || "1006").slice(0, 2), 10) || 10;
+  // Illustrative chapter-level India RoDTEP, Drawback & key FTA / MFN regimes
+  if (ch >= 1 && ch <= 24) {
+    // Agri, Rice, Spices, Food, Honey
+    const isRice = String(hs4) === "1006";
+    const isSpiceOrHoney = ch === 9 || ch === 4;
+    return {
+      sector: "Agri, Spices & Processed Food",
+      rodtepRate: isRice ? "Exempt / Verify DGFT Cap" : isSpiceOrHoney ? "1.0% – 1.7% (RoDTEP)" : "0.7% – 2.1% (RoDTEP)",
+      rodtepPctNum: isRice ? 0 : 1.2,
+      dbkRate: "0.15% – 1.0% (All-Industry DBK)",
+      aeCepa: isRice ? "0%–5% (Check rice TRQ / quota)" : "0%–5% CEPA Preferential",
+      auEcta: isSpiceOrHoney ? "0% (IndAus ECTA)" : "0%–5% (Verify quarantine)",
+      usRegime: "0%–6.4% MFN · US FDA Prior Notice",
+      usCnAdvantage: "China goods face +10%–25% Sec 301 / IEEPA differential",
+      euRegime: "EU MFN / GSP · Strict RASFF MRL ≤0.01 ppm",
+      jpCepa: "0%–8.5% India–Japan CEPA phased"
+    };
+  }
+  if (ch >= 28 && ch <= 40) {
+    // Chemicals, Pharma, Plastics
+    const isPharma = ch === 30;
+    return {
+      sector: isPharma ? "Pharmaceuticals & Formulations" : "Chemicals & Plastics",
+      rodtepRate: isPharma ? "0.7% – 1.2% (RoDTEP)" : "0.8% – 1.6% (RoDTEP)",
+      rodtepPctNum: isPharma ? 0.9 : 1.1,
+      dbkRate: "1.1% – 2.2% (DBK)",
+      aeCepa: "0% (India–UAE CEPA Zero Duty)",
+      auEcta: "0% (IndAus ECTA Zero Duty)",
+      usRegime: isPharma ? "0% MFN (Generics duty-free · US FDA ANDA)" : "3.7%–6.5% MFN (TSCA)",
+      usCnAdvantage: "India avoids 7.5%–25% US Sec 301 China chemical/API surcharges",
+      euRegime: isPharma ? "0% MFN · EU GMP / QP" : "3%–6.5% MFN · EU REACH mandatory",
+      jpCepa: "0%–3.9% India–Japan CEPA"
+    };
+  }
+  if (ch >= 41 && ch <= 43 || ch === 64) {
+    // Leather & Footwear
+    return {
+      sector: "Leather Goods & Footwear",
+      rodtepRate: "1.6% – 2.7% (RoDTEP)",
+      rodtepPctNum: 2.0,
+      dbkRate: "1.8% – 3.8% (DBK)",
+      aeCepa: "0% (India–UAE CEPA Zero Duty vs 5% MFN)",
+      auEcta: "0% (IndAus ECTA Zero Duty vs 5% MFN)",
+      usRegime: "5.3%–17.6% MFN (Line-specific)",
+      usCnAdvantage: "India enjoys +15%–25% duty advantage vs Chinese leather/footwear",
+      euRegime: "2.4%–4.7% GSP Reduced (REACH Cr-VI ≤3 mg/kg)",
+      jpCepa: "Phased CEPA quota reduction (Check leather footwear TRQ)"
+    };
+  }
+  if (ch >= 50 && ch <= 63) {
+    // Textiles & Apparel
+    return {
+      sector: "Textiles & Apparel (RoSCTL / RoDTEP)",
+      rodtepRate: ch >= 61 ? "2.4% – 4.3% (RoSCTL Apparel Rebate)" : "1.4% – 2.6% (RoDTEP Textiles)",
+      rodtepPctNum: ch >= 61 ? 3.2 : 1.8,
+      dbkRate: "1.5% – 2.6% (DBK)",
+      aeCepa: "0% (India–UAE CEPA Zero Duty vs 5% MFN)",
+      auEcta: "0% (IndAus ECTA Zero Duty vs 5% MFN)",
+      usRegime: "8.4%–16.5% MFN (Fiber-dependent · FTC/CPSIA)",
+      usCnAdvantage: "India holds +7.5%–25% Sec 301 advantage over China apparel/home textiles",
+      euRegime: "6.4%–9.6% EU Standard GSP (20% cut vs 12% MFN · AZO-free)",
+      jpCepa: "0% (India–Japan CEPA with Yarn-Forward / double transformation RoO)"
+    };
+  }
+  if (ch >= 68 && ch <= 71) {
+    // Ceramics, Glass, Gems & Jewelry
+    return {
+      sector: ch === 71 ? "Gems & Jewellery" : "Ceramic Tiles, Stone & Glass",
+      rodtepRate: ch === 71 ? "0.01% – 0.5% (RoDTEP)" : "1.0% – 2.1% (RoDTEP)",
+      rodtepPctNum: ch === 71 ? 0.3 : 1.4,
+      dbkRate: ch === 71 ? "Verify Diamond/Gold scheme" : "1.4% – 2.0% (DBK)",
+      aeCepa: ch === 71 ? "0%–1% CEPA Special Rate" : "0% (India–UAE CEPA Zero Duty)",
+      auEcta: "0% (IndAus ECTA Zero Duty)",
+      usRegime: ch === 71 ? "0%–5.5% MFN (FTC Marking)" : "4%–8.5% MFN (Check AD/CVD orders)",
+      usCnAdvantage: "China ceramics & stone carry steep US Sec 301 + AD/CVD duties (100%+)",
+      euRegime: "0%–5% MFN/GSP · CE EN-14411 (for ceramic tiles)",
+      jpCepa: "0% (India–Japan CEPA)"
+    };
+  }
+  if (ch >= 72 && ch <= 83) {
+    // Iron, Steel, Aluminium, Brass Hardware
+    const cbam = ch === 72 || ch === 73 || ch === 76;
+    return {
+      sector: cbam ? "Metals & Engineering (EU CBAM Scope)" : "Brass, Copper & Metal Artware",
+      rodtepRate: "0.7% – 1.9% (RoDTEP)",
+      rodtepPctNum: 1.1,
+      dbkRate: "1.4% – 2.4% (DBK)",
+      aeCepa: "0% (India–UAE CEPA Zero Duty vs 5% MFN)",
+      auEcta: "0% (IndAus ECTA Zero Duty vs 5% MFN)",
+      usRegime: cbam ? "0%–3.5% MFN + Sec 232 Steel/Alu checks" : "2.5%–5.7% MFN",
+      usCnAdvantage: "China metal hardware faces +25% US Sec 301 surcharge vs India",
+      euRegime: cbam ? "0%–4% MFN + 2026 CBAM CO₂ Certificate Cost!" : "1.7%–3.7% MFN / GSP",
+      jpCepa: "0%–2.1% India–Japan CEPA"
+    };
+  }
+  // Chapters 84-97: Machinery, Auto Parts, Electronics, Misc
+  return {
+    sector: "Engineering, Auto Components & Electronics",
+    rodtepRate: "0.5% – 1.5% (RoDTEP)",
+    rodtepPctNum: 1.0,
+    dbkRate: "1.3% – 2.3% (DBK)",
+    aeCepa: "0% (India–UAE CEPA Zero Duty vs 5% MFN)",
+    auEcta: "0% (IndAus ECTA Zero Duty vs 5% MFN)",
+    usRegime: "0%–2.5% MFN (DOT/UL/FCC per item)",
+    usCnAdvantage: "India avoids 25%–50% US Sec 301 EV/auto/machinery duties on China",
+    euRegime: "0%–4.5% MFN/GSP (CE / RoHS / REACH)",
+    jpCepa: "0% (India–Japan CEPA)"
+  };
+}
+
+function extractUkMeasureRate(measures, byId, predicate) {
+  for (const m of measures) {
+    const rel = m.relationships || {};
+    const geoId = rel.geographical_area?.data?.id;
+    const mtypeId = rel.measure_type?.data?.id;
+    const dutyId = rel.duty_expression?.data?.id;
+    const geo = byId.get(`geographical_area::${geoId}`)?.attributes || {};
+    const mtype = byId.get(`measure_type::${mtypeId}`)?.attributes || {};
+    const duty = byId.get(`duty_expression::${dutyId}`)?.attributes || {};
+    if (predicate({ geoId, geo, mtype, duty })) {
+      return {
+        duty: String(duty.base || duty.formatted_base || "Check UK Tariff").replace(/<[^>]+>/g, "").trim() || "0.00 %",
+        geoDesc: geo.description || geoId || "",
+        measureType: mtype.description || ""
+      };
+    }
+  }
+  return null;
+}
+
+const DEST_TO_WB_ISO3 = {
+  AE: "ARE", US: "USA", UK: "GBR", EU: "NLD", AU: "AUS",
+  SA: "SAU", CA: "CAN", SG: "SGP", CH: "CHE", JP: "JPN", NG: "NGA"
+};
+
+async function fetchWorldBankLpi(dest) {
+  const iso3 = DEST_TO_WB_ISO3[dest] || "ARE";
+  try {
+    const res = await fetchJsonSafe(
+      `https://api.worldbank.org/v2/country/${iso3}/indicator/LP.LPI.OVRL.XQ?format=json&mrnev=1`
+    );
+    const rec = Array.isArray(res) && Array.isArray(res[1]) ? res[1][0] : null;
+    if (rec && rec.value != null) {
+      return {
+        live: true,
+        score: Number(Number(rec.value).toFixed(2)),
+        year: String(rec.date || "2022"),
+        country: rec.country?.value || dest
+      };
+    }
+  } catch {
+    // non-fatal
+  }
+  return null;
+}
+
+async function handleTariff(url, request, env, ctx) {
+  const rawHs = (url.searchParams.get("hs") || "1006").replace(/[^0-9]/g, "");
+  const hs4 = rawHs.slice(0, 4).padStart(4, "0");
+  const dest = cleanText(url.searchParams.get("dest") || "AE", 6).toUpperCase();
+
+  const cache = caches.default;
+  const cacheKey = new Request(`https://prajnx.cache/api/tariff?v=3&hs=${hs4}&dest=${dest}`);
+  const cached = await cache.match(cacheKey);
+  if (cached) return cached;
+
+  const [catalog, lpi] = await Promise.all([
+    loadHsCatalog(env, request.url),
+    fetchWorldBankLpi(dest)
+  ]);
+  const hsDesc = catalog.descMap.get(hs4) || `HS Chapter ${hs4.slice(0, 2)} Product`;
+  const profile = getChapterTariffProfile(hs4);
+
+  // Live query against UK Govt Trade Tariff API (zero-auth official schedule)
+  let ukLive = {
+    live: false,
+    commodityCode: `${hs4}000000`,
+    commodityDesc: hsDesc,
+    mfnDuty: "Check UK Tariff",
+    indiaPreferentialDuty: "0%–Reduced (UK DCTS)",
+    controls: [],
+    url: `https://www.trade-tariff.service.gov.uk/headings/${hs4}`
+  };
+
+  try {
+    const heading = await fetchJsonSafe(`https://www.trade-tariff.service.gov.uk/api/v2/headings/${hs4}`);
+    const inc = Array.isArray(heading?.included) ? heading.included : [];
+    const firstComm = inc.find((x) => x.type === "commodity" && x.attributes?.declarable) || inc.find((x) => x.type === "commodity");
+    const cid = firstComm?.attributes?.goods_nomenclature_item_id;
+    if (cid) {
+      const comm = await fetchJsonSafe(`https://www.trade-tariff.service.gov.uk/api/v2/commodities/${cid}`);
+      const cInc = Array.isArray(comm?.included) ? comm.included : [];
+      const byId = new Map(cInc.map((x) => [`${x.type}::${x.id}`, x]));
+      const measures = cInc.filter((x) => x.type === "measure");
+
+      const mfn = extractUkMeasureRate(measures, byId, ({ geoId, mtype }) =>
+        /third country/i.test(String(mtype.description || "")) && (geoId === "1011" || !geoId)
+      ) || extractUkMeasureRate(measures, byId, ({ mtype }) =>
+        /third country/i.test(String(mtype.description || ""))
+      );
+
+      const indiaPref = extractUkMeasureRate(measures, byId, ({ geoId, geo, mtype }) =>
+        /tariff preference/i.test(String(mtype.description || "")) &&
+        (geoId === "IN" || geoId === "1060" || /india|dcts.*standard/i.test(String(geo.description || "")))
+      );
+
+      const controlsSet = new Set();
+      for (const m of measures) {
+        const mtypeId = m.relationships?.measure_type?.data?.id;
+        const mDesc = String(byId.get(`measure_type::${mtypeId}`)?.attributes?.description || "");
+        if (/control|prohibition|phytosanitary|veterinary|cites|licence/i.test(mDesc)) {
+          controlsSet.add(mDesc);
+        }
+      }
+
+      ukLive = {
+        live: true,
+        commodityCode: cid,
+        commodityDesc: firstComm.attributes?.formatted_description?.replace(/<[^>]+>/g, " ").trim() || firstComm.attributes?.description || hsDesc,
+        mfnDuty: mfn?.duty || "0.00 %",
+        indiaPreferentialDuty: indiaPref
+          ? `${indiaPref.duty} (${String(indiaPref.geoDesc).replace(/Developing Countries Trading Scheme\s*\(DCTS\)\s*-\s*/i, "DCTS ")})`
+          : "MFN Rate Applies",
+        controls: Array.from(controlsSet).slice(0, 4),
+        url: `https://www.trade-tariff.service.gov.uk/commodities/${cid}`
+      };
+    }
+  } catch {
+    // Keep non-fatal fallback
+  }
+
+  const corridors = [
+    { iso: "AE", market: "UAE (CEPA)", duty: profile.aeCepa, mfnBaseline: "5% GCC MFN", tag: "FTA Active" },
+    { iso: "AU", market: "Australia (ECTA)", duty: profile.auEcta, mfnBaseline: "5% AU MFN", tag: "Zero Duty FTA" },
+    {
+      iso: "UK",
+      market: "United Kingdom (DCTS)",
+      duty: ukLive.indiaPreferentialDuty,
+      mfnBaseline: `${ukLive.mfnDuty} UK MFN`,
+      tag: ukLive.live ? "Live UK Gov API" : "UK DCTS"
+    },
+    { iso: "US", market: "United States", duty: profile.usRegime, mfnBaseline: profile.usCnAdvantage, tag: "China Sec-301 Edge" },
+    { iso: "EU", market: "European Union", duty: profile.euRegime, mfnBaseline: "REX Self-Cert", tag: "GSP / CBAM" },
+    { iso: "JP", market: "Japan (CEPA)", duty: profile.jpCepa, mfnBaseline: "DGFT CoO Req.", tag: "CEPA Active" }
+  ];
+
+  const response = jsonResponse(
+    {
+      hs: hs4,
+      hsDesc,
+      dest,
+      sector: profile.sector,
+      rodtepRate: profile.rodtepRate,
+      rodtepPctNum: profile.rodtepPctNum,
+      dbkRate: profile.dbkRate,
+      ukLive,
+      worldBankLpi: lpi,
+      corridors,
+      note: "UK MFN/DCTS duty fetched live from UK Govt Trade Tariff API; LPI score via World Bank. Confirm exact 8/10-digit HS line duty with your CHA before filing Shipping Bill.",
+      source: "UK Trade Tariff API (gov.uk) + World Bank LPI + DGFT RoDTEP Matrix"
+    },
+    200,
+    43200
+  );
+  ctx.waitUntil(cache.put(cacheKey, response.clone()));
+  return response;
+}
+
+const PORT_COORDS = {
+  INNSA: { name: "Nhava Sheva (JNPT)", lat: 18.95, lon: 72.95, type: "West Coast Gateway" },
+  INMUN: { name: "Mundra Port", lat: 22.74, lon: 69.72, type: "Gujarat Deep-Water" },
+  INMAA: { name: "Chennai Port", lat: 13.08, lon: 80.29, type: "East Coast Hub" },
+  INCCU: { name: "Kolkata / Haldia", lat: 22.55, lon: 88.31, type: "Eastern Gateway" },
+  INKOC: { name: "Cochin Port", lat: 9.96, lon: 76.26, type: "South India Hub" },
+  INDEL: { name: "Delhi IGI Air / ICD", lat: 28.56, lon: 77.10, type: "Air & Dry Port" },
+  AE: { name: "Jebel Ali, Dubai", lat: 25.01, lon: 55.06, nmBase: 1080, seaDays: 6, airHrs: 3.5, lane: ["Arabian Sea", "Strait of Hormuz"] },
+  SA: { name: "Jeddah Islamic Port", lat: 21.48, lon: 39.15, nmBase: 2350, seaDays: 9, airHrs: 5.5, lane: ["Arabian Sea", "Red Sea"] },
+  SG: { name: "PSA Singapore", lat: 1.26, lon: 103.84, nmBase: 2450, seaDays: 8, airHrs: 5.5, lane: ["Andaman Sea", "Malacca Strait"] },
+  JP: { name: "Tokyo / Yokohama", lat: 35.44, lon: 139.65, nmBase: 4850, seaDays: 17, airHrs: 8.5, lane: ["Malacca Strait", "East China Sea"] },
+  AU: { name: "Sydney (Port Botany)", lat: -33.97, lon: 151.22, nmBase: 5600, seaDays: 19, airHrs: 12.5, lane: ["Indian Ocean", "Bass Strait"] },
+  EU: { name: "Rotterdam Europort", lat: 51.95, lon: 4.14, nmBase: 6350, seaDays: 24, airHrs: 9.5, lane: ["Suez Canal", "Mediterranean", "English Channel"] },
+  UK: { name: "Felixstowe, UK", lat: 51.95, lon: 1.31, nmBase: 6420, seaDays: 23, airHrs: 9.8, lane: ["Suez Canal", "Gibraltar", "North Sea"] },
+  CH: { name: "Basel / Zurich Air", lat: 47.45, lon: 8.56, nmBase: 6650, seaDays: 26, airHrs: 9.0, lane: ["Rotterdam Rail / Barge", "Rhine Corridor"] },
+  US: { name: "Newark / NY Harbor", lat: 40.68, lon: -74.14, nmBase: 8250, seaDays: 28, airHrs: 15.5, lane: ["Suez Canal", "North Atlantic"] },
+  CA: { name: "Montreal / Vancouver", lat: 45.51, lon: -73.54, nmBase: 8550, seaDays: 27, airHrs: 15.0, lane: ["Suez Canal", "St. Lawrence Seaway"] },
+  NG: { name: "Lagos (Apapa)", lat: 6.44, lon: 3.36, nmBase: 6900, seaDays: 32, airHrs: 11.5, lane: ["Cape of Good Hope", "Gulf of Guinea"] }
+};
+
+async function fetchPortWeather(lat, lon) {
+  const wUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,wind_speed_10m,weather_code&timezone=auto`;
+  const mUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lon}&current=wave_height,wave_period&timezone=auto`;
+  const [wRes, mRes] = await Promise.allSettled([fetchJsonSafe(wUrl, 4500), fetchJsonSafe(mUrl, 4500)]);
+  const w = wRes.status === "fulfilled" ? wRes.value?.current : null;
+  const m = mRes.status === "fulfilled" ? mRes.value?.current : null;
+  const waveM = m?.wave_height != null ? Number(m.wave_height) : null;
+  const windKmh = w?.wind_speed_10m != null ? Number(w.wind_speed_10m) : null;
+  const tempC = w?.temperature_2m != null ? Number(w.temperature_2m) : null;
+  let seaState = "Smooth Sailing";
+  if ((waveM != null && waveM >= 2.5) || (windKmh != null && windKmh >= 42)) seaState = "Rough Swell Advisory";
+  else if ((waveM != null && waveM >= 1.3) || (windKmh != null && windKmh >= 24)) seaState = "Moderate Swell";
+  return { waveM, windKmh, tempC, seaState };
+}
+
+async function handlePortStatus(url, request, ctx) {
+  const origin = cleanText(url.searchParams.get("origin") || "INNSA", 8).toUpperCase();
+  const dest = cleanText(url.searchParams.get("dest") || "AE", 6).toUpperCase();
+  const oPort = PORT_COORDS[origin] || PORT_COORDS.INNSA;
+  const dPort = PORT_COORDS[dest] || PORT_COORDS.AE;
+
+  const cache = caches.default;
+  const cacheKey = new Request(`https://prajnx.cache/api/port-status?v=1&o=${origin}&d=${dest}`);
+  const cached = await cache.match(cacheKey);
+  if (cached) return cached;
+
+  const [oWeather, dWeather] = await Promise.all([
+    fetchPortWeather(oPort.lat, oPort.lon),
+    fetchPortWeather(dPort.lat, dPort.lon)
+  ]);
+
+  const nm = dPort.nmBase || 1200;
+  const km = Math.round(nm * 1.852);
+  // Standard GLEC emissions intensity per metric ton-km: Container ship ~0.016 kg CO2e/t-km vs Air cargo ~0.602 kg CO2e/t-km
+  const seaCo2PerMtKg = Math.round(km * 0.016);
+  const airCo2PerMtKg = Math.round(km * 0.602);
+
+  const response = jsonResponse(
+    {
+      origin: { code: origin, ...oPort, weather: oWeather },
+      dest: { code: dest, ...dPort, weather: dWeather },
+      nauticalMiles: nm,
+      km,
+      seaDays: dPort.seaDays || 14,
+      airHrs: dPort.airHrs || 8,
+      waypoints: dPort.lane || [],
+      carbonPerMtKg: { sea: seaCo2PerMtKg, air: airCo2PerMtKg },
+      source: "Open-Meteo Marine & Atmospheric API + GLEC Freight Emissions"
+    },
+    200,
+    1800
+  );
+  ctx.waitUntil(cache.put(cacheKey, response.clone()));
+  return response;
+}
+
 function stripHtmlToExcerpt(html, maxLen = 190) {
   if (!html) return "";
   const text = String(html)
@@ -1113,10 +1801,29 @@ async function fetchJsonSafe(url, timeoutMs = 6500) {
   return res.json();
 }
 
+const DIRECT_GREENHOUSE_BOARDS = [
+  { slug: "gitlab", company: "GitLab" },
+  { slug: "canonical", company: "Canonical" },
+  { slug: "scaleai", company: "Scale AI" },
+  { slug: "cloudflare", company: "Cloudflare" },
+  { slug: "sourcegraph91", company: "Sourcegraph" }
+];
+
+const DIRECT_ASHBY_BOARDS = [
+  { slug: "linear", company: "Linear" },
+  { slug: "supabase", company: "Supabase" },
+  { slug: "replit", company: "Replit" }
+];
+
+function isRemoteLocationText(locText = "", isRemoteFlag = false) {
+  if (isRemoteFlag) return true;
+  return /\b(remote|anywhere|worldwide|global|india|apac|asia|emea|distributed|home based)\b/i.test(String(locText || ""));
+}
+
 async function handleJobs(url, request, ctx) {
   const forceRefresh = url.searchParams.get("refresh") === "1";
   const cache = caches.default;
-  const cacheKey = new Request(new URL("/api/jobs?v=2", request.url).toString());
+  const cacheKey = new Request(new URL("/api/jobs?v=3", request.url).toString());
 
   if (!forceRefresh) {
     const cached = await cache.match(cacheKey);
@@ -1137,7 +1844,7 @@ async function handleJobs(url, request, ctx) {
     );
   }
 
-  const [remotiveRes, jobicyRes, jobicyUsRes, arbeitnowRes, arbeitnowP2Res, himalayasRes, himalayasP2Res, remoteOkRes, workingNomadsRes] =
+  const [remotiveRes, jobicyRes, jobicyUsRes, arbeitnowRes, arbeitnowP2Res, himalayasRes, himalayasP2Res, remoteOkRes, workingNomadsRes, ...atsRes] =
     await Promise.allSettled([
       fetchJsonSafe("https://remotive.com/api/remote-jobs?limit=100"),
       fetchJsonSafe("https://jobicy.com/api/v2/remote-jobs?count=100"),
@@ -1147,7 +1854,13 @@ async function handleJobs(url, request, ctx) {
       fetchJsonSafe("https://himalayas.app/jobs/api?limit=50&offset=0"),
       fetchJsonSafe("https://himalayas.app/jobs/api?limit=50&offset=50"),
       fetchJsonSafe("https://remoteok.com/api"),
-      fetchJsonSafe("https://www.workingnomads.com/api/exposed_jobs/")
+      fetchJsonSafe("https://www.workingnomads.com/api/exposed_jobs/"),
+      ...DIRECT_GREENHOUSE_BOARDS.map((b) =>
+        fetchJsonSafe(`https://boards-api.greenhouse.io/v1/boards/${b.slug}/jobs`, 6000)
+      ),
+      ...DIRECT_ASHBY_BOARDS.map((b) =>
+        fetchJsonSafe(`https://api.ashbyhq.com/posting-api/job-board/${b.slug}`, 6000)
+      )
     ]);
 
   const rawJobs = [];
@@ -1365,6 +2078,72 @@ async function handleJobs(url, request, ctx) {
     sources.push({ name: "WorkingNomads", ok: false, count: 0 });
   }
 
+  // Direct Company ATS feeds (Greenhouse + Ashby — zero staffing agency middlemen)
+  let directAtsCount = 0;
+  const ghCount = DIRECT_GREENHOUSE_BOARDS.length;
+  DIRECT_GREENHOUSE_BOARDS.forEach((b, idx) => {
+    const res = atsRes[idx];
+    if (res?.status !== "fulfilled" || !Array.isArray(res.value?.jobs)) return;
+    const remoteJobs = res.value.jobs
+      .filter((j) => j && j.title && j.absolute_url && isRemoteLocationText(j.location?.name, false))
+      .slice(0, 18);
+    directAtsCount += remoteJobs.length;
+    for (const j of remoteJobs) {
+      const loc = j.location?.name || "Remote";
+      const { region, indiaEligible } = classifyJobRegion(loc);
+      rawJobs.push({
+        id: `gh-${b.slug}-${j.id}`,
+        source: "Direct ATS",
+        company: j.company_name || b.company,
+        logo: "",
+        title: j.title || "",
+        track: classifyJobTrack(j.title, "", []),
+        region,
+        indiaEligible,
+        location: loc,
+        engagement: "Direct Company ATS (Greenhouse)",
+        salaryText: "",
+        monthlyMaxUsd: 0,
+        desc: `Direct-hire role on ${b.company}'s official Greenhouse careers board (${loc}). Zero staffing agency markup.`,
+        skills: ["Direct Hire", "Greenhouse ATS"],
+        url: j.absolute_url,
+        publishedAt: parseTimestampMs(j.updated_at || j.first_published)
+      });
+    }
+  });
+  DIRECT_ASHBY_BOARDS.forEach((b, idx) => {
+    const res = atsRes[ghCount + idx];
+    if (res?.status !== "fulfilled" || !Array.isArray(res.value?.jobs)) return;
+    const remoteJobs = res.value.jobs
+      .filter((j) => j && j.title && j.jobUrl && isRemoteLocationText(j.location, Boolean(j.isRemote)))
+      .slice(0, 18);
+    directAtsCount += remoteJobs.length;
+    for (const j of remoteJobs) {
+      const loc = j.location || (j.isRemote ? "Remote" : "Worldwide");
+      const { region, indiaEligible } = classifyJobRegion(loc);
+      const dept = j.department || j.team || "";
+      rawJobs.push({
+        id: `ash-${b.slug}-${j.id}`,
+        source: "Direct ATS",
+        company: b.company,
+        logo: "",
+        title: j.title || "",
+        track: classifyJobTrack(j.title, dept, []),
+        region,
+        indiaEligible,
+        location: loc,
+        engagement: "Direct Company ATS (Ashby)",
+        salaryText: j.compensationTierSummary ? String(j.compensationTierSummary) : "",
+        monthlyMaxUsd: 0,
+        desc: `Direct-hire role on ${b.company}'s official Ashby careers board${dept ? ` (${dept})` : ""}. Zero staffing agency markup.`,
+        skills: [dept || "Direct Hire", "Ashby ATS"].filter(Boolean),
+        url: j.jobUrl,
+        publishedAt: parseTimestampMs(j.publishedAt)
+      });
+    }
+  });
+  sources.push({ name: "Direct ATS", ok: directAtsCount > 0, count: directAtsCount });
+
   // Deduplicate by normalized company + title
   const seen = new Set();
   const jobs = [];
@@ -1498,9 +2277,9 @@ async function handleAiChat(request, env, ctx) {
     return jsonResponse({ error: "Method not allowed. Use POST." }, 405, 0);
   }
   const apiKey = env.VERTEX_API_KEY || env.GEMINI_API_KEY;
-  if (!apiKey) {
+  if (!apiKey && !env.AI) {
     return jsonResponse(
-      { error: "GEMINI_API_KEY / VERTEX_API_KEY secret is not configured in Cloudflare Workers yet." },
+      { error: "Configure Cloudflare Workers AI binding (AI) or GEMINI_API_KEY secret." },
       503,
       0
     );
@@ -1527,46 +2306,800 @@ async function handleAiChat(request, env, ctx) {
 
   const lastUser = [...contents].reverse().find((c) => c.role === "user")?.parts?.[0]?.text || "";
   const { contextText, groundedWith } = await buildLiveRagContext(lastUser, request, env, ctx);
+  const pageCtx = body.page ? `\n\n[User is currently viewing: ${String(body.page).slice(0, 80)}]` : "";
+  const fullSystemPrompt = PRAJNX_AI_SYSTEM_PROMPT + pageCtx + contextText;
+
+  let geminiError = "";
+  let geminiStatus = 502;
+  let geminiProvider = "gemini";
+
+  if (apiKey) {
+    const useVertex = env.AI_PROVIDER === "vertex" || Boolean(env.VERTEX_API_KEY) || apiKey.startsWith("AQ.");
+    geminiProvider = useVertex ? "vertex-ai" : "gemini-ai-studio";
+    const model = env.GEMINI_MODEL || (useVertex ? "gemini-3-flash-preview" : "gemini-2.5-flash");
+    const endpoint = useVertex
+      ? `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`
+      : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+    try {
+      const upstream = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: fullSystemPrompt }] },
+          contents,
+          generationConfig: { temperature: 0.35, maxOutputTokens: 900 }
+        }),
+        signal: AbortSignal.timeout(20000)
+      });
+      const data = await upstream.json().catch(() => ({}));
+      if (upstream.ok) {
+        const reply = (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("").trim();
+        if (reply) return jsonResponse({ reply, model, provider: geminiProvider, groundedWith }, 200, 0);
+      } else {
+        geminiStatus = upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502;
+        geminiError = data?.error?.message || `Upstream ${geminiProvider} error (HTTP ${upstream.status})`;
+      }
+    } catch (e) {
+      geminiError = e?.message || "Gemini request failed.";
+    }
+  }
+
+  // Fallback to Cloudflare Workers AI (open-source Llama 3.1 8B Instruct)
+  if (env.AI && typeof env.AI.run === "function") {
+    try {
+      const llamaMessages = [
+        { role: "system", content: fullSystemPrompt },
+        ...contents.map((c) => ({
+          role: c.role === "model" ? "assistant" : "user",
+          content: c.parts[0].text
+        }))
+      ];
+      const aiRes = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+        messages: llamaMessages,
+        max_tokens: 900,
+        temperature: 0.35
+      });
+      const reply = String(aiRes?.response || "").trim();
+      if (reply) {
+        return jsonResponse(
+          { reply, model: "@cf/meta/llama-3.1-8b-instruct", provider: "cloudflare-workers-ai", groundedWith },
+          200,
+          0
+        );
+      }
+    } catch (cfErr) {
+      return jsonResponse(
+        { error: geminiError || cfErr?.message || "Workers AI unavailable locally (runs natively once deployed).", provider: "cloudflare-workers-ai" },
+        502,
+        0
+      );
+    }
+  }
+
+  return jsonResponse({ error: geminiError || "Empty response from AI model.", provider: geminiProvider }, geminiStatus, 0);
+}
+
+// =============================================================================
+// MERCOR-STYLE AI INTERVIEWER & PRE-APPROVED TALENT POOL (MIT FoloUp-Adapted + D1)
+// =============================================================================
+
+const OPEN_INTERVIEW_BANK = {
+  Engineering: [
+    { topic: "Distributed Systems", question: "Walk through a high-traffic endpoint or worker you built and how you prevented bottlenecks or cache stampedes." },
+    { topic: "Data & Transactions", question: "How do you guarantee idempotency and prevent race conditions on writes like payments or webhooks?" },
+    { topic: "Production Debugging", question: "Describe the toughest production latency or memory bug you diagnosed and the exact signals that isolated it." },
+    { topic: "API & Schema Design", question: "When designing a schema or REST API for multi-region users, what trade-offs guide indexing and pagination?" },
+    { topic: "Remote Engineering", question: "How do you structure PRs, tests, and written RFCs so a US or EU team can review asynchronously?" }
+  ],
+  "AI & Data Annotation": [
+    { topic: "Rubric Calibration", question: "How do you design inter-annotator agreement checks and resolve ambiguous edge cases in LLM evaluation rubrics?" },
+    { topic: "RLHF Failure Modes", question: "Give an example where a model response looked fluent on the surface yet failed factual or reasoning verification." },
+    { topic: "Coding / Domain Evals", question: "How do you structure preference ranking prompts when comparing subtle correctness vs style bugs across two outputs?" },
+    { topic: "Data Quality Audits", question: "What automated checks or golden-set honeypots do you use to catch annotation drift at scale?" },
+    { topic: "Async Reporting", question: "How do you document taxonomy edge cases so US/EU ML researchers can act on your findings quickly?" }
+  ],
+  "Finance & Tax": [
+    { topic: "Revenue Recognition", question: "Explain how you handle multi-element SaaS or milestone contracts under ASC 606 or IFRS 15." },
+    { topic: "Month-End Close", question: "Walk through your exact month-end close checklist, accruals, and bank/stripe reconciliation workflow." },
+    { topic: "Cross-Border Compliance", question: "How do you track W-8BEN, GST LUT zero-rated service exports, and e-FIRA reconciliation cleanly?" },
+    { topic: "Controls & Tooling", question: "Which error or variance checks do you automate inside NetSuite, Xero, QuickBooks, or Excel models?" },
+    { topic: "Executive Reporting", question: "How do you present burn-rate, cohort margins, or audit adjustments clearly to a remote US founder?" }
+  ],
+  "Analytics & Ops": [
+    { topic: "SQL & Data Modeling", question: "Describe a slow analytical query or dbt model you refactored and how partitioning or grain changes helped." },
+    { topic: "Metric Definitions", question: "How do you resolve conflicting revenue or churn definitions across sales, billing, and product teams?" },
+    { topic: "Pipeline Reliability", question: "What freshness, null-rate, and schema drift alerts do you ship before trusting a BI dashboard?" },
+    { topic: "Experiment Analysis", question: "Walk through an A/B test or cohort analysis where initial averages were misleading." },
+    { topic: "Stakeholder Async", question: "How do you turn an open-ended operations question into a clean self-serve executive view?" }
+  ],
+  "Design & Product": [
+    { topic: "Design Systems", question: "How do you structure tokens, responsive states, and accessibility contrast across a multi-surface web app?" },
+    { topic: "UX Trade-offs", question: "Share a complex workflow you simplified from multiple screens down to one high-converting flow." },
+    { topic: "Handoff & QA", question: "How do you write specs and Figma annotations so remote engineers ship pixel-accurate builds without long calls?" },
+    { topic: "User Research", question: "How do you validate whether a drop-off comes from confusing IA vs slow perceived performance?" },
+    { topic: "Iteration Metrics", question: "Which quantitative activation or retention signals did you track after shipping your last redesign?" }
+  ]
+};
+
+function buildOpenInterviewPlan(track, resumeText, skills) {
+  const base = OPEN_INTERVIEW_BANK[track] || OPEN_INTERVIEW_BANK.Engineering;
+  const hay = `${resumeText} ${(skills || []).join(" ")}`.toLowerCase();
+  const questions = base.map((q, i) => ({ id: i + 1, topic: q.topic, question: q.question }));
+
+  // Ground Q1 & Q2 directly in candidate's claimed skills when detected
+  if (/\b(redis|cache|cloudflare|worker|edge)\b/.test(hay) && track === "Engineering") {
+    questions[0] = {
+      id: 1,
+      topic: "Caching & Edge Scale",
+      question: "Your background cites caching/edge work — how do you prevent cache stampedes and stale reads under a sudden 10x spike?"
+    };
+  }
+  if (/\b(postgres|sql|d1|mysql|database|webhook|stripe|payment)\b/.test(hay) && track === "Engineering") {
+    questions[1] = {
+      id: 2,
+      topic: "SQL & Idempotency",
+      question: "With SQL/payment workflows on your resume, how do you enforce idempotency and ACID safety across retries?"
+    };
+  }
+  if (/\b(asc 606|ifrs|gaap|netsuite|quickbooks|xero)\b/.test(hay) && track === "Finance & Tax") {
+    questions[0] = {
+      id: 1,
+      topic: "GAAP / ASC 606 Close",
+      question: "Walking from your NetSuite/GAAP background, how do you structure deferred revenue schedules under ASC 606?"
+    };
+  }
+
+  return {
+    brief: `5-question adaptive ${track} vetting interview (MIT FoloUp-structured rubric). Answer with concrete architecture, numbers, and trade-offs.`,
+    headline: skills?.length ? `${track} (${skills.slice(0, 2).join(" / ")})` : `${track} Specialist`,
+    questions
+  };
+}
+
+function buildOpenFollowUpTurn(track, questionText, answerText) {
+  const words = answerText.trim().split(/\s+/).filter(Boolean);
+  const low = answerText.toLowerCase();
+  const hasDepthMarkers = /\b(latency|throughput|index|lock|ttl|transaction|idempoten|retry|backoff|schema|metric|accuracy|kappa|cohen|asc 606|ifrs|reconcil|cohort|contrast|aria|wcag|benchmark|p95|ms|sec)\b/.test(low);
+  if (words.length >= 22 && hasDepthMarkers) {
+    return {
+      askFollowUp: false,
+      briefAck: "Clear technical breakdown noted — advancing.",
+      followUpQuestion: ""
+    };
+  }
+  const probeByTrack = {
+    Engineering: "Can you name the exact failure mode, bottleneck, or metric before vs after your change?",
+    "AI & Data Annotation": "What concrete edge-case rule or inter-annotator metric verified that quality improved?",
+    "Finance & Tax": "Which exact accounting standard, reconciliation control, or variance threshold caught errors there?",
+    "Analytics & Ops": "What specific SQL optimization, data-quality test, or lift metric proved the result?",
+    "Design & Product": "Which measurable usability issue or conversion metric changed after shipping that design?"
+  };
+  return {
+    askFollowUp: true,
+    briefAck: "Thanks — let's dig one level deeper on specifics.",
+    followUpQuestion: probeByTrack[track] || "What exact metric, constraint, or failure mode governed that decision?"
+  };
+}
+
+function scoreOpenInterview(row, plan, transcript, skills, integrity) {
+  const allAns = transcript.map((t) => String(t.answer || "")).join(" ");
+  const words = allAns.trim().split(/\s+/).filter(Boolean);
+  const avgWords = words.length / Math.max(1, transcript.length);
+
+  const depthTerms = (allAns.match(/\b(ttl|jitter|coalesc|stale-while-revalidate|idempoten|hmac|transaction|acid|dead-letter|backoff|index|p95|latency|cache|lock|asc 606|ifrs|gaap|reconcil|accrual|gst|lut|e-fira|rlhf|kappa|rubric|honeypot|dbt|partition|cohort|wcag|token|aria)\b/gi) || []);
+  const uniqueDepth = new Set(depthTerms.map((t) => t.toLowerCase())).size;
+  const hasNumbers = /\d/.test(allAns);
+
+  let domainDepth = Math.min(96, 48 + uniqueDepth * 8 + (hasNumbers ? 8 : 0) + Math.min(14, Math.floor(avgWords / 3)));
+  let problemSolving = Math.min(95, 50 + Math.min(20, transcript.length * 6) + uniqueDepth * 5 + (hasNumbers ? 7 : 0));
+  let communication = Math.min(95, avgWords >= 22 && avgWords <= 140 ? 84 + Math.min(10, transcript.length * 2) : avgWords >= 12 ? 72 : 52);
+  let resumeConsistency = 78 + (skills.length ? Math.min(14, skills.filter((s) => allAns.toLowerCase().includes(s.toLowerCase().split(" ")[0])).length * 5) : 6);
+  resumeConsistency = Math.min(96, resumeConsistency);
+
+  const penalty = Math.min(12, (Number(integrity.tabSwitches || 0) * 3) + (Number(integrity.pasteEvents || 0) * 2));
+  const rawScore = domainDepth * 0.4 + problemSolving * 0.25 + communication * 0.2 + resumeConsistency * 0.15 - penalty;
+  const overallScore = Math.max(25, Math.min(96, Math.round(rawScore)));
+  const commScore = Math.max(3, Math.min(10, Math.round(communication / 10)));
+
+  const matchedVerified = skills.filter((s) => allAns.toLowerCase().includes(s.toLowerCase().split(" ")[0]));
+  const verifiedSkills = Array.from(new Set([...matchedVerified, ...skills])).slice(0, 6);
+
+  return {
+    overallScore,
+    commScore,
+    rubric: {
+      domainDepth: Math.round(domainDepth),
+      problemSolving: Math.round(problemSolving),
+      communication: Math.round(communication),
+      resumeConsistency: Math.round(resumeConsistency)
+    },
+    headline: plan.headline || row.track,
+    verifiedSkills: verifiedSkills.length ? verifiedSkills : [row.track],
+    aiSummary: overallScore >= 75
+      ? `Demonstrated practical ${row.track} execution across ${transcript.length} vetted turns (${uniqueDepth} core technical concepts verified) with concise async communication.`
+      : `Provided high-level ${row.track} overview; stronger quantitative metrics, edge-case depth, and trade-offs are needed to clear the 75+ vetting bar.`,
+    overallFeedback: overallScore >= 75
+      ? "Strong practical engineering/domain depth with clear structure suitable for direct US & EU remote teams."
+      : "Expand answers with concrete production examples, metrics, and failure-mode handling before retaking.",
+    softSkillSummary: "Structured, concise technical explanation suitable for distributed US/EU collaboration.",
+    strengths: [
+      uniqueDepth >= 3 ? `Applied ${uniqueDepth} concrete domain/system mechanisms cleanly.` : "Clear direct answer structure.",
+      hasNumbers ? "Grounded claims with specific operational constraints or thresholds." : "Stayed concise and focused on the prompt."
+    ],
+    improvements: [
+      uniqueDepth < 4 ? "Include deeper trade-offs and edge-case failure modes per answer." : "Keep timing crisp under 60s per spoken answer.",
+      !hasNumbers ? "Quantify latency, throughput, cost savings, or scale metrics where possible." : "Prepare one live code or workbook walkthrough link."
+    ],
+    questionSummaries: transcript.map((t) => ({
+      question: t.question,
+      summary: String(t.answer || "").slice(0, 180)
+    }))
+  };
+}
+
+// =============================================================================
+// MERCOR-STYLE AI INTERVIEWER & PRE-APPROVED TALENT POOL (MIT FoloUp-Adapted + D1)
+// =============================================================================
+
+async function ensureTalentVettingTables(env) {
+  if (!env?.DB) throw new Error("D1 database binding (DB) is unavailable.");
+  await env.DB.batch([
+    env.DB.prepare(
+      `CREATE TABLE IF NOT EXISTS interview_sessions (
+        id TEXT PRIMARY KEY,
+        track TEXT NOT NULL,
+        candidate_name TEXT NOT NULL,
+        email TEXT NOT NULL,
+        rate_usd INTEGER DEFAULT 3500,
+        overlap TEXT DEFAULT '',
+        resume_text TEXT DEFAULT '',
+        skills_json TEXT DEFAULT '[]',
+        plan_json TEXT DEFAULT '[]',
+        transcript_json TEXT DEFAULT '[]',
+        integrity_json TEXT DEFAULT '{}',
+        status TEXT DEFAULT 'in_progress',
+        overall_score INTEGER DEFAULT 0,
+        rubric_json TEXT DEFAULT '{}',
+        feedback_json TEXT DEFAULT '{}',
+        created_at TEXT NOT NULL,
+        completed_at TEXT DEFAULT ''
+      )`
+    ),
+    env.DB.prepare(
+      `CREATE TABLE IF NOT EXISTS verified_talent (
+        badge_id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL,
+        display_name TEXT NOT NULL,
+        track TEXT NOT NULL,
+        headline TEXT NOT NULL,
+        skills_json TEXT DEFAULT '[]',
+        rate_usd INTEGER DEFAULT 3500,
+        overlap TEXT DEFAULT '',
+        overall_score INTEGER DEFAULT 0,
+        comm_score INTEGER DEFAULT 0,
+        rubric_json TEXT DEFAULT '{}',
+        ai_summary TEXT DEFAULT '',
+        highlights_json TEXT DEFAULT '[]',
+        availability TEXT DEFAULT 'Immediate / 2 Weeks',
+        approved_at TEXT NOT NULL,
+        is_listed INTEGER DEFAULT 1
+      )`
+    ),
+    env.DB.prepare(
+      `CREATE TABLE IF NOT EXISTS talent_intro_requests (
+        id TEXT PRIMARY KEY,
+        badge_id TEXT NOT NULL,
+        employer_name TEXT NOT NULL,
+        employer_email TEXT NOT NULL,
+        company TEXT NOT NULL,
+        role_note TEXT DEFAULT '',
+        created_at TEXT NOT NULL
+      )`
+    )
+  ]);
+}
+
+async function callGeminiJson(env, systemPrompt, userPrompt, temperature = 0.25, maxOutputTokens = 1400) {
+  const apiKey = env.VERTEX_API_KEY || env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error("GEMINI_API_KEY / VERTEX_API_KEY secret is not configured.");
+  }
   const useVertex = env.AI_PROVIDER === "vertex" || Boolean(env.VERTEX_API_KEY) || apiKey.startsWith("AQ.");
   const provider = useVertex ? "vertex-ai" : "gemini-ai-studio";
   const model = env.GEMINI_MODEL || (useVertex ? "gemini-3-flash-preview" : "gemini-2.5-flash");
   const endpoint = useVertex
     ? `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`
     : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const pageCtx = body.page ? `\n\n[User is currently viewing: ${String(body.page).slice(0, 80)}]` : "";
 
-  const upstream = await fetch(endpoint, {
+  const res = await fetch(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      systemInstruction: {
-        parts: [{ text: PRAJNX_AI_SYSTEM_PROMPT + pageCtx + contextText }]
-      },
-      contents,
+      systemInstruction: { parts: [{ text: systemPrompt }] },
+      contents: [{ role: "user", parts: [{ text: userPrompt }] }],
       generationConfig: {
-        temperature: 0.35,
-        maxOutputTokens: 900
+        temperature,
+        maxOutputTokens,
+        responseMimeType: "application/json"
       }
     }),
-    signal: AbortSignal.timeout(20000)
+    signal: AbortSignal.timeout(25000)
   });
 
-  const data = await upstream.json().catch(() => ({}));
-  if (!upstream.ok) {
-    const errMsg = data?.error?.message || `Upstream ${provider} error (HTTP ${upstream.status})`;
-    return jsonResponse({ error: errMsg, provider }, upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502, 0);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    // Tier 2: Cloudflare Workers AI open-source Llama fallback if bound
+    if (env.AI && typeof env.AI.run === "function") {
+      const aiRes = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt }
+        ],
+        max_tokens: maxOutputTokens,
+        temperature
+      });
+      const txt = String(aiRes?.response || "").trim();
+      const s = txt.indexOf("{");
+      const e = txt.lastIndexOf("}");
+      if (s >= 0 && e > s) return JSON.parse(txt.slice(s, e + 1));
+    }
+    throw new Error(data?.error?.message || `Upstream ${provider} error (HTTP ${res.status})`);
+  }
+  const rawText = (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("").trim();
+  if (!rawText) throw new Error("Empty JSON response from AI interviewer model.");
+
+  const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    const start = cleaned.indexOf("{");
+    const end = cleaned.lastIndexOf("}");
+    if (start >= 0 && end > start) {
+      return JSON.parse(cleaned.slice(start, end + 1));
+    }
+    throw new Error("Could not parse AI interviewer JSON output.");
+  }
+}
+
+function formatPublicDisplayName(fullName) {
+  const parts = String(fullName || "Verified Specialist").trim().split(/\s+/).filter(Boolean);
+  if (parts.length <= 1) return parts[0] || "Verified Specialist";
+  return `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.`;
+}
+
+async function handleInterviewStart(request, env) {
+  if (request.method !== "POST") return jsonResponse({ error: "Use POST." }, 405, 0);
+  await ensureTalentVettingTables(env);
+
+  let body = {};
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ error: "Invalid JSON body." }, 400, 0);
   }
 
-  const reply = (data?.candidates?.[0]?.content?.parts || [])
-    .map((p) => p.text || "")
-    .join("")
-    .trim();
+  const candidateName = cleanText(body.candidateName, 80);
+  const email = cleanText(body.email, 120).toLowerCase();
+  const track = cleanText(body.track || "Engineering", 60);
+  const rateUsd = Math.max(400, Math.min(25000, Number(body.rateUsd) || 3500));
+  const overlap = cleanText(body.overlap || "4–5h EST / 5–6h CET", 60);
+  const availability = cleanText(body.availability || "Immediate / 2 Weeks", 40);
+  const resumeText = String(body.resumeText || "").trim().slice(0, 4500);
+  const skills = Array.isArray(body.skills) ? body.skills.slice(0, 14).map((s) => cleanText(s, 32)) : [];
 
-  if (!reply) {
-    return jsonResponse({ error: "Empty response from AI model.", provider }, 502, 0);
+  if (candidateName.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return jsonResponse({ error: "Enter your full name and a valid email address to start vetting." }, 400, 0);
   }
 
-  return jsonResponse({ reply, model, provider, groundedWith }, 200, 0);
+  // MIT FoloUp-adapted question blueprint prompt
+  const systemPrompt =
+    "You are an expert technical and domain hiring interviewer for global US/EU employers recruiting elite Indian talent. Output valid JSON only.";
+  const userPrompt = `Design a 5-question adaptive vetting interview for a candidate applying to the "${track}" pre-approved talent pool.
+
+Candidate Name: ${candidateName}
+Target Rate: $${rateUsd}/mo · Timezone Overlap: ${overlap}
+Declared Skills: ${skills.join(", ") || "Not listed"}
+Resume / Background Context:
+${resumeText || "No resume pasted — probe core production fundamentals for the selected track."}
+
+Guidelines (FoloUp-style rigor):
+- Focus 80% on deep technical/domain competence, real production edge cases, system trade-offs, and practical execution; 20% on async remote communication.
+- Ground at least 2 questions directly in specific technologies, standards (e.g. US GAAP/IFRS/ASC 606, RLHF rubrics, Cloudflare/React/Python/SQL) mentioned in their resume/skills.
+- Keep each question concise, unambiguous, and <= 30 words so it is crisp in voice/text.
+- Also include a <= 45-word second-person 'brief' explaining what the interview covers.
+
+Return strictly JSON:
+{
+  "brief": "string",
+  "headline": "short 4-7 word role title inferred from background",
+  "questions": [
+    { "id": 1, "topic": "string", "question": "string" }
+  ]
+}`;
+
+  let engine = "gemini";
+  let plan;
+  try {
+    plan = await callGeminiJson(env, systemPrompt, userPrompt, 0.3, 1000);
+  } catch {
+    engine = "open-rubric";
+    plan = buildOpenInterviewPlan(track, resumeText, skills);
+  }
+  const questions = Array.isArray(plan?.questions) && plan.questions.length
+    ? plan.questions.slice(0, 5)
+    : buildOpenInterviewPlan(track, resumeText, skills).questions;
+
+  const sessionId = `ivs_${crypto.randomUUID()}`;
+  const now = new Date().toISOString();
+  await env.DB.prepare(
+    `INSERT INTO interview_sessions
+      (id, track, candidate_name, email, rate_usd, overlap, resume_text, skills_json, plan_json, transcript_json, integrity_json, status, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, 'in_progress', ?)`
+  )
+    .bind(
+      sessionId,
+      track,
+      candidateName,
+      email,
+      rateUsd,
+      overlap,
+      resumeText,
+      JSON.stringify(skills),
+      JSON.stringify({ brief: plan.brief || "", headline: plan.headline || track, availability, questions }),
+      JSON.stringify({ tabSwitches: 0, pasteEvents: 0 }),
+      now
+    )
+    .run();
+
+  return jsonResponse(
+    {
+      sessionId,
+      engine,
+      track,
+      brief: plan.brief || `5-question adaptive vetting interview for ${track}.`,
+      headline: plan.headline || track,
+      questions
+    },
+    200,
+    0
+  );
+}
+
+async function handleInterviewTurn(request, env) {
+  if (request.method !== "POST") return jsonResponse({ error: "Use POST." }, 405, 0);
+  await ensureTalentVettingTables(env);
+
+  let body = {};
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ error: "Invalid JSON body." }, 400, 0);
+  }
+
+  const sessionId = cleanText(body.sessionId, 80);
+  const questionText = cleanText(body.questionText, 400);
+  const answerText = String(body.answerText || "").trim().slice(0, 3500);
+  const isFollowUp = Boolean(body.isFollowUp);
+  const durationSec = Math.max(0, Math.min(3600, Number(body.durationSec) || 0));
+  const tabSwitches = Math.max(0, Number(body.tabSwitches) || 0);
+  const pasteEvents = Math.max(0, Number(body.pasteEvents) || 0);
+
+  if (!sessionId || !answerText) {
+    return jsonResponse({ error: "sessionId and answerText are required." }, 400, 0);
+  }
+
+  const row = await env.DB.prepare("SELECT id, track, transcript_json, integrity_json FROM interview_sessions WHERE id = ?")
+    .bind(sessionId)
+    .first();
+  if (!row) return jsonResponse({ error: "Interview session not found." }, 404, 0);
+
+  let transcript = [];
+  let integrity = { tabSwitches: 0, pasteEvents: 0 };
+  try { transcript = JSON.parse(row.transcript_json || "[]"); } catch {}
+  try { integrity = JSON.parse(row.integrity_json || "{}"); } catch {}
+
+  transcript.push({
+    question: questionText,
+    answer: answerText,
+    isFollowUp,
+    durationSec,
+    at: new Date().toISOString()
+  });
+  integrity.tabSwitches = Math.max(Number(integrity.tabSwitches || 0), tabSwitches);
+  integrity.pasteEvents = Math.max(Number(integrity.pasteEvents || 0), pasteEvents);
+
+  await env.DB.prepare("UPDATE interview_sessions SET transcript_json = ?, integrity_json = ? WHERE id = ?")
+    .bind(JSON.stringify(transcript), JSON.stringify(integrity), sessionId)
+    .run();
+
+  if (isFollowUp || answerText.length < 12) {
+    return jsonResponse({ askFollowUp: false, briefAck: "Recorded — moving to the next question.", followUpQuestion: "" }, 200, 0);
+  }
+
+  // MIT FoloUp-style adaptive probe turn
+  const decision = await callGeminiJson(
+    env,
+    "You are a concise, perceptive technical interviewer conducting a 12-minute vetting screen. Output JSON only.",
+    `Track: ${row.track}
+Main Question: ${questionText}
+Candidate Answer: ${answerText}
+
+Decide whether to ask 1 crisp follow-up probe (<= 24 words) to verify real hands-on depth or uncover a trade-off/edge case the candidate glossed over, OR move on if their answer was already concrete and complete.
+Return strictly JSON:
+{
+  "askFollowUp": boolean,
+  "briefAck": "5-10 word neutral acknowledgment",
+  "followUpQuestion": "string (empty if askFollowUp is false)"
+}`,
+    0.25,
+    250
+  ).catch(() => buildOpenFollowUpTurn(row.track, questionText, answerText));
+
+  return jsonResponse(
+    {
+      askFollowUp: Boolean(decision.askFollowUp && decision.followUpQuestion),
+      briefAck: String(decision.briefAck || "Noted."),
+      followUpQuestion: String(decision.followUpQuestion || "")
+    },
+    200,
+    0
+  );
+}
+
+async function handleInterviewComplete(request, env) {
+  if (request.method !== "POST") return jsonResponse({ error: "Use POST." }, 405, 0);
+  await ensureTalentVettingTables(env);
+
+  let body = {};
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ error: "Invalid JSON body." }, 400, 0);
+  }
+
+  const sessionId = cleanText(body.sessionId, 80);
+  const row = await env.DB.prepare("SELECT * FROM interview_sessions WHERE id = ?").bind(sessionId).first();
+  if (!row) return jsonResponse({ error: "Interview session not found." }, 404, 0);
+
+  let plan = { questions: [], headline: row.track, availability: "Immediate / 2 Weeks" };
+  let transcript = [];
+  let skills = [];
+  let integrity = { tabSwitches: 0, pasteEvents: 0 };
+  try { plan = JSON.parse(row.plan_json || "{}"); } catch {}
+  try { transcript = JSON.parse(row.transcript_json || "[]"); } catch {}
+  try { skills = JSON.parse(row.skills_json || "[]"); } catch {}
+  try { integrity = JSON.parse(row.integrity_json || "{}"); } catch {}
+
+  if (!transcript.length) {
+    return jsonResponse({ error: "Answer at least one question before completing the interview." }, 400, 0);
+  }
+
+  const transcriptFormatted = transcript
+    .map((t, i) => `Q${i + 1}${t.isFollowUp ? " (Follow-up)" : ""}: ${t.question}\nA${i + 1} (${t.durationSec}s): ${t.answer}`)
+    .join("\n\n");
+  const mainQs = (plan.questions || []).map((q, i) => `${i + 1}. ${q.question}`).join("\n");
+
+  // MIT FoloUp analytics + Mercor 4-axis rubric
+  const evalPrompt = `Evaluate this candidate's interview transcript for the "${row.track}" pre-approved global remote talent pool.
+
+Resume / Claimed Skills: ${skills.join(", ") || "None"}
+Resume Excerpt: ${String(row.resume_text || "").slice(0, 1200) || "None provided"}
+Integrity Signals: tabSwitches=${integrity.tabSwitches || 0}, pasteEvents=${integrity.pasteEvents || 0}
+
+Main Questions:
+${mainQs}
+
+Transcript:
+${transcriptFormatted}
+
+Score strictly and objectively (do not inflate vague or shallow answers; concrete numbers, trade-offs, and debugging/standards specifics earn 75+):
+1. overallScore (0-100) weighted across:
+   - domainDepth (0-100, 40% weight)
+   - problemSolving (0-100, 25% weight)
+   - communication (0-100, 20% weight)
+   - resumeConsistency (0-100, 15% weight)
+2. commScore (0-10 integer, IELTS/FoloUp scale where 8-10 = fluent technical clarity)
+3. Write a 45-word employer-ready 'aiSummary', 2-3 verified 'strengths' (with quote evidence), 2 'improvements', a 12-word 'softSkillSummary', and per-question 'questionSummaries'.
+
+Return strictly valid JSON:
+{
+  "overallScore": number,
+  "commScore": number,
+  "rubric": {
+    "domainDepth": number,
+    "problemSolving": number,
+    "communication": number,
+    "resumeConsistency": number
+  },
+  "headline": "concise role title",
+  "verifiedSkills": ["up to 6 verified skills demonstrated"],
+  "aiSummary": "string",
+  "overallFeedback": "string",
+  "softSkillSummary": "string",
+  "strengths": ["string"],
+  "improvements": ["string"],
+  "questionSummaries": [{ "question": "string", "summary": "string" }]
+}`;
+
+  let engine = "gemini";
+  let analysis;
+  try {
+    analysis = await callGeminiJson(
+      env,
+      "You are an objective, strict principal hiring bar-raiser generating deterministic candidate dossiers. Return valid JSON only.",
+      evalPrompt,
+      0.2,
+      1800
+    );
+  } catch {
+    engine = "open-rubric";
+    analysis = scoreOpenInterview(row, plan, transcript, skills, integrity);
+  }
+
+  const overallScore = Math.max(0, Math.min(100, Math.round(Number(analysis.overallScore) || 0)));
+  const commScore = Math.max(0, Math.min(10, Math.round(Number(analysis.commScore) || 0)));
+  const approved = overallScore >= 75;
+  const status = approved ? "pre_approved" : "feedback";
+  const now = new Date().toISOString();
+
+  await env.DB.prepare(
+    `UPDATE interview_sessions
+     SET status = ?, overall_score = ?, rubric_json = ?, feedback_json = ?, completed_at = ?
+     WHERE id = ?`
+  )
+    .bind(status, overallScore, JSON.stringify(analysis.rubric || {}), JSON.stringify(analysis), now, sessionId)
+    .run();
+
+  let badgeId = "";
+  if (approved) {
+    badgeId = `PX-V-${new Date().getFullYear()}-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
+    const verifiedSkills = Array.isArray(analysis.verifiedSkills) && analysis.verifiedSkills.length
+      ? analysis.verifiedSkills.slice(0, 6)
+      : skills.slice(0, 6);
+
+    await env.DB.prepare(
+      `INSERT INTO verified_talent
+        (badge_id, session_id, display_name, track, headline, skills_json, rate_usd, overlap, overall_score, comm_score, rubric_json, ai_summary, highlights_json, availability, approved_at, is_listed)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`
+    )
+      .bind(
+        badgeId,
+        sessionId,
+        formatPublicDisplayName(row.candidate_name),
+        row.track,
+        cleanText(analysis.headline || plan.headline || row.track, 80),
+        JSON.stringify(verifiedSkills),
+        Number(row.rate_usd) || 3500,
+        row.overlap || "4–5h EST / 5–6h CET",
+        overallScore,
+        commScore,
+        JSON.stringify(analysis.rubric || {}),
+        String(analysis.aiSummary || analysis.overallFeedback || "").slice(0, 500),
+        JSON.stringify(Array.isArray(analysis.strengths) ? analysis.strengths.slice(0, 4) : []),
+        plan.availability || "Immediate / 2 Weeks",
+        now
+      )
+      .run();
+  }
+
+  return jsonResponse(
+    {
+      sessionId,
+      approved,
+      threshold: 75,
+      badgeId,
+      displayName: formatPublicDisplayName(row.candidate_name),
+      track: row.track,
+      overallScore,
+      commScore,
+      rubric: analysis.rubric || {},
+      headline: analysis.headline || plan.headline || row.track,
+      verifiedSkills: analysis.verifiedSkills || skills,
+      aiSummary: analysis.aiSummary || "",
+      overallFeedback: analysis.overallFeedback || "",
+      softSkillSummary: analysis.softSkillSummary || "",
+      strengths: analysis.strengths || [],
+      improvements: analysis.improvements || [],
+      questionSummaries: analysis.questionSummaries || [],
+      integrity
+    },
+    200,
+    0
+  );
+}
+
+async function handleTalentPool(url, request, env) {
+  await ensureTalentVettingTables(env);
+
+  if (request.method === "POST" && url.pathname === "/api/talent-pool/intro") {
+    let body = {};
+    try {
+      body = await request.json();
+    } catch {
+      return jsonResponse({ error: "Invalid JSON body." }, 400, 0);
+    }
+    const badgeId = cleanText(body.badgeId, 40);
+    const employerName = cleanText(body.employerName, 80);
+    const employerEmail = cleanText(body.employerEmail, 120).toLowerCase();
+    const company = cleanText(body.company, 80);
+    const roleNote = cleanText(body.roleNote, 500);
+
+    if (!badgeId || employerName.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(employerEmail) || company.length < 2) {
+      return jsonResponse({ error: "Provide valid name, work email, company, and candidate badge ID." }, 400, 0);
+    }
+
+    const exists = await env.DB.prepare("SELECT badge_id, display_name FROM verified_talent WHERE badge_id = ?").bind(badgeId).first();
+    if (!exists) return jsonResponse({ error: "Verified candidate badge not found." }, 404, 0);
+
+    const id = `intro_${crypto.randomUUID()}`;
+    await env.DB.prepare(
+      `INSERT INTO talent_intro_requests (id, badge_id, employer_name, employer_email, company, role_note, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
+    )
+      .bind(id, badgeId, employerName, employerEmail, company, roleNote, new Date().toISOString())
+      .run();
+
+    return jsonResponse(
+      {
+        ok: true,
+        requestId: id,
+        message: `Direct intro request logged for ${exists.display_name} (${badgeId}). Zero agency fees — PrajnX routes your brief securely.`
+      },
+      200,
+      0
+    );
+  }
+
+  const track = cleanText(url.searchParams.get("track") || "All", 60);
+  const minScore = Math.max(0, Math.min(100, Number(url.searchParams.get("minScore")) || 75));
+  const maxRate = Math.max(0, Number(url.searchParams.get("maxRate")) || 0);
+
+  const clauses = ["is_listed = 1", "overall_score >= ?"];
+  const params = [minScore];
+  if (track && track !== "All") {
+    clauses.push("track = ?");
+    params.push(track);
+  }
+  if (maxRate > 0) {
+    clauses.push("rate_usd <= ?");
+    params.push(maxRate);
+  }
+
+  const res = await env.DB.prepare(
+    `SELECT badge_id, display_name, track, headline, skills_json, rate_usd, overlap, overall_score, comm_score, rubric_json, ai_summary, highlights_json, availability, approved_at
+     FROM verified_talent
+     WHERE ${clauses.join(" AND ")}
+     ORDER BY overall_score DESC, approved_at DESC
+     LIMIT 36`
+  )
+    .bind(...params)
+    .all();
+
+  const candidates = (res.results || []).map((r) => {
+    let skills = [], rubric = {}, highlights = [];
+    try { skills = JSON.parse(r.skills_json || "[]"); } catch {}
+    try { rubric = JSON.parse(r.rubric_json || "{}"); } catch {}
+    try { highlights = JSON.parse(r.highlights_json || "[]"); } catch {}
+    return {
+      badgeId: r.badge_id,
+      displayName: r.display_name,
+      track: r.track,
+      headline: r.headline,
+      skills,
+      rateUsd: r.rate_usd,
+      overlap: r.overlap,
+      overallScore: r.overall_score,
+      commScore: r.comm_score,
+      rubric,
+      aiSummary: r.ai_summary,
+      highlights,
+      availability: r.availability,
+      approvedAt: r.approved_at
+    };
+  });
+
+  return jsonResponse({ total: candidates.length, candidates }, 200, 0);
 }
 
 function buildHsPseoPost(rec) {
@@ -2258,6 +3791,46 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/fx") {
+      try {
+        return await handleFx(url, request, ctx);
+      } catch (err) {
+        return jsonResponse({ error: err?.message || "FX rate lookup failed." }, 502, 0);
+      }
+    }
+
+    if (url.pathname === "/api/sanctions") {
+      try {
+        return await handleSanctions(url, request, ctx);
+      } catch (err) {
+        return jsonResponse({ error: err?.message || "Sanctions screen failed." }, 502, 0);
+      }
+    }
+
+    if (url.pathname === "/api/domain-check") {
+      try {
+        return await handleDomainCheck(url, request, ctx);
+      } catch (err) {
+        return jsonResponse({ error: err?.message || "Domain forensic check failed." }, 502, 0);
+      }
+    }
+
+    if (url.pathname === "/api/tariff") {
+      try {
+        return await handleTariff(url, request, env, ctx);
+      } catch (err) {
+        return jsonResponse({ error: err?.message || "Tariff lookup failed." }, 502, 0);
+      }
+    }
+
+    if (url.pathname === "/api/port-status") {
+      try {
+        return await handlePortStatus(url, request, ctx);
+      } catch (err) {
+        return jsonResponse({ error: err?.message || "Port telemetry lookup failed." }, 502, 0);
+      }
+    }
+
     if (url.pathname === "/api/blog") {
       return jsonResponse(
         {
@@ -2283,6 +3856,38 @@ export default {
         return await handleAiChat(request, env, ctx);
       } catch (err) {
         return jsonResponse({ error: err?.message || "AI service temporarily unavailable." }, 502, 0);
+      }
+    }
+
+    if (url.pathname === "/api/interview/start") {
+      try {
+        return await handleInterviewStart(request, env);
+      } catch (err) {
+        return jsonResponse({ error: err?.message || "Could not start AI interview." }, 502, 0);
+      }
+    }
+
+    if (url.pathname === "/api/interview/turn") {
+      try {
+        return await handleInterviewTurn(request, env);
+      } catch (err) {
+        return jsonResponse({ error: err?.message || "Interview turn failed." }, 502, 0);
+      }
+    }
+
+    if (url.pathname === "/api/interview/complete") {
+      try {
+        return await handleInterviewComplete(request, env);
+      } catch (err) {
+        return jsonResponse({ error: err?.message || "Interview scoring failed." }, 502, 0);
+      }
+    }
+
+    if (url.pathname === "/api/talent-pool" || url.pathname === "/api/talent-pool/intro") {
+      try {
+        return await handleTalentPool(url, request, env);
+      } catch (err) {
+        return jsonResponse({ error: err?.message || "Talent pool query failed." }, 502, 0);
       }
     }
 

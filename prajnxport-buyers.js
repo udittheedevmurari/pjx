@@ -491,6 +491,7 @@
                 <a class="dir-contact-link" href="${searchUrl}" target="_blank" rel="noopener noreferrer">Website ↗</a>
                 <a class="dir-contact-link" href="${linkedinUrl}" target="_blank" rel="noopener noreferrer">Buyer LinkedIn ↗</a>
                 <a class="dir-contact-link" href="${manifestUrl}" target="_blank" rel="noopener noreferrer">US B/L ↗</a>
+                <button type="button" class="dir-contact-link" data-screen-sanction="${esc(item.company)}">Sanctions</button>
                 <button type="button" class="dir-contact-link dir-pin-btn" data-pin-buyer="${esc(item.company)}" data-pin-loc="${esc(loc || "Canada")}">Pin +</button>
               </div>
             </div>
@@ -564,6 +565,7 @@
                 <a class="dir-contact-link" href="${esc(ent.verifyUrl)}" target="_blank" rel="noopener noreferrer">Official Record ↗</a>
                 <a class="dir-contact-link" href="${linkedinUrl}" target="_blank" rel="noopener noreferrer">Buyer LinkedIn ↗</a>
                 <a class="dir-contact-link" href="${manifestUrl}" target="_blank" rel="noopener noreferrer">US B/L ↗</a>
+                <button type="button" class="dir-contact-link" data-screen-sanction="${esc(ent.name)}">Sanctions</button>
                 <button type="button" class="dir-contact-link dir-pin-btn" data-pin-buyer="${esc(ent.name)}" data-pin-loc="${esc(loc || "Global")}">Pin +</button>
               </div>
             </div>
@@ -709,6 +711,12 @@
     fetchForeignBuyers();
 
     buyersMount.addEventListener("click", (e) => {
+      const sancBtn = e.target.closest("[data-screen-sanction]");
+      if (sancBtn) {
+        const name = sancBtn.getAttribute("data-screen-sanction") || "";
+        if (name) window.PrajnXShield?.screenCompany?.(name);
+        return;
+      }
       const btn = e.target.closest("[data-pin-buyer]");
       if (!btn) return;
       const name = btn.getAttribute("data-pin-buyer") || "";

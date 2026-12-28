@@ -380,6 +380,13 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && drawer.classList.contains("is-open")) setOpen(false);
     });
+
+    if (!document.querySelector('script[src="/prajnx-search.js"]')) {
+      const s = document.createElement("script");
+      s.src = "/prajnx-search.js";
+      s.async = true;
+      document.body.appendChild(s);
+    }
   }
 
   if (document.readyState === "loading") {

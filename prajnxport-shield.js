@@ -335,6 +335,28 @@ Payment: 30% Advance TT, 70% Irrevocable L/C at Sight.`;
         </div>
         <div id="px-sh-result"></div>
         <div id="px-sh-ai-result" style="margin-top:0.7rem;"></div>
+
+        <div style="margin-top:1rem;padding-top:0.9rem;border-top:1px solid var(--p-border,#d7e0ec);">
+          <span class="card-kicker" style="color:var(--p-accent-text);">SANCTIONS &amp; DENIED-PARTY SCREENING</span>
+          <p class="card-note" style="margin:0.15rem 0 0.5rem;">Screen any buyer, bank, or vessel name live against <strong>OFAC SDN, UN, EU &amp; UK OFSI</strong> watchlists before signing or dispatching.</p>
+          <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+            <input id="px-sh-sanction-q" type="text" placeholder="Enter buyer or company name (e.g. Acme Trading LLC)…"
+              style="flex:1 1 220px;padding:0.5rem 0.7rem;border:1px solid var(--p-border-strong,#b9c9de);border-radius:7px;background:var(--p-surface-subtle,#f8fafd);color:var(--p-text,#0c1829);font-size:0.86rem;" />
+            <button type="button" class="btn-quote-primary" id="px-sh-sanction-btn">Screen Watchlists</button>
+          </div>
+          <div id="px-sh-sanction-result" style="margin-top:0.6rem;"></div>
+        </div>
+
+        <div style="margin-top:1rem;padding-top:0.9rem;border-top:1px solid var(--p-border,#d7e0ec);">
+          <span class="card-kicker" style="color:var(--p-accent-text);">DOMAIN AGE, MX &amp; SPOOFING CHECK (RDAP + DoH)</span>
+          <p class="card-note" style="margin:0.15rem 0 0.5rem;">Check if a buyer's domain is newly registered (&lt;90d burner site), lacks active email MX servers, or misses SPF/DMARC anti-spoofing.</p>
+          <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+            <input id="px-sh-domain-q" type="text" placeholder="Buyer email or domain (e.g. sourcing@alnoorfoods.ae)…"
+              style="flex:1 1 220px;padding:0.5rem 0.7rem;border:1px solid var(--p-border-strong,#b9c9de);border-radius:7px;background:var(--p-surface-subtle,#f8fafd);color:var(--p-text,#0c1829);font-size:0.86rem;" />
+            <button type="button" class="btn-quote-secondary" id="px-sh-domain-btn">Verify Domain</button>
+          </div>
+          <div id="px-sh-domain-result" style="margin-top:0.6rem;"></div>
+        </div>
       </div>
 
       <div class="px-sh-card">
@@ -500,6 +522,127 @@ Payment: 30% Advance TT, 70% Irrevocable L/C at Sight.`;
     renderEdpms();
 
     document.getElementById("px-sh-scan-btn")?.addEventListener("click", runScan);
+
+    async function runSanctionsScreen(explicitName) {
+      const inputEl = document.getElementById("px-sh-sanction-q");
+      const outEl = document.getElementById("px-sh-sanction-result");
+      const btn = document.getElementById("px-sh-sanction-btn");
+      if (!inputEl || !outEl) return;
+      if (typeof explicitName === "string" && explicitName.trim()) {
+        inputEl.value = explicitName.trim();
+      }
+      const q = inputEl.value.trim();
+      if (q.length < 2) {
+        outEl.innerHTML = `<div class="px-sh-flag px-sh-flag--med">Enter at least 2 characters to check watchlists.</div>`;
+        return;
+      }
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Screening…";
+      }
+      outEl.innerHTML = `<div class="px-sh-flag px-sh-flag--ok">Checking OFAC SDN, UN, EU &amp; UK OFSI watchlists for "${esc(q)}"…</div>`;
+      try {
+        const res = await fetch(`/api/sanctions?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        if (data.cleared) {
+          outEl.innerHTML = `<div class="px-sh-flag px-sh-flag--ok"><strong>CLEARED (0 Watchlist Hits):</strong> No entity matching <em>${esc(q)}</em> found in OFAC, UN, EU, or UK sanctions lists (${esc(data.source)}).</div>`;
+        } else {
+          const cards = (data.matches || []).slice(0, 5).map((m) => {
+            const aliases = (m.names || []).slice(0, 3).map((n) => esc(n)).join(" · ");
+            const meta = [m.source, m.sourceId ? `#${m.sourceId}` : "", m.targetType, m.listedOn].filter(Boolean).join(" · ");
+            return `<li class="px-sh-flag px-sh-flag--high"><strong>${esc(meta)}</strong><br>${aliases}${m.remarks ? `<br><span style="opacity:0.85;">${esc(String(m.remarks).slice(0, 140))}</span>` : ""}</li>`;
+          }).join("");
+          outEl.innerHTML = `<div class="px-sh-flag px-sh-flag--high" style="margin-bottom:0.45rem;"><strong>⚠ WATCHLIST MATCH (${data.count}):</strong> Verify legal registration &amp; halt shipment until AD bank compliance clears <em>${esc(q)}</em>.</div><ul class="px-sh-flags">${cards}</ul>`;
+        }
+      } catch (err) {
+        outEl.innerHTML = `<div class="px-sh-flag px-sh-flag--med"><strong>Screening Unavailable:</strong> ${esc(err.message)}</div>`;
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Screen Watchlists";
+        }
+      }
+    }
+
+    document.getElementById("px-sh-sanction-btn")?.addEventListener("click", () => runSanctionsScreen());
+    document.getElementById("px-sh-sanction-q")?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        runSanctionsScreen();
+      }
+    });
+
+    window.PrajnXShield = {
+      screenCompany(companyName) {
+        const el = document.getElementById("px-export-shield");
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+        runSanctionsScreen(companyName);
+      }
+    };
+
+    async function runDomainCheck(explicitDomain) {
+      const inputEl = document.getElementById("px-sh-domain-q");
+      const outEl = document.getElementById("px-sh-domain-result");
+      const btn = document.getElementById("px-sh-domain-btn");
+      if (!inputEl || !outEl) return;
+      if (typeof explicitDomain === "string" && explicitDomain.trim()) {
+        inputEl.value = explicitDomain.trim();
+      }
+      const q = inputEl.value.trim();
+      if (!q) {
+        outEl.innerHTML = `<div class="px-sh-flag px-sh-flag--med">Enter a buyer email or domain name first.</div>`;
+        return;
+      }
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Checking…";
+      }
+      outEl.innerHTML = `<div class="px-sh-flag px-sh-flag--ok">Querying RDAP registration age &amp; Cloudflare DNS (MX / SPF / DMARC)…</div>`;
+      try {
+        const res = await fetch(`/api/domain-check?domain=${encodeURIComponent(q)}`);
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.error || `HTTP ${res.status}`);
+        const cls = d.riskLevel === "high" ? "px-sh-flag--high" : d.riskLevel === "caution" ? "px-sh-flag--med" : "px-sh-flag--ok";
+        if (d.isFreeWebmail) {
+          outEl.innerHTML = `<div class="px-sh-flag ${cls}"><strong>${esc(d.verdict)}:</strong> ${esc(d.note)}</div>`;
+          return;
+        }
+        const ageTxt = d.ageDays != null ? `${d.ageYears} yrs (${d.ageDays}d · reg ${d.createdIso || "verified"})` : "Unavailable via RDAP";
+        outEl.innerHTML = `
+          <div class="px-sh-flag ${cls}">
+            <strong>${esc(d.domain)} — ${esc(d.verdict)}</strong><br>
+            • <strong>Domain Age:</strong> ${esc(ageTxt)}${d.registrar ? ` · ${esc(d.registrar)}` : ""}<br>
+            • <strong>Mail Server (MX):</strong> ${d.mxValid ? `Active (${esc((d.mxHosts || [])[0] || "verified")})` : "None (cannot receive mail!)"}<br>
+            • <strong>Anti-Spoofing:</strong> SPF ${d.spfValid ? "✓" : "Missing"} · DMARC ${d.dmarcValid ? "✓" : "Missing"}
+          </div>`;
+      } catch (err) {
+        outEl.innerHTML = `<div class="px-sh-flag px-sh-flag--med"><strong>Domain Check Unavailable:</strong> ${esc(err.message)}</div>`;
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Verify Domain";
+        }
+      }
+    }
+
+    document.getElementById("px-sh-domain-btn")?.addEventListener("click", () => runDomainCheck());
+    document.getElementById("px-sh-domain-q")?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        runDomainCheck();
+      }
+    });
+
+    // Auto-extract any email inside pasted inquiry when clicking Scan Risk Now
+    document.getElementById("px-sh-scan-btn")?.addEventListener("click", () => {
+      const txt = document.getElementById("px-sh-input")?.value || "";
+      const emailM = txt.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+      const domInput = document.getElementById("px-sh-domain-q");
+      if (emailM && domInput && !domInput.value.trim()) {
+        runDomainCheck(emailM[0]);
+      }
+    });
     document.getElementById("px-sh-ai-btn")?.addEventListener("click", async () => {
       const text = (document.getElementById("px-sh-input")?.value || "").trim();
       const out = document.getElementById("px-sh-ai-result");

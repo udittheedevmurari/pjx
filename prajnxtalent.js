@@ -417,6 +417,7 @@
       state.isSyncing = false;
       updateSyncBar();
       renderOpportunities();
+      document.dispatchEvent(new CustomEvent("prajnx:jobs-updated", { detail: { jobs: state.liveJobs } }));
     }
   }
 
@@ -1088,6 +1089,32 @@ ${name}`;
     }, 30000);
   }
 
+  async function syncLiveFx() {
+    try {
+      const res = await fetch("/api/fx");
+      if (!res.ok) return;
+      const fxData = await res.json();
+      const inrRate = Number(fxData?.inrPer?.USD);
+      const eurRate = Number(fxData?.rates?.EUR);
+      if (eurRate > 0) FX.EUR = eurRate;
+      if (inrRate > 0) FX.INR = inrRate;
+      const fxInput = getEl("calc-fx");
+      if (fxInput && inrRate > 0 && !fxInput.dataset.userEdited) {
+        fxInput.value = String(inrRate.toFixed(2));
+        const lbl = fxInput.previousElementSibling;
+        if (lbl && lbl.tagName === "LABEL") {
+          lbl.textContent = fxData.live
+            ? `USD / INR Reference Rate (Live ECB · ${fxData.date})`
+            : "USD / INR Reference Rate";
+        }
+      }
+      renderBenchmarks();
+      updateCalculator();
+    } catch {
+      // keep default FX
+    }
+  }
+
   function init() {
     applyTheme(state.theme);
     populateCalcRoles();
@@ -1095,9 +1122,10 @@ ${name}`;
     applyAudience("talent");
     renderChecklists();
 
-    // Instant paint from cached snapshot, then live sync from /api/jobs
+    // Instant paint from cached snapshot, then live sync from /api/jobs & /api/fx
     hydrateCachedJobs();
     syncLiveJobs(false);
+    syncLiveFx();
     startAutoSync();
 
     getEl("sync-now-btn")?.addEventListener("click", () => syncLiveJobs(true));
@@ -1178,8 +1206,12 @@ ${name}`;
     });
 
     ["calc-monthly-usd", "calc-fx", "calc-fee", "calc-local-usd", "calc-model"].forEach((id) => {
-      getEl(id)?.addEventListener("input", updateCalculator);
-      getEl(id)?.addEventListener("change", updateCalculator);
+      const el = getEl(id);
+      el?.addEventListener("input", () => {
+        if (id === "calc-fx") el.dataset.userEdited = "1";
+        updateCalculator();
+      });
+      el?.addEventListener("change", updateCalculator);
     });
 
     getEl("copy-summary-btn")?.addEventListener("click", async () => {
@@ -1273,6 +1305,11 @@ ${name}`;
       if (e.key === "Escape") closeModals();
     });
   }
+
+  window.PrajnXTalent = {
+    getLiveJobs: () => state.liveJobs,
+    openApplyModal: (opp) => openApplyModal(opp)
+  };
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);

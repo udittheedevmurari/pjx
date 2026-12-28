@@ -2272,6 +2272,30 @@ async function buildLiveRagContext(lastUserText, request, env, ctx) {
   };
 }
 
+async function runWorkersAiText(env, messages, temperature = 0.35, maxTokens = 900) {
+  if (!env?.AI || typeof env.AI.run !== "function") return null;
+  const models = [
+    env.CF_AI_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "@cf/meta/llama-4-scout-17b-16e-instruct"
+  ];
+  let lastErr = null;
+  for (const cfModel of models) {
+    try {
+      const aiRes = await env.AI.run(cfModel, {
+        messages,
+        max_tokens: maxTokens,
+        temperature
+      });
+      const text = String(aiRes?.response ?? aiRes?.result?.response ?? "").trim();
+      if (text) return { text, model: cfModel };
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  if (lastErr) throw lastErr;
+  return null;
+}
+
 async function handleAiChat(request, env, ctx) {
   if (request.method !== "POST") {
     return jsonResponse({ error: "Method not allowed. Use POST." }, 405, 0);
@@ -2345,7 +2369,7 @@ async function handleAiChat(request, env, ctx) {
     }
   }
 
-  // Fallback to Cloudflare Workers AI (open-source Llama 3.1 8B Instruct)
+  // Fallback to Cloudflare Workers AI (open-source Llama 3.3 / Llama 4)
   if (env.AI && typeof env.AI.run === "function") {
     try {
       const llamaMessages = [
@@ -2355,15 +2379,10 @@ async function handleAiChat(request, env, ctx) {
           content: c.parts[0].text
         }))
       ];
-      const aiRes = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
-        messages: llamaMessages,
-        max_tokens: 900,
-        temperature: 0.35
-      });
-      const reply = String(aiRes?.response || "").trim();
-      if (reply) {
+      const out = await runWorkersAiText(env, llamaMessages, 0.35, 900);
+      if (out?.text) {
         return jsonResponse(
-          { reply, model: "@cf/meta/llama-3.1-8b-instruct", provider: "cloudflare-workers-ai", groundedWith },
+          { reply: out.text, model: out.model, provider: "cloudflare-workers-ai", groundedWith },
           200,
           0
         );
@@ -2629,20 +2648,20 @@ async function callGeminiJson(env, systemPrompt, userPrompt, temperature = 0.25,
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    // Tier 2: Cloudflare Workers AI open-source Llama fallback if bound
-    if (env.AI && typeof env.AI.run === "function") {
-      const aiRes = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt }
-        ],
-        max_tokens: maxOutputTokens,
-        temperature
-      });
-      const txt = String(aiRes?.response || "").trim();
-      const s = txt.indexOf("{");
-      const e = txt.lastIndexOf("}");
-      if (s >= 0 && e > s) return JSON.parse(txt.slice(s, e + 1));
+    // Tier 2: Cloudflare Workers AI open-source Llama 3.3 / 4 fallback
+    const out = await runWorkersAiText(
+      env,
+      [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt }
+      ],
+      temperature,
+      maxOutputTokens
+    ).catch(() => null);
+    if (out?.text) {
+      const s = out.text.indexOf("{");
+      const e = out.text.lastIndexOf("}");
+      if (s >= 0 && e > s) return JSON.parse(out.text.slice(s, e + 1));
     }
     throw new Error(data?.error?.message || `Upstream ${provider} error (HTTP ${res.status})`);
   }

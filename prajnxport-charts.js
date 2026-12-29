@@ -129,9 +129,36 @@
         overflow: hidden;
         display: flex;
       }
-      .px-bar-seg {
+      @keyframes pxBarReveal {
+        from { transform: scaleX(0); }
+        to { transform: scaleX(1); }
+      }
+      @keyframes pxDonutFade {
+        from { opacity: 0; transform: scale(0.92) rotate(-14deg); }
+        to { opacity: 1; transform: scale(1) rotate(0deg); }
+      }
+      .px-bar-seg,
+      .px-stack-seg {
         height: 100%;
-        transition: width 0.3s ease;
+        transform-origin: left center;
+        animation: pxBarReveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+        transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+      }
+      .px-bar-seg:hover,
+      .px-stack-seg:hover {
+        filter: brightness(1.12);
+      }
+      .px-donut-svg {
+        transform-origin: center;
+        animation: pxDonutFade 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+        overflow: visible;
+      }
+      .px-donut-slice {
+        transition: stroke-width 0.2s ease, opacity 0.2s ease;
+        cursor: pointer;
+      }
+      .px-donut-slice:hover {
+        stroke-width: 24px;
       }
       .px-stack-bar {
         display: flex;
@@ -311,14 +338,14 @@
       const frac = s.pct / totalPct;
       const dash = frac * circ;
       const color = PALETTE[i % PALETTE.length];
-      const svg = `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}" stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 ${size / 2} ${size / 2})" />`;
+      const svg = `<circle class="px-donut-slice" cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}" stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 ${size / 2} ${size / 2})"><title>${esc(s.name)}: ${s.pct.toFixed(1)}%</title></circle>`;
       offset += dash;
       return { ...s, color, svg };
     });
 
     mount.innerHTML = `
       <div class="px-donut-wrap">
-        <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="India export destinations share">
+        <svg class="px-donut-svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="India export destinations share">
           <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--p-bar-bg)" stroke-width="${stroke}" />
           ${arcs.map((a) => a.svg).join("")}
           <text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" fill="var(--p-text)" font-size="16" font-weight="600" font-family="JetBrains Mono, monospace">${Math.round(Math.min(100, topSum))}%</text>
@@ -427,7 +454,7 @@
 
     stackMount.innerHTML = `
       <div class="px-stack-bar" role="img" aria-label="CIF cost stacked bar">
-        ${segments.map((s) => `<div style="width:${((s.val / cifTotalUsd) * 100).toFixed(2)}%;background:${s.color};" title="${esc(s.label)}: ${fmtUsd(s.val)}"></div>`).join("")}
+        ${segments.map((s) => `<div class="px-stack-seg" style="width:${((s.val / cifTotalUsd) * 100).toFixed(2)}%;background:${s.color};" title="${esc(s.label)}: ${fmtUsd(s.val)}"></div>`).join("")}
       </div>
       <div class="px-legend">
         ${segments.map((s) => `
